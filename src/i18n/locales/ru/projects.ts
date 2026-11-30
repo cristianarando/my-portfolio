@@ -24,9 +24,9 @@ export const projectCopy = {
       "Модульная white-label платформа онлайн-записи и управления расписанием на Next.js 16, TypeScript, Prisma, SSE, нативном RFC 8292/8291 Web Push, PWA и Docker.",
   },
   "inside-link": {
-    title: "InsideLink v2 - Умные короткие ссылки, HUB-страницы и аналитика",
+    title: "InsideLink - Автономные короткие ссылки, каталог и HUB-карточки",
     description:
-      "Самостоятельно размещаемый движок коротких ссылок, полиморфных микро-лендингов (HUB), студия тем, QR-генератор и аналитика без PII на Next.js 16, Turso, Drizzle ORM и Better-Auth.",
+      "Самостоятельно размещаемый движок коротких ссылок и публичный каталог на Next.js 16, React 19, Drizzle ORM, Turso/libSQL и Better-Auth с монохромными HUB-карточками, условной маршрутизацией, PIN-хранилищами, QR-студией и приватной аналитикой.",
   },
   "explora-bolivia": {
     title: "Explora Bolivia - Travel Guide App",

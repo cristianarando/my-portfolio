@@ -439,3 +439,21 @@ test("pure list helpers filter, sort, paginate, and flag inverted custom date ra
   const projectClasses = getListViewClasses("project");
   assert.ok(projectClasses.gridCardClass.includes("project-card"));
 });
+
+test("InsideLink remains decoupled while SITE.links, footer translations, and project catalog stay aligned", async () => {
+  assert.equal(SITE.links, "https://links.cristianarando.dev");
+  assert.ok(
+    !existsSync("public/links-manifest.json"),
+    "portfolio must not generate or store public/links-manifest.json",
+  );
+  for (const locale of locales) {
+    assert.ok(
+      ui[locale]["footer.links"].trim().length > 0,
+      `${locale}: footer.links translation must be non-empty`,
+    );
+  }
+  const { projectCatalog } = await import("../src/data/projects.ts");
+  const insideLink = projectCatalog.find((p) => p.id === "inside-link");
+  assert.ok(insideLink, "inside-link entry must exist in projectCatalog");
+  assert.equal(insideLink.live, SITE.links);
+});

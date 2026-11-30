@@ -335,6 +335,7 @@ The site is deployed on **Vercel** with automatic deployments on push to `main`.
 ### Environment
 
 - **Production:** [https://cristianarando.dev](https://cristianarando.dev)
+- **Links Directory:** [https://links.cristianarando.dev](https://links.cristianarando.dev) — independent [InsideLink](https://github.com/cristianarando/inside-link) deployment
 - **Framework Preset:** Astro (auto-detected by Vercel)
 - **Build Command:** `pnpm build`
 - **Output Directory:** `dist`
@@ -370,6 +371,7 @@ This project is licensed under the **MIT License** — see the [LICENSE](LICENSE
 **Cristian Arando**
 
 - 🌐 Website: [cristianarando.dev](https://cristianarando.dev)
+- 🔗 Links (InsideLink): [links.cristianarando.dev](https://links.cristianarando.dev)
 - 💼 LinkedIn: [linkedin.com/in/cristianarando](https://linkedin.com/in/cristianarando)
 - 🐙 GitHub: [github.com/cristianarando](https://github.com/cristianarando)
 - 📧 Email: crisarandosyse@gmail.com

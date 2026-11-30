@@ -1,4 +1,5 @@
 import type { Project } from "../types";
+import { SITE } from "../config/site.ts";
 
 export const projectCatalog = [
   {
@@ -104,6 +105,7 @@ export const projectCatalog = [
       "React",
       "TypeScript",
       "Turso",
+      "libSQL",
       "Drizzle ORM",
       "Better-Auth",
       "Tailwind CSS",
@@ -112,7 +114,7 @@ export const projectCatalog = [
     ],
     category: "fullstack",
     github: "https://github.com/cristianarando/inside-link",
-    live: "https://links.cristianarando.dev",
+    live: SITE.links,
     image: "/src/assets/images/projects/inside-link.webp",
     featured: false,
     date: "2026-10-29",

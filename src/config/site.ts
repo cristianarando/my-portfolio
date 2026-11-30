@@ -12,6 +12,7 @@ export const SITE = {
     "Software & Systems Engineer designing systems through structure, modularity, and careful decomposition of complexity. Exploring system design, architecture, security, and philosophy.",
   email: "crisarandosyse@gmail.com",
   url: "https://cristianarando.dev",
+  links: "https://links.cristianarando.dev",
   social: {
     github: "https://github.com/cristianarando",
     linkedin: "https://linkedin.com/in/cristianarando",

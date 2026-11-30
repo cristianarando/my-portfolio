@@ -6,6 +6,7 @@ import { SITE } from "../config/site";
 import SocialLinks from "./ui/SocialLinks.astro";
 import SectionHeading from "./ui/SectionHeading.astro";
 import MailIcon from "../assets/icons/mail.svg";
+import LinkIcon from "../assets/icons/link.svg";
 import ChevronUpIcon from "../assets/icons/chevron-up.svg";
 import starlightGrainImage from "../assets/images/starlight-grain.png";
 
@@ -341,6 +342,15 @@ const LOCALIZED_COPY = {
             {t("footer.connect")}
           </p>
           <SocialLinks size="sm" showLabels={true} variant="link" />
+          <a
+            href={SITE.links}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="link link-hover flex items-center gap-2 text-xs md:text-sm opacity-80 hover:text-primary transition-colors mt-1.5 md:mt-2"
+          >
+            <LinkIcon class="w-4 h-4" />
+            <span>{t("footer.links")}</span>
+          </a>
           <a
             href={`mailto:${SITE.email}`}
             class="link link-hover flex items-center gap-2 text-xs md:text-sm opacity-80 hover:text-primary transition-colors mt-1.5 md:mt-2"

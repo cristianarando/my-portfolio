@@ -10,4 +10,5 @@ export const footer = {
   "footer.rights": "© 2026 {name}",
   "footer.backToTop": "トップへ戻る",
   "footer.email": "メール",
+  "footer.links": "リンク集",
 } as const;

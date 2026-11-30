@@ -24,9 +24,9 @@ export const projectCopy = {
       "Modular white-label appointment scheduling and online booking platform built with Next.js 16, TypeScript, Prisma, SSE live sync, native RFC 8292/8291 Web Push, PWA, and Docker.",
   },
   "inside-link": {
-    title: "InsideLink v2 - Smart Shortlinks, Rich HUBs & Analytics",
+    title: "InsideLink - Self-Hosted Shortlinks, Directory & Project HUBs",
     description:
-      "Self-hosted, single-owner shortlink engine, polymorphic project micro-landing HUBs, theme studio, QR generator, and zero-PII Analytics 3.0 built with Next.js 16, Turso, Drizzle ORM, and Better-Auth.",
+      "Self-hosted shortlink engine and public link directory built with Next.js 16, React 19, Drizzle ORM, Turso/libSQL, and Better-Auth, featuring compact monochromatic HUB cards, conditional routing, PIN vaults, QR studio, and privacy-first analytics.",
   },
   "explora-bolivia": {
     title: "Explora Bolivia - Travel Guide App",

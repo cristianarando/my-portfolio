@@ -79,18 +79,18 @@ export const caseStudiesByLang: Record<
     },
     "inside-link": {
       problem:
-        "Creators and engineers often rely on bloated third-party link shorteners filled with tracking pixels and subscription limits; InsideLink v2 provides a self-hosted, single-owner shortlink engine, polymorphic micro-landing HUB platform, Bento directory, and privacy-first Analytics 3.0 on a custom domain (links.cristianarando.dev).",
+        "Third-party link shorteners and link-in-bio services often bundle tracking scripts, cookies, and subscription walls while fragmenting how projects are presented. InsideLink provides a self-hosted shortlink engine and public link directory on a custom domain (links.cristianarando.dev), uniting direct redirects, compact project HUB cards, and privacy-first analytics under single-owner control.",
       architecture: [
-        "Next.js 16 (src/proxy.ts + App Router + after() non-blocking telemetry) and React 19 serving the public Bento/Grid/List directory (/), slug resolver (/[slug]), and private /admin workspace.",
-        "Turso (@libsql/client) and Drizzle ORM storing site_settings, links, click_events, and pin_attempts with O(1) keyset cursor pagination and single-roundtrip db.batch(...) Analytics 3.0 queries (90-day heatmap, 24h UTC distribution, top cities, HUB block CTR, and CSV export).",
-        "Polymorphic Rich HUB pages (type = 'HUB') supporting 6 block kinds (button, cached github-repo, click-to-play youtube/spotify facades, code, callout), plus 6 dark presets, custom HEX theme overrides, and branded SVG/PNG QR generation.",
-        "Smart conditional routing (country, Accept-Language, device, os), scheduled launch countdowns (starts_at), expiration fallbacks (307 or HTTP 410 Gone), fullscreen cloaking, and SSRF-safe metadata/frame/health scanners.",
-        "Single-owner Better-Auth GitHub OAuth locked via fail-closed ALLOWED_GITHUB_ID database hooks, zero external API keys, scrypt + timingSafeEqual PIN hashing, HMAC-SHA256 unlock cookies, and atomic SQLite rate limiting (5 attempts / 60s), backed by 106 Vitest tests across 27 suites.",
+        "Next.js 16 and React 19 power the public link directory, slug resolver, and admin workspace over Drizzle ORM and Turso/libSQL, with single-owner access enforced via Better-Auth and GitHub OAuth.",
+        "Administrable dynamic categories with manual editorial ordering and cursor-based pagination, paired with configurable public directory layouts (Grouped, Bento, Grid, and List).",
+        "Compact monochromatic HUB cards (400px) with custom vector illustrations per project, opt-in technical and gallery sections, and a redesigned admin editor featuring a live 1:1 public preview.",
+        "Smart conditional routing (Accept-Language, device, OS, country, scheduling, and expiration rules) alongside PIN-protected vaults hardened with scrypt hashing and rate limiting.",
+        "Built-in SVG/PNG QR studio, dynamic Open Graph generation, non-destructive JSON Backup & Restore, and privacy-first analytics with no cookies or IP address storage.",
       ],
       tradeoff:
-        "Locking authentication to a single owner and keeping all telemetry inside SQLite/Turso via after() and db.batch() eliminates multi-tenant complexity, external analytics scripts, and recurring SaaS dependencies, at the expense of being purpose-built for single-owner personal infrastructure rather than multi-tenant resale.",
+        "Restricting authentication to a single owner and keeping data and backups inside Turso/libSQL with JSON export/restore eliminates multi-tenant overhead and third-party SaaS dependencies, intentionally focusing on personal infrastructure rather than multi-tenant commercial hosting. Avoiding cookies and IP storage protects visitor privacy at the cost of not tracking unique cross-session visitors.",
       lesson:
-        "Decoupling redirect resolution from telemetry via non-blocking after() hooks and enforcing fail-closed ownership checks and SSRF guards at the server boundary keeps a personal link platform fast, auditable, and resilient.",
+        "Treating editorial workflow (manual category ordering, opt-in HUB sections, and live 1:1 preview) with the same rigor as conditional routing, cryptographic PIN protection, and non-destructive backups keeps a personal link directory maintainable and decoupled from the main portfolio.",
     },
     "explora-bolivia": {
       problem:
@@ -196,18 +196,18 @@ export const caseStudiesByLang: Record<
     },
     "inside-link": {
       problem:
-        "Creadores e ingenieros suelen depender de acortadores de enlaces de terceros cargados de píxeles de rastreo y límites de suscripción; InsideLink v2 ofrece un motor autoalojado de enlaces cortos para propietario único, plataforma de micro-landings polimórficos (HUB), directorio Bento y analítica 3.0 sin PII bajo dominio propio (links.cristianarando.dev).",
+        "Los acortadores de enlaces y plataformas link-in-bio de terceros suelen incluir scripts de rastreo, cookies y límites de suscripción mientras fragmentan la presentación de proyectos. InsideLink resuelve esto como un motor autoalojado de enlaces cortos y directorio público en dominio propio (links.cristianarando.dev), unificando redirecciones, tarjetas HUB compactas y analítica privacy-first bajo control de propietario único.",
       architecture: [
-        "Next.js 16 (src/proxy.ts + App Router + telemetría no bloqueante en after()) y React 19 sirviendo el directorio público Bento/Grid/List (/), el resolvedor de slugs (/[slug]) y el panel privado /admin.",
-        "Turso (@libsql/client) y Drizzle ORM almacenando site_settings, links, click_events y pin_attempts con paginación por cursor O(1) y consultas de analítica 3.0 en un único viaje db.batch(...) (mapa de calor de 90 días, distribución horaria UTC de 24h, ciudades, CTR por bloque HUB y exportación CSV).",
-        "Páginas Rich HUB polimórficas (type = 'HUB') con 6 tipos de bloques (button, github-repo con caché, fachadas click-to-play de youtube/spotify, code y callout), además de 6 presets oscuros, overrides de tema HEX y generación de QR en SVG/PNG.",
-        "Enrutamiento condicional inteligente (país, Accept-Language, dispositivo, sistema operativo), cuentas regresivas de lanzamiento programado (starts_at), respaldos de expiración (307 o HTTP 410 Gone), cloaking a pantalla completa y escáneres de metadatos/marcos/salud con defensa SSRF.",
-        "Autenticación GitHub OAuth para propietario único bloqueada en base de datos mediante hooks fail-closed con ALLOWED_GITHUB_ID, cero claves API externas, PINs con scrypt + timingSafeEqual, cookies HMAC-SHA256 y limitación atómica en SQLite (5 intentos / 60s), respaldado por 106 pruebas en Vitest.",
+        "Next.js 16 y React 19 impulsan el directorio público, el resolvedor de slugs y el panel administrativo sobre Drizzle ORM y Turso/libSQL, con acceso single-owner mediante Better-Auth y GitHub OAuth.",
+        "Categorías dinámicas administrables con orden editorial manual y paginación por cursor, combinadas con vistas configurables del directorio público (Grouped, Bento, Grid y List).",
+        "Tarjetas HUB compactas monocromáticas (400px) con ilustraciones vectoriales propias por proyecto, secciones técnicas y galerías opcionales (opt-in) y editor administrativo rediseñado con vista previa pública 1:1 en vivo.",
+        "Enrutamiento condicional inteligente (Accept-Language, dispositivo, sistema operativo, país, programación y expiración) junto a bóvedas protegidas con PIN mediante scrypt y rate limiting.",
+        "Estudio de códigos QR en SVG/PNG, generación dinámica de Open Graph, Backup & Restore JSON no destructivo y analítica privacy-first sin cookies ni almacenamiento de direcciones IP.",
       ],
       tradeoff:
-        "Restringir la autenticación a un único propietario y mantener toda la telemetría en SQLite/Turso mediante after() y db.batch() elimina la complejidad multi-inquilino, los scripts externos y las dependencias SaaS, a costa de estar diseñado específicamente para infraestructura personal y no para reventa multi-inquilino.",
+        "Restringir la autenticación a un único propietario y mantener la persistencia en Turso/libSQL con respaldo y restauración JSON elimina la complejidad multi-inquilino y dependencias SaaS externas, priorizando infraestructura personal frente a un producto comercial multi-usuario. Prescindir de cookies e IPs protege la privacidad del visitante a cambio de no medir usuarios únicos entre sesiones.",
       lesson:
-        "Desacoplar la resolución de redirecciones de la telemetría mediante hooks no bloqueantes after() y aplicar comprobaciones de propiedad fail-closed y guardias SSRF en la frontera del servidor mantiene la plataforma rápida, auditable y resiliente.",
+        "Diseñar el flujo editorial (orden manual de categorías, secciones opt-in y vista previa 1:1 en vivo) con el mismo rigor que el enrutamiento condicional, la protección criptográfica por PIN y los respaldos no destructivos mantiene el directorio mantenible e independiente del portfolio principal.",
     },
     "explora-bolivia": {
       problem:
@@ -313,18 +313,18 @@ export const caseStudiesByLang: Record<
     },
     "inside-link": {
       problem:
-        "Entwickler und Creator greifen oft auf überladene Drittanbieter-Shortener mit Tracking-Pixeln und Abo-Limits zurück; InsideLink v2 bietet eine selbst gehostete Shortlink-Engine für Einzelbetreiber, polymorphe Micro-Landing-HUBs, ein Bento-Verzeichnis und datenschutzkonforme Analytik 3.0 unter eigener Domain (links.cristianarando.dev).",
+        "Externe Link-Shortener und Link-in-Bio-Dienste bündeln häufig Tracking-Skripte, Cookies und Abo-Grenzen und zersplittern die Projektpräsentation. InsideLink löst dies als selbst gehostete Kurzlink-Engine und öffentliches Link-Verzeichnis unter eigener Domain (links.cristianarando.dev), das direkte Weiterleitungen, kompakte HUB-Karten und datenschutzfreundliche Analytik unter Einzelbetreiber-Kontrolle vereint.",
       architecture: [
-        "Next.js 16 (src/proxy.ts + App Router + nicht-blockierende after()-Telemetrie) und React 19 für das öffentliche Bento/Grid/List-Verzeichnis (/), den Slug-Resolver (/[slug]) und den privaten /admin-Bereich.",
-        "Turso (@libsql/client) und Drizzle ORM speichern site_settings, links, click_events und pin_attempts mit O(1)-Keyset-Cursor-Pagination und Single-Roundtrip-db.batch(...)-Analytikabfragen (90-Tage-Heatmap, 24h-UTC-Verteilung, Top-Städte, HUB-Block-CTR und CSV-Export).",
-        "Polymorphe Rich-HUB-Seiten (type = 'HUB') mit 6 Blocktypen (button, gecachte github-repo-Karten, Click-to-Play-youtube/spotify-Fassaden, code, callout) sowie 6 Dark-Presets, benutzerdefinierten HEX-Themes und SVG/PNG-QR-Code-Generierung.",
-        "Intelligentes bedingtes Routing (Land, Accept-Language, Gerät, OS), geplante Launch-Countdowns (starts_at), Ablauf-Fallbacks (307 oder HTTP 410 Gone), Fullscreen-Cloaking und SSRF-geschützte Metadaten-, Frame- und Health-Scanner.",
-        "Single-Owner-GitHub-OAuth via Better-Auth mit Fail-Closed-ALLOWED_GITHUB_ID-Hooks, ohne externe API-Schlüssel, mit scrypt + timingSafeEqual für PINs, HMAC-SHA256-Unlock-Cookies, atomarem SQLite-Rate-Limiting (5 Versuche / 60s) und 106 Vitest-Tests in 27 Suiten.",
+        "Next.js 16 und React 19 treiben das öffentliche Verzeichnis, den Slug-Resolver und den Admin-Bereich über Drizzle ORM und Turso/libSQL an, mit Single-Owner-Zugriff via Better-Auth und GitHub OAuth.",
+        "Verwaltbare dynamische Kategorien mit manueller redaktioneller Sortierung und Cursor-Pagination, kombiniert mit konfigurierbaren Ansichten des öffentlichen Verzeichnisses (Grouped, Bento, Grid und List).",
+        "Kompakte monochrome HUB-Karten (400px) mit eigenen Vektorillustrationen je Projekt, optionalen Technik- und Galerie-Bereichen (Opt-in) sowie einem überarbeiteten Admin-Editor mit Live-1:1-Vorschau.",
+        "Intelligentes bedingtes Routing (Accept-Language, Gerät, Betriebssystem, Land, Zeitplanung und Ablaufregeln) sowie PIN-geschützte Tresore mit scrypt-Hashing und Rate-Limiting.",
+        "Integriertes SVG/PNG-QR-Studio, dynamische Open-Graph-Generierung, nicht-destruktives JSON-Backup & Restore sowie Privacy-First-Analytik ohne Cookies oder IP-Speicherung.",
       ],
       tradeoff:
-        "Die Beschränkung auf einen Einzelbetreiber sowie die vollständige Speicherung der Telemetrie in SQLite/Turso über after() und db.batch() eliminiert Multi-Tenant-Komplexität und externe Skripte, richtet das System jedoch gezielt auf persönliche Infrastruktur statt auf Multi-Tenant-SaaS-Vertrieb aus.",
+        "Die Beschränkung auf einen Einzelbetreiber und die Datenhaltung in Turso/libSQL samt JSON-Backup/Restore vermeiden Multi-Tenant-Komplexität und externe SaaS-Abhängigkeiten, richten das System aber bewusst auf persönliche Infrastruktur statt auf Multi-Tenant-Betrieb aus. Der Verzicht auf Cookies und IP-Adressen stärkt den Datenschutz, schließt jedoch sitzungsübergreifende Nutzerzählung aus.",
       lesson:
-        "Die Entkopplung der Weiterleitungsauflösung von der Telemetrie über nicht-blockierende after()-Hooks sowie Fail-Closed-Besitzprüfungen und SSRF-Schranken am Serverrand halten eine persönliche Link-Plattform schnell, prüfbar und robust.",
+        "Redaktionelle Abläufe (manuelle Sortierung, optionale HUB-Abschnitte und Live-1:1-Vorschau) mit derselben Konsequenz zu entwerfen wie bedingtes Routing, kryptografischen PIN-Schutz und nicht-destruktive Backups hält das Link-Verzeichnis wartbar und vollständig vom Hauptportfolio entkoppelt.",
     },
     "explora-bolivia": {
       problem:
@@ -430,18 +430,18 @@ export const caseStudiesByLang: Record<
     },
     "inside-link": {
       problem:
-        "Разработчики и авторы часто сталкиваются с перегруженными сторонними сервисами коротких ссылок с трекерами и подписками; InsideLink v2 предоставляет самостоятельный движок коротких ссылок для одного владельца, полиморфные микро-лендинги (HUB), каталог Bento и приватную аналитику 3.0 на собственном домене (links.cristianarando.dev).",
+        "Сторонние сервисы коротких ссылок и link-in-bio обычно перегружены трекерами, cookies и тарифными ограничениями, размывая подачу проектов. InsideLink решает это как самостоятельный движок коротких ссылок и публичный каталог на собственном домене (links.cristianarando.dev), объединяя прямые редиректы, компактные HUB-карточки и приватную аналитику под управлением одного владельца.",
       architecture: [
-        "Next.js 16 (src/proxy.ts + App Router + неблокирующая телеметрия в after()) и React 19 обслуживают публичный каталог Bento/Grid/List (/), резолвер слагов (/[slug]) и приватную панель /admin.",
-        "Turso (@libsql/client) и Drizzle ORM хранят site_settings, links, click_events и pin_attempts с O(1) курсорной пагинацией и аналитикой 3.0 в одном запросе db.batch(...) (тепловая карта за 90 дней, распределение по часам UTC, города, CTR блоков HUB и экспорт в CSV).",
-        "Полиморфные страницы Rich HUB (type = 'HUB') с 6 типами блоков (button, кэшируемый github-repo, click-to-play фасады youtube/spotify, code, callout), 6 темными пресетами, HEX-кастомизацией темы и генерацией брендированных QR-кодов SVG/PNG.",
-        "Умная условная маршрутизация (страна, Accept-Language, устройство, ОС), отложенный запуск с таймером (starts_at), перенаправление при истечении (307 или HTTP 410 Gone), полноэкранный cloaking и сканеры метаданных/фреймов/доступности с защитой от SSRF.",
-        "Однопользовательская аутентификация Better-Auth GitHub OAuth с fail-closed проверкой ALLOWED_GITHUB_ID в хуках БД, без внешних API-ключей, хеширование PIN через scrypt + timingSafeEqual, cookies HMAC-SHA256, атомарный rate limiting в SQLite (5 попыток / 60с) и 106 тестов Vitest в 27 наборах.",
+        "Next.js 16 и React 19 обслуживают публичный каталог, резолвер слагов и административную панель поверх Drizzle ORM и Turso/libSQL с однопользовательским доступом через Better-Auth и GitHub OAuth.",
+        "Управляемые динамические категории с ручным редакционным порядком и курсорной пагинацией, а также настраиваемые режимы публичного каталога (Grouped, Bento, Grid и List).",
+        "Компактные монохромные HUB-карточки (400px) с авторскими векторными иллюстрациями для проектов, опциональными техническими и галерейными секциями (opt-in) и обновлённым редактором с живым предпросмотром 1:1.",
+        "Умная условная маршрутизация (Accept-Language, устройство, ОС, страна, расписание и срок действия) и защищённые PIN-хранилища с хешированием scrypt и rate limiting.",
+        "Встроенная QR-студия SVG/PNG, динамическая генерация Open Graph, неразрушающее резервное копирование и восстановление в JSON, а также privacy-first аналитика без cookies и хранения IP.",
       ],
       tradeoff:
-        "Привязка к одному владельцу и хранение всей телеметрии внутри SQLite/Turso через after() и db.batch() устраняет сложность мультитенантности и внешние трекеры, но делает платформу специализированной для личной инфраструктуры, а не для массового SaaS.",
+        "Ограничение доступа одним владельцем и хранение состояния в Turso/libSQL с JSON Backup & Restore избавляют от мультитенантной сложности и внешних SaaS-зависимостей, намеренно ориентируя систему на личную инфраструктуру. Отказ от cookies и сохранения IP защищает приватность посетителей ценой отсутствия межсессионного учёта уникальных пользователей.",
       lesson:
-        "Отделение логики редиректов от записи телеметрии через неблокирующие хуки after() в сочетании с fail-closed проверкой владельца и защитой от SSRF на сервере обеспечивает высокую скорость и надежность.",
+        "Отношение к редакционному процессу (ручной порядок категорий, opt-in секции и предпросмотр 1:1 в реальном времени) с той же инженерной строгостью, что к условной маршрутизации, криптографической защите PIN и неразрушающим бэкапам, сохраняет каталог поддерживаемым и независимым от основного портфолио.",
     },
     "explora-bolivia": {
       problem:
@@ -547,18 +547,18 @@ export const caseStudiesByLang: Record<
     },
     "inside-link": {
       problem:
-        "クリエイターやエンジニア向けの外部短縮URLサービスは追跡ピクセルや課金制限が多くなりがちです。InsideLink v2は独自ドメイン（links.cristianarando.dev）上で動作する単一オーナー向けのセルフホスト短縮URLエンジン、ポリモーフィックHUBプラットフォーム、Bentoディレクトリ、ゼロPII分析基盤を提供します。",
+        "外部の短縮URLやリンク集サービスは、追跡スクリプトやCookie、課金制限が多く、プロジェクト紹介の一貫性も損なわれがちです。InsideLinkは独自ドメイン（links.cristianarando.dev）上で動作するセルフホスト型の短縮リンクエンジン兼公開ディレクトリとして、直接リダイレクト、コンパクトなHUBカード、プライバシー重視の分析機能を単一オーナー管理下で統合します。",
       architecture: [
-        "Next.js 16（src/proxy.ts、App Router、非同期after()テレメトリ）とReact 19により、公開ディレクトリ（Bento/Grid/List）、/[slug]リゾルバ、および非公開の/admin管理画面を構築。",
-        "Turso（@libsql/client）とDrizzle ORMでsite_settings、links、click_events、pin_attemptsを管理し、O(1)キーセットカーソルページネーションと単一ラウンドトリップのdb.batch(...)によるAnalytics 3.0（90日ヒートマップ、24時間UTC分布、都市別集計、HUBブロックCTR、CSV出力）を実現。",
-        "6種類のブロック（button、キャッシュ付きgithub-repo、クリック再生式youtube/spotifyファサード、code、callout）を備えたポリモーフィックRich HUB（type = 'HUB'）、6種のダークプリセット、HEXテーマ上書き、SVG/PNG QRコード生成に対応。",
-        "条件付きスマートルーティング（国、Accept-Language、デバイス、OS）、公開予約カウントダウン（starts_at）、期限切れフォールバック（307またはHTTP 410 Gone）、フルスクリーンクローキング、SSRF対策済みメタデータ・フレーム・ヘルススキャナを搭載。",
-        "Better-AuthのGitHub OAuthをALLOWED_GITHUB_IDのフェイルクローズDBフックで単一オーナーに固定し、外部APIキーを排除。scrypt + timingSafeEqualによるPIN検証、HMAC-SHA256解除クッキー、SQLite原子レート制限（60秒5回）を備え、27スイート106件のVitestテストで検証。",
+        "Next.js 16とReact 19により、Drizzle ORMおよびTurso/libSQL上の公開ディレクトリ、スラッグリゾルバ、管理ワークスペースを構築。認証はBetter-AuthとGitHub OAuthによる単一オーナー専用設計です。",
+        "手動の編集順制御とカーソルページネーションを備えた動的カテゴリ管理に加え、公開ディレクトリの表示形式（Grouped / Bento / Grid / List）を切り替え可能。",
+        "プロジェクト固有のベクターイラストを備えた400px幅のコンパクトなモノクロHUBカード、任意有効化（opt-in）の技術・ギャラリーセクション、1:1のライブ公開プレビュー付き管理エディタを搭載。",
+        "Accept-Language、デバイス、OS、国、公開スケジュール・有効期限による条件付きスマートルーティングと、scryptハッシュおよびレート制限で保護されたPIN保管庫を実装。",
+        "SVG/PNG対応のQRスタジオ、動的Open Graph生成、非破壊JSONバックアップ＆復元、CookieおよびIPアドレスを保存しないプライバシー重視の分析機能を内蔵。",
       ],
       tradeoff:
-        "認証を単一オーナーに限定し、全テレメトリをafter()とdb.batch()経由でSQLite/Tursoに集約することでマルチテナントの複雑さや外部計測スクリプトを排除できる一方、個人インフラ専用設計となりマルチテナントSaaS販売には向かないトレードオフがあります。",
+        "単一オーナー認証とTurso/libSQLおよびJSONバックアップ／復元への集約により、マルチテナントの複雑さや外部SaaS依存を排除できる一方、商用マルチテナントではなく個人インフラ専用に最適化した設計となっています。CookieやIPを保存しないことでプライバシーを守れる反面、セッション横断のユニーク訪問者追跡は行いません。",
       lesson:
-        "リダイレクト解決とテレメトリ記録を非同期after()フックで切り離し、サーバー境界でフェイルクローズの所有権検証とSSRF防御を徹底することで、高速で監査可能な個人向けリンク基盤を維持できます。",
+        "編集体験（手動カテゴリ順、opt-inセクション、1:1ライブプレビュー）を条件付きルーティングや暗号学的PIN保護、非破壊バックアップと同等の設計規律で扱うことで、メインポートフォリオから独立した保守しやすいリンク基盤を維持できます。",
     },
     "explora-bolivia": {
       problem:

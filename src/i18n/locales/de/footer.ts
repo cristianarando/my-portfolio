@@ -10,4 +10,5 @@ export const footer = {
   "footer.rights": "© 2026 {name}",
   "footer.backToTop": "Zurück nach oben",
   "footer.email": "E-Mail",
+  "footer.links": "Links",
 } as const;

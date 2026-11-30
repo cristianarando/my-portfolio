@@ -25,9 +25,10 @@ export const projectCopy = {
       "Plataforma modular marca blanca de agendamiento de citas y reservas en línea construida con Next.js 16, TypeScript, Prisma, sincronización SSE en vivo, Web Push nativo RFC 8292/8291, PWA y Docker.",
   },
   "inside-link": {
-    title: "InsideLink v2 - Enlaces Cortos Inteligentes, HUBs y Analítica",
+    title:
+      "InsideLink - Enlaces Cortos, Directorio y Tarjetas HUB Autoalojados",
     description:
-      "Motor autoalojado de enlaces cortos para propietario único, micro-landings polimórficos (HUB), estudio de temas, generador QR y analítica sin PII construido con Next.js 16, Turso, Drizzle ORM y Better-Auth.",
+      "Motor autoalojado de enlaces cortos y directorio público construido con Next.js 16, React 19, Drizzle ORM, Turso/libSQL y Better-Auth, con tarjetas HUB monocromáticas, enrutamiento condicional, bóvedas con PIN, estudio QR y analítica privacy-first.",
   },
   "explora-bolivia": {
     title: "Explora Bolivia - Travel Guide App",
