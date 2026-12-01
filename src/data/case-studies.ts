@@ -16,6 +16,19 @@ export const caseStudiesByLang: Record<
   Record<ProjectId, CaseStudyData>
 > = {
   en: {
+    microstore: {
+      problem:
+        "When a customer orders the last item online, the cashier at that branch needs to know whether it is still available to sell.",
+      architecture: [
+        "The React storefront calculates a delivery or pickup quote with the Hono API before handing the order over to WhatsApp.",
+        "The catalog, register and inventory modules share a SQLite database. Each branch tracks the units it has on hand and the units reserved for orders.",
+        "Server-sent events notify staff of incoming orders. Idempotency keys let the register retry a sale after an interrupted connection without charging twice.",
+      ],
+      tradeoff:
+        "A single Node.js process and SQLite keep the shop easy to host. SQLite handles one writer at a time, so sales and stock transfers need short transactions.",
+      lesson:
+        "Recording reservations separately from completed sales lets staff see what is on the shelf and what they can still promise to a customer.",
+    },
     "onelink-saas": {
       problem:
         "A high-concurrency Link-in-Bio platform requiring sub-millisecond vanity profile delivery, real-time click telemetry with time-series partitioning, multi-tenant creator dashboard controls, and automated lexical threat interception (Sentinel AI).",
@@ -133,6 +146,19 @@ export const caseStudiesByLang: Record<
     },
   },
   es: {
+    microstore: {
+      problem:
+        "Cuando alguien pide en línea la última unidad de un producto, el cajero de esa sucursal necesita saber si todavía puede venderla en el mostrador.",
+      architecture: [
+        "El catálogo en React consulta a la API de Hono para calcular el importe con entrega o recojo antes de pasar el pedido a WhatsApp.",
+        "El catálogo, la caja y el inventario comparten una base SQLite. Cada sucursal distingue las existencias físicas de las unidades reservadas.",
+        "Los eventos enviados por el servidor (SSE) avisan al personal cuando llega un pedido. Si se corta la conexión, la caja puede reintentar la venta con la misma clave de idempotencia sin duplicar el cobro.",
+      ],
+      tradeoff:
+        "Un proceso de Node.js y una base SQLite simplifican la instalación en el comercio. SQLite admite una escritura a la vez, por lo que conviene que las transacciones de venta y traspaso sean breves.",
+      lesson:
+        "Registrar las reservas por separado permite distinguir cuántas unidades quedan en el estante y cuántas se pueden ofrecer al siguiente cliente.",
+    },
     "onelink-saas": {
       problem:
         "Plataforma Link-in-Bio de alta concurrencia diseñada para entregar perfiles en submilisegundos, registrar telemetría de clics en tiempo real con particionado temporal, panel de control multi-inquilino y mitigación léxica automatizada de amenazas (Sentinel AI).",
@@ -250,6 +276,19 @@ export const caseStudiesByLang: Record<
     },
   },
   de: {
+    microstore: {
+      problem:
+        "Bestellt ein Kunde das letzte Stück online, muss die Kasse der Filiale erkennen können, ob es vor Ort noch verkauft werden darf.",
+      architecture: [
+        "Der React-Katalog fragt den Preis für Lieferung oder Abholung bei der Hono-API ab, bevor die Bestellung an WhatsApp übergeben wird.",
+        "Katalog, Kasse und Warenwirtschaft nutzen dieselbe SQLite-Datenbank. Jede Filiale erfasst ihren physischen Bestand und ihre reservierten Mengen.",
+        "Server-Sent Events melden dem Personal neue Bestellungen. Nach einem Verbindungsabbruch kann die Kasse einen Verkauf mit demselben Idempotenzschlüssel wiederholen, ohne ihn doppelt zu buchen.",
+      ],
+      tradeoff:
+        "Ein Node.js-Prozess und SQLite vereinfachen den Betrieb. Da SQLite jeweils nur einen Schreibzugriff zulässt, müssen Transaktionen für Verkäufe und Umlagerungen kurz bleiben.",
+      lesson:
+        "Getrennte Buchungen für Reservierungen und Verkäufe zeigen, wie viele Stücke im Regal liegen und wie viele davon noch verkauft werden können.",
+    },
     "onelink-saas": {
       problem:
         "Hochperformante Link-in-Bio-Plattform für die Bereitstellung von Profilen im Sub-Millisekundenbereich, Klick-Telemetrie in Echtzeit mit TimescaleDB-Hypertables, Multi-Tenant-Verwaltung und automatisierte Bedrohungserkennung (Sentinel AI).",
@@ -367,6 +406,19 @@ export const caseStudiesByLang: Record<
     },
   },
   ru: {
+    microstore: {
+      problem:
+        "Когда покупатель заказывает последний экземпляр товара онлайн, кассиру нужно знать, можно ли ещё продать его в магазине.",
+      architecture: [
+        "Витрина на React запрашивает итоговую сумму для доставки или самовывоза через API на Hono, прежде чем передать заказ в WhatsApp.",
+        "Каталог, касса и склад используют общую базу SQLite. В каждом филиале отдельно учитываются физические остатки и зарезервированное количество.",
+        "Серверные события (SSE) оповещают персонал о новых заказах. После обрыва связи касса может повторить запрос с тем же ключом идемпотентности без двойного списания.",
+      ],
+      tradeoff:
+        "Одного процесса Node.js и базы SQLite достаточно для установки в магазине. SQLite допускает только одну операцию записи одновременно, поэтому транзакции продаж и перемещения товаров должны быть короткими.",
+      lesson:
+        "Раздельный учёт резервов и продаж показывает, сколько товара лежит на полке и сколько ещё можно предложить следующему покупателю.",
+    },
     "onelink-saas": {
       problem:
         "Высоконагруженная Link-in-Bio платформа с субмиллисекундной отдачей профилей, аналитикой кликов реального времени на гипертаблицах TimescaleDB, многопользовательским кабинетом создателя и автоматическим перехватом угроз (Sentinel AI).",
@@ -484,6 +536,19 @@ export const caseStudiesByLang: Record<
     },
   },
   ja: {
+    microstore: {
+      problem:
+        "最後の1点にオンライン注文が入ったとき、店頭の担当者は、その商品を目の前のお客様に販売できるか判断する必要があります。",
+      architecture: [
+        "React の商品カタログは、Hono の API から配達または店頭受け取りの合計金額を取得し、注文内容を WhatsApp に引き渡します。",
+        "カタログ、レジ、在庫管理は同じ SQLite データベースを使い、各店舗の実在庫と引当済み数量を個別に記録します。",
+        "新規注文は Server-Sent Events（SSE）で担当者に通知します。通信が途切れても、レジは同じ冪等性キーで販売処理を再送でき、二重計上を防げます。",
+      ],
+      tradeoff:
+        "Node.js の単一プロセスと SQLite で動作するため、店舗への導入は容易です。SQLite は書き込みを一度に一つずつ処理するので、販売や店舗間移動のトランザクションは短く保つ必要があります。",
+      lesson:
+        "取り置きと売上を分けて記録することで、棚にある数量と、次のお客様に販売できる数量を区別できます。",
+    },
     "onelink-saas": {
       problem:
         "毎秒数万アクセスを処理する高並行性リンクインバイオプラットフォーム。マイクロ秒単位のプロフィール配信、TimescaleDBによる時系列クリック分析、マルチテナント権限管理、Sentinel AIによるリアルタイム脅威検知を実装。",

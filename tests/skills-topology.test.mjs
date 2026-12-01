@@ -151,7 +151,7 @@ test("skills topology toggles grid/topology views, highlights coupled edges, fil
     );
     assert.ok(jumpIds.includes("backend") && jumpIds.includes("devops"));
 
-    // 4. Filter projects by individual skill ('SQLite' -> FluentTube & Reservas App)
+    // 4. Filter projects by individual skill ('SQLite')
     const sqliteBtn = $("[data-skill-filter='SQLite']");
     assert.ok(sqliteBtn, "SQLite skill filter button exists");
     sqliteBtn.click();
@@ -159,6 +159,7 @@ test("skills topology toggles grid/topology views, highlights coupled edges, fil
       el.getAttribute("data-topo-project-card"),
     );
     assert.deepEqual(filteredProjectIds, [
+      "microstore",
       "fluenttube",
       "reservation-microsystem",
     ]);

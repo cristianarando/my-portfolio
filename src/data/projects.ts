@@ -3,6 +3,15 @@ import { SITE } from "../config/site.ts";
 
 export const projectCatalog = [
   {
+    id: "microstore",
+    tech: ["TypeScript", "React", "Node.js", "Hono", "SQLite", "Vite", "SSE"],
+    category: "fullstack",
+    github: "https://github.com/cristianarando/microstore-microsystem",
+    image: "/src/assets/images/projects/microstore.webp",
+    featured: false,
+    date: "2026-11-28",
+  },
+  {
     id: "onelink-saas",
     tech: [
       "Turborepo",

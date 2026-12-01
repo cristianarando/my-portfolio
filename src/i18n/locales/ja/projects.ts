@@ -2,6 +2,11 @@ import { fluenttube } from "./fluenttube.ts";
 import type { ProjectCopy } from "../../../data/projects";
 
 export const projectCopy = {
+  microstore: {
+    title: "Microstore by Blueshift",
+    description:
+      "ボリビアの小売店向けに開発したセルフホスト型の販売管理システム。顧客は WhatsApp で注文でき、店舗スタッフは店頭販売、在庫、レジの現金を支店ごとに管理できます。",
+  },
   "onelink-saas": {
     title: "OneLink SaaS - リンクインバイオ＆クリエイター分析基盤",
     description:
