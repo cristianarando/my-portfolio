@@ -33,14 +33,27 @@ export class CameraRig {
     this.smooth = new Vector2();
     this.offset = { distance: 0, elevation: 0, azimuth: 0, y: 0 };
     this._lookAt = new Vector3();
+    this._rect = null;
     this.time = 0;
     if (element) this.connect(element);
   }
 
+  setRect(rect) {
+    if (rect && rect.width > 0 && rect.height > 0) {
+      this._rect = {
+        left: rect.left,
+        top: rect.top,
+        width: rect.width,
+        height: rect.height,
+      };
+    }
+  }
+
   connect(element) {
     this.element = element;
+    this.setRect(element.getBoundingClientRect());
     this._onMove = (event) => {
-      const rect = element.getBoundingClientRect();
+      const rect = this._rect ?? element.getBoundingClientRect();
       this.pointer.set(
         ((event.clientX - rect.left) / rect.width) * 2 - 1,
         1 - ((event.clientY - rect.top) / rect.height) * 2,
@@ -102,5 +115,6 @@ export class CameraRig {
     if (!this.element) return;
     this.element.removeEventListener("pointermove", this._onMove);
     this.element = null;
+    this._rect = null;
   }
 }

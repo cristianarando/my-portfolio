@@ -8,7 +8,9 @@ float stoneTone(vec2 p, float pix){
   const float A[7] = float[7](0.3, 0.42, 0.5, 0.45, 0.36, 0.27, 0.2);
   float s = 0.0, f = 2.0;
   for (int o = 0; o < 7; o++){
-    s += A[o] * (stN(p * f + float(o) * 7.31) - 0.5) * smoothstep(2.5, 6.0, 1.0 / (f * pix));
+    float vis = smoothstep(2.5, 6.0, 1.0 / (f * pix));
+    if (vis <= 0.0) break;
+    s += A[o] * (stN(p * f + float(o) * 7.31) - 0.5) * vis;
     p = mat2(0.8, 0.6, -0.6, 0.8) * p;
     f *= 2.13;
   }

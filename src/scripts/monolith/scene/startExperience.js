@@ -1,65 +1,43 @@
-import { fetchRockModels, populateRocks } from "./populateRocks.js";
-import { createMonolith } from "./createMonolith.js";
-import { createFractureMaps } from "./fractureMaps.js";
-import { fetchMountainData, decodeMountainRanges } from "./bakedMountains.js";
 import {
-  WebGLRenderer,
+  LoadingManager,
+  MathUtils,
   NeutralToneMapping,
   PCFSoftShadowMap,
-  Scene,
   PerspectiveCamera,
-  Color,
-  FogExp2,
-  Vector3,
-  Mesh,
-  SphereGeometry,
-  WebGLCubeRenderTarget,
-  HalfFloatType,
-  LinearMipmapLinearFilter,
-  CubeCamera,
-  PMREMGenerator,
-  HemisphereLight,
-  DirectionalLight,
-  PointLight,
-  SpotLight,
-  TextureLoader,
-  LoadingManager,
+  Plane,
+  Raycaster,
   RepeatWrapping,
   SRGBColorSpace,
-  MeshStandardMaterial,
+  Scene,
+  TextureLoader,
   Vector2,
-  Vector4,
-  Raycaster,
-  Plane,
-  MathUtils,
+  Vector3,
+  WebGLRenderer,
 } from "three";
-import {
-  skyZenith,
-  skyHorizon,
-  skyGlow,
-  createSkyMaterial,
-  glowDirection,
-} from "./sky.js";
-import { createNoise3D, fractalNoise, smoothstep, clamp } from "./noise.js";
-import { createBasaltHeight, createTerrain } from "./terrain.js";
-import { applySandShader, createSandVeil } from "./sand.js";
-import { createMountainMaterial, createFogBank } from "./landscape.js";
-import { createMeteors } from "./meteors.js";
-import { createDustField, createMist } from "./atmosphere.js";
-import { cloudTexture } from "./particles.js";
-import { createPostProcessing } from "./lens.js";
+import { assetUrl } from "./assetUrl.js";
+import { decodeMountainRanges, fetchMountainData } from "./bakedMountains.js";
+import { createAtmosphericLayers, createBasaltField } from "./basaltField.js";
 import { BloomPass } from "./BloomPass.js";
 import { CameraRig, fractureViewingDistance } from "./CameraRig.js";
-import { ScrollTravel } from "./ScrollTravel.js";
-import { createAdaptiveResolution, qualityPresets } from "./quality.js";
+import { createMonolith } from "./createMonolith.js";
+import { applyContactShade, createSceneEnvironment } from "./environment.js";
+import { createFractureMaps } from "./fractureMaps.js";
 import { createSceneFrameLoop } from "./frameLoop.js";
-import { createStrata } from "./strata.js";
+import { createMountainMaterial } from "./landscape.js";
+import { createPostProcessing } from "./lens.js";
+import { createMeteors } from "./meteors.js";
+import { smoothstep } from "./noise.js";
+import { fetchRockModels, populateRocks } from "./populateRocks.js";
+import { createAdaptiveResolution, qualityPresets } from "./quality.js";
+import { ScrollTravel } from "./ScrollTravel.js";
 import {
   createSceneSession,
   prepareScenePrograms,
   releaseObjects,
 } from "./session.js";
-import { assetUrl } from "./assetUrl.js";
+import { glowDirection } from "./sky.js";
+import { createStrata } from "./strata.js";
+import { createTelemetryDisplay } from "./telemetry.js";
 
 const nextFrame = () =>
   new Promise((resolve) => requestAnimationFrame(resolve));
@@ -82,11 +60,57 @@ export async function startExperience({
   signal.throwIfAborted();
   const session = createSceneSession(signal);
   const canvas = element.querySelector("[data-monolith-gl]");
+  let viewLeft = 0;
+  let viewTop = 0;
   let viewWidth = Math.max(1, element.clientWidth);
   let viewHeight = Math.max(1, element.clientHeight);
+  let cameraRig = null;
   const maxTextureSize = context.getParameter(context.MAX_TEXTURE_SIZE);
   const light = maxTextureSize < 4608;
   const quality = light ? qualityPresets.light : qualityPresets.balanced;
+
+  const manager = new LoadingManager();
+  let finishTextures;
+  const texturesReady = new Promise((resolve) => {
+    finishTextures = resolve;
+  });
+  manager.itemStart("scene-materials");
+  manager.onLoad = finishTextures;
+  const textures = new TextureLoader(manager);
+  const loadTexture = (url, { srgb = false, repeat = 1, flip = true } = {}) => {
+    const tex = textures.load(url);
+    tex.wrapS = tex.wrapT = RepeatWrapping;
+    tex.repeat.set(repeat, repeat);
+    tex.anisotropy = 8;
+    tex.flipY = flip;
+    if (srgb) tex.colorSpace = SRGBColorSpace;
+    session.own(() => tex.dispose());
+    return tex;
+  };
+
+  // Start downloading scene WebP textures concurrently with warp flight.
+  const terrainDiffTex = loadTexture(
+    assetUrl("/monolith/ph/moon_dusted_01/diff.webp"),
+    { srgb: true, repeat: 70 },
+  );
+  const terrainNorTex = loadTexture(
+    assetUrl("/monolith/ph/moon_dusted_01/nor.webp"),
+    { repeat: 70 },
+  );
+  const terrainRoughTex = loadTexture(
+    assetUrl("/monolith/ph/moon_dusted_01/rough.webp"),
+    { repeat: 70 },
+  );
+  const mountainDiffTex = loadTexture(
+    assetUrl("/monolith/ph/rock_08/diff.webp"),
+    { srgb: true },
+  );
+  const mountainRoughTex = loadTexture(
+    assetUrl("/monolith/ph/rock_08/rough.webp"),
+  );
+  const rockDetailTex = loadTexture(
+    assetUrl("/monolith/monolith/rock_detail.webp"),
+  );
 
   let completedGroups = 0;
   function downloaded(asset) {
@@ -106,10 +130,8 @@ export async function startExperience({
   ]);
   session.check();
 
-  const pixelX = (event) =>
-    (event.clientX - element.getBoundingClientRect().left) / viewWidth;
-  const pixelY = (event) =>
-    (event.clientY - element.getBoundingClientRect().top) / viewHeight;
+  const pixelX = (event) => (event.clientX - viewLeft) / viewWidth;
+  const pixelY = (event) => (event.clientY - viewTop) / viewHeight;
 
   const renderer = new WebGLRenderer({
     canvas,
@@ -164,292 +186,40 @@ export async function startExperience({
     400,
   );
 
-  const sceneColors = {
-    top: new Color(palette.skyTop),
-    horizon: new Color(palette.skyHorizon),
-    glow: new Color(palette.skyGlow),
-    mist: new Color(palette.mist),
-  };
-
-  skyZenith.copy(sceneColors.top);
-  skyHorizon.copy(sceneColors.horizon);
-  skyGlow.copy(sceneColors.glow).multiplyScalar(0.8);
-  scene.fog = new FogExp2(new Color(palette.fog), 0.0036);
-
-  const lightTarget = new Vector3(0, 30, -340);
-  const cameraOrigin = new Vector3(0, 2.35, 13);
-  const sky = new Mesh(new SphereGeometry(300, 64, 32));
-  {
-    const rt = new WebGLCubeRenderTarget(512, {
-      type: HalfFloatType,
-      generateMipmaps: true,
-      minFilter: LinearMipmapLinearFilter,
-    });
-    session.own(() => rt.dispose());
-    const bakeScene = new Scene();
-    const bakeMesh = new Mesh(
-      new SphereGeometry(10, 64, 32),
-      createSkyMaterial(true, { bake: true }),
-    );
-    bakeScene.add(bakeMesh);
-    new CubeCamera(0.1, 100, rt).update(renderer, bakeScene);
-    bakeMesh.geometry.dispose();
-    bakeMesh.material.dispose();
-    sky.material.dispose();
-    sky.material = createSkyMaterial(true, {
-      nebula: rt.texture,
-      background: true,
-    });
-  }
-  sky.renderOrder = Number.MAX_SAFE_INTEGER;
-  scene.add(sky);
-
-  await nextFrame();
-  session.check();
-
-  const environmentGenerator = new PMREMGenerator(renderer);
-  const environmentScene = new Scene();
-  const reflectionSky = createSkyMaterial(false, {
-    nebula: sky.material.uniforms.uNebula.value,
-  });
-  environmentScene.add(new Mesh(new SphereGeometry(10, 64, 32), reflectionSky));
-  const environmentTarget = environmentGenerator.fromScene(
-    environmentScene,
-    0.02,
-  );
-  scene.environment = environmentTarget.texture;
-  reflectionSky.uniforms.uNebula.value = null;
-  releaseObjects(environmentScene);
-  session.own(() => environmentTarget.dispose());
-  scene.environmentIntensity = 0.85;
-  environmentGenerator.dispose();
-  onProgress(0.22);
-
-  await nextFrame();
-  session.check();
-
-  scene.add(
-    new HemisphereLight(
-      sceneColors.horizon.clone().multiplyScalar(0.6),
-      0x08090e,
-      0.42,
-    ),
-  );
-  const keyLight = new DirectionalLight(0xdce4f4, 0.52);
-  keyLight.position.set(-9, 11, 7);
-  keyLight.castShadow = true;
-  keyLight.shadow.mapSize.set(1536, 1536);
-  Object.assign(keyLight.shadow.camera, {
-    left: -12,
-    right: 12,
-    top: 12,
-    bottom: -12,
-    near: 1,
-    far: 45,
-  });
-  keyLight.shadow.bias = -4e-4;
-  keyLight.shadow.normalBias = 0.03;
-  scene.add(keyLight);
-
-  const backLight = new PointLight(
-    sceneColors.glow.clone().lerp(new Color("#ffffff"), 0.2),
-    24,
-    26,
-    1.7,
-  );
-  backLight.position.set(0, 2.3, -3.4);
-  scene.add(backLight);
-
-  // Secondary spotlight without shadow pass (-40% geometry shadow draw calls)
-  const spotlight = new SpotLight(0xcdd6ea, 36, 22, 0.55, 0.85, 1.4);
-  spotlight.position.set(1.5, 9, 6);
-  spotlight.target.position.set(0, 0.6, 0);
-  spotlight.castShadow = false;
-  scene.add(spotlight, spotlight.target);
-
-  const terrainNoise = createNoise3D(5);
-  const baseHeight = createBasaltHeight(terrainNoise);
-  const footprint = {
-    hx: 0.8,
-    hz: 0.2,
-    c: Math.cos(-0.34),
-    s: Math.sin(-0.34),
-  };
-  const footprintDistance = (x, z) => {
-    const rx = x * footprint.c - z * footprint.s;
-    const rz = x * footprint.s + z * footprint.c;
-    return Math.hypot(
-      Math.max(Math.abs(rx) - footprint.hx, 0),
-      Math.max(Math.abs(rz) - footprint.hz, 0),
-    );
-  };
-  const groundHeight = (x, z) => {
-    const d = footprintDistance(x, z);
-    if (d > 3) return baseHeight(x, z);
-    const mound =
-      0.13 *
-      Math.exp(-((d / 0.34) ** 2)) *
-      (0.65 +
-        0.7 *
-          (fractalNoise(terrainNoise, x * 2.6, 7.7, z * 2.6, 2) * 0.5 + 0.5));
-    const grain =
-      0.025 *
-      fractalNoise(terrainNoise, x * 7, 2.2, z * 7, 2) *
-      Math.exp(-((d / 1.2) ** 2));
-    return baseHeight(x, z) + mound + grain;
-  };
-
-  const applyContactShade = (material, power = 1) => {
-    const prev = material.onBeforeCompile;
-    material.onBeforeCompile = (shader, r) => {
-      if (prev) prev.call(material, shader, r);
-      shader.fragmentShader = shader.fragmentShader.replace(
-        "#include <map_fragment>",
-        `#include <map_fragment>
-        float lumG = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
-        diffuseColor.rgb = vec3(pow(lumG, ${power.toFixed(2)})) * diffuse;`,
-      );
-    };
-  };
-
-  const manager = new LoadingManager();
-  let finishTextures;
-  const texturesReady = new Promise((resolve) => {
-    finishTextures = resolve;
-  });
-  manager.itemStart("scene-materials");
-  manager.onLoad = finishTextures;
-  const textures = new TextureLoader(manager);
-  const loadTexture = (url, { srgb = false, repeat = 1, flip = true } = {}) => {
-    const tex = textures.load(url);
-    tex.wrapS = tex.wrapT = RepeatWrapping;
-    tex.repeat.set(repeat, repeat);
-    tex.anisotropy = 8;
-    tex.flipY = flip;
-    if (srgb) tex.colorSpace = SRGBColorSpace;
-    return tex;
-  };
-
-  const sandColor = new Color("#4c5163");
-  const rockColor = new Color("#212530");
-  const terrain = createTerrain({
-    width: 680,
-    depth: 680,
-    segX: quality.terrainSegments,
-    segZ: quality.terrainSegments,
-    warp: 2.35,
-    height: groundHeight,
-    material: new MeshStandardMaterial({
-      vertexColors: true,
-      map: loadTexture(assetUrl("/monolith/ph/moon_dusted_01/diff.webp"), {
-        srgb: true,
-        repeat: 70,
-      }),
-      normalMap: loadTexture(assetUrl("/monolith/ph/moon_dusted_01/nor.webp"), {
-        repeat: 70,
-      }),
-      roughnessMap: loadTexture(
-        assetUrl("/monolith/ph/moon_dusted_01/rough.webp"),
-        { repeat: 70 },
-      ),
-      normalScale: new Vector2(1.6, 1.6),
-      roughness: 1,
-      envMapIntensity: 0.4,
-    }),
-    colorFn: ({ x, z, slope }) => {
-      const n =
-        fractalNoise(terrainNoise, x * 0.4, 9.3, z * 0.4, 3) * 0.5 + 0.5;
-      return sandColor
-        .clone()
-        .lerp(rockColor, clamp(slope * 2.2 + (n - 0.5) * 0.6, 0, 1))
-        .multiplyScalar(
-          1 - 0.24 * Math.exp(-((footprintDistance(x, z) / 0.75) ** 2)),
-        );
-    },
+  const {
+    sceneColors,
+    sky,
+    lightTarget,
+    cameraOrigin,
+    backLight,
+    fogUniforms,
+    applyGlowFog,
+  } = await createSceneEnvironment({
+    renderer,
+    scene,
+    palette,
+    session,
+    nextFrame,
+    onProgress,
   });
 
-  const fogUniforms = {
-    uGlowDirView: { value: new Vector3(0, 0, -1) },
-    uGlowFog: { value: sceneColors.glow.clone().multiplyScalar(0.65) },
-  };
-  const applyGlowFog = (mat) => {
-    const prev = mat.onBeforeCompile;
-    mat.onBeforeCompile = (shader, r) => {
-      if (prev) prev.call(mat, shader, r);
-      Object.assign(shader.uniforms, fogUniforms);
-      shader.fragmentShader = shader.fragmentShader
-        .replace(
-          "#include <common>",
-          `#include <common>
-uniform vec3 uGlowDirView, uGlowFog;`,
-        )
-        .replace(
-          "#include <fog_fragment>",
-          `#include <fog_fragment>
-          #ifdef USE_FOG
-            float gIn = pow(max(dot(normalize(-vViewPosition), uGlowDirView), 0.0), 5.0);
-            gl_FragColor.rgb = mix(gl_FragColor.rgb, uGlowFog, fogFactor * gIn * 0.9);
-          #endif`,
-        );
-    };
-  };
-
-  terrain.material.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader
-      .replace(
-        "#include <common>",
-        `#include <common>
-varying vec3 vRipW;`,
-      )
-      .replace(
-        "#include <begin_vertex>",
-        `#include <begin_vertex>
-vRipW = (modelMatrix * vec4(transformed, 1.0)).xyz;`,
-      );
-    shader.fragmentShader = shader.fragmentShader
-      .replace(
-        "#include <common>",
-        `#include <common>
-        varying vec3 vRipW;
-        float rh(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
-        float rn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-          return mix(mix(rh(i), rh(i + vec2(1.0, 0.0)), f.x), mix(rh(i + vec2(0.0, 1.0)), rh(i + vec2(1.0, 1.0)), f.x), f.y); }`,
-      )
-      .replace(
-        "#include <normal_fragment_maps>",
-        `#include <normal_fragment_maps>
-        {
-          vec2 w = vRipW.xz;
-          vec2 dir = normalize(vec2(1.0, 0.32));
-          float ph = dot(w, dir) * 15.0 + 3.4 * rn(w * 0.45) + 1.6 * rn(w * 1.4 + 7.0) + 0.6 * rn(w * 3.1 + 2.0);
-          float patchy = smoothstep(0.35, 0.75, rn(w * 0.12 + 3.0)) * (0.6 + 0.4 * rn(w * 0.7 + 9.0));
-          float vis = 1.0 - smoothstep(0.25, 0.75, fwidth(ph));
-          vec2 sl = vec2(${footprint.c.toFixed(5)}, ${footprint.s.toFixed(5)});
-          vec2 lp = vec2(w.x * sl.x - w.y * sl.y, w.x * sl.y + w.y * sl.x);
-          float dSlab = length(max(abs(lp) - vec2(${footprint.hx.toFixed(3)}, ${footprint.hz.toFixed(3)}), 0.0));
-          float calm = smoothstep(0.5, 1.6, dSlab);
-          float slope = (cos(ph) + 0.5 * cos(2.0 * ph)) * 0.12 * patchy * vis * calm;
-          normal = normalize(normal + (viewMatrix * vec4(-dir.x * slope, 0.0, -dir.y * slope, 0.0)).xyz);
-        }`,
-      );
-  };
-  applyGlowFog(terrain.material);
-  const sand = applySandShader(terrain.material, {
-    glowDir: glowDirection,
-    color: "#6d748a",
-    glowColor: palette.skyGlow,
+  const { baseHeight, groundHeight, sand } = createBasaltField({
+    terrainDiffTex,
+    terrainNorTex,
+    terrainRoughTex,
+    quality,
+    palette,
+    applyGlowFog,
+    scene,
   });
-  scene.add(terrain);
   onProgress(0.38);
 
   await nextFrame();
   session.check();
 
   const mountainMaterial = createMountainMaterial({
-    map: loadTexture(assetUrl("/monolith/ph/rock_08/diff.webp"), {
-      srgb: true,
-    }),
-    roughnessMap: loadTexture(assetUrl("/monolith/ph/rock_08/rough.webp")),
+    map: mountainDiffTex,
+    roughnessMap: mountainRoughTex,
     scale: 1 / 26,
     color: "#6b7085",
   });
@@ -457,11 +227,6 @@ vRipW = (modelMatrix * vec4(transformed, 1.0)).xyz;`,
   const ranges = decodeMountainRanges(mountainData, mountainMaterial);
   session.check();
   for (const range of ranges) scene.add(range);
-
-  const rimLight = new DirectionalLight(new Color(palette.skyGlow), 2.1);
-  rimLight.position.copy(lightTarget);
-  rimLight.target.position.set(0, 0, -60);
-  scene.add(rimLight, rimLight.target);
 
   const meteors = createMeteors({
     reducedMotion,
@@ -491,6 +256,7 @@ vRipW = (modelMatrix * vec4(transformed, 1.0)).xyz;`,
   } = await createMonolith({
     initialMaps,
     textures,
+    detailTexture: rockDetailTex,
     signal,
     baseHeight,
     scene,
@@ -531,187 +297,18 @@ vRipW = (modelMatrix * vec4(transformed, 1.0)).xyz;`,
   await nextFrame();
   session.check();
 
-  const surfaceDust = createDustField({
-    seed: 7,
-    count: quality.surfaceDustCount,
-    box: new Vector3(18, 0.4, 14),
-    center: new Vector3(0, 0.2, 1.5),
-    wind: new Vector3(0.04, 0, 0.015),
-    size: 0.0105,
-    color: new Color("#9ca5ba"),
-    opacity: 0.4,
-    turbulence: 0.06,
-    flutter: 0.01,
-    gust: 0.2,
-    aperture: 0.12,
-    nearFade: 1.2,
-    sunDir: glowDirection,
-    phaseG: 0.5,
-    ambient: 0.5,
-    sunStrength: 0.15,
-    heightFn: groundHeight,
-    heightArea: new Vector4(-14, -10, 28, 26),
+  const atmosphere = createAtmosphericLayers({
+    quality,
+    groundHeight,
+    width,
+    height,
+    depth,
+    fractureUniforms,
+    monolith,
+    sceneColors,
+    palette,
+    scene,
   });
-  surfaceDust.material.uniforms.uCursorRadius.value = 1.1;
-  Object.assign(surfaceDust.material.uniforms.uCrackFace.value, {
-    x: width,
-    y: height,
-    z: depth / 2,
-  });
-  surfaceDust.material.uniforms.uCrackMap.value = fractureUniforms.uFracB.value;
-  surfaceDust.material.uniforms.uCrackMat.value
-    .copy(monolith.matrixWorld)
-    .invert();
-  surfaceDust.material.uniforms.uCrackColor.value.set(palette.fractureCore);
-  scene.add(surfaceDust);
-
-  const nearMist = createMist({
-    texture: cloudTexture(256, 4),
-    count: 16,
-    area: 34,
-    y: 0.05,
-    scale: 12,
-    color: "#" + sceneColors.mist.getHexString(),
-    opacity: 0.2,
-    center: new Vector3(0, 0, -2),
-    direction: 1,
-  });
-  scene.add(nearMist);
-
-  const farMist = createMist({
-    texture: cloudTexture(256, 12),
-    count: 14,
-    area: 70,
-    y: 0.8,
-    scale: 26,
-    color: "#" + sceneColors.mist.getHexString(),
-    opacity: 0.22,
-    center: new Vector3(0, 0, -34),
-    direction: 1,
-  });
-  scene.add(farMist);
-
-  const mistTexture = cloudTexture(256, 44);
-  const baseFogTint = new Color("#36415c");
-  const glowFogTint = new Color(palette.skyGlow);
-  const nearFog = createFogBank({
-    texture: mistTexture,
-    count: 20,
-    z: -74,
-    area: 220,
-    y: 0.2,
-    yJitter: 2.5,
-    scale: 30,
-    opacity: 0.34,
-    base: baseFogTint,
-    glow: glowFogTint,
-    seed: 13,
-  });
-  const midFog = createFogBank({
-    texture: mistTexture,
-    count: 26,
-    z: -126,
-    area: 320,
-    y: 0.5,
-    yJitter: 5,
-    scale: 52,
-    opacity: 0.4,
-    base: baseFogTint,
-    glow: glowFogTint,
-    seed: 3,
-  });
-  const farFog = createFogBank({
-    texture: mistTexture,
-    count: 26,
-    z: -205,
-    area: 520,
-    y: 1,
-    yJitter: 9,
-    scale: 90,
-    opacity: 0.42,
-    base: baseFogTint,
-    glow: glowFogTint,
-    seed: 8,
-  });
-  scene.add(nearFog, midFog, farFog);
-
-  const veils = [
-    createSandVeil({
-      heightFn: groundHeight,
-      z: 3.2,
-      width: 44,
-      height: 1.5,
-      speed: 0.8,
-      scale: 0.24,
-      opacity: 0.2,
-      color: "#282e42",
-      glowColor: palette.skyGlow,
-      near: 2.5,
-      glowDir: glowDirection,
-      seed: 1,
-    }),
-    createSandVeil({
-      heightFn: groundHeight,
-      z: -7,
-      width: 90,
-      height: 3.5,
-      speed: 1.1,
-      scale: 0.14,
-      opacity: 0.28,
-      color: "#282e42",
-      glowColor: palette.skyGlow,
-      glowDir: glowDirection,
-      seed: 2,
-    }),
-    createSandVeil({
-      heightFn: groundHeight,
-      z: -19,
-      width: 130,
-      height: 6,
-      speed: 1.5,
-      scale: 0.1,
-      opacity: 0.34,
-      color: "#282e42",
-      glowColor: palette.skyGlow,
-      glowDir: glowDirection,
-      seed: 3,
-    }),
-    createSandVeil({
-      heightFn: groundHeight,
-      z: -34,
-      width: 170,
-      height: 9,
-      speed: 2,
-      scale: 0.075,
-      opacity: 0.38,
-      color: "#282e42",
-      glowColor: palette.skyGlow,
-      glowDir: glowDirection,
-      seed: 4,
-    }),
-  ];
-  veils.forEach((v) => scene.add(v));
-
-  const windDust = createDustField({
-    seed: 19,
-    count: quality.windDustCount,
-    box: new Vector3(64, 5, 44),
-    center: new Vector3(0, 2.5, -13),
-    wind: new Vector3(1.4, 0.04, 0.08),
-    size: 0.018,
-    color: new Color("#9ca6bd"),
-    opacity: 0.58,
-    turbulence: 0.5,
-    flutter: 0.05,
-    gust: 1,
-    aperture: 0.1,
-    nearFade: 2,
-    sunDir: glowDirection,
-    phaseG: 0.55,
-    ambient: 0.35,
-    sunStrength: 0.15,
-  });
-  scene.add(windDust);
 
   const post = createPostProcessing(renderer, scene, camera, {
     samples: light ? 0 : 2,
@@ -740,7 +337,7 @@ vRipW = (modelMatrix * vec4(transformed, 1.0)).xyz;`,
 
   const divePosition = new Vector3();
   const diveLookAt = new Vector3();
-  const cameraRig = new CameraRig(camera, {
+  cameraRig = new CameraRig(camera, {
     target: new Vector3(0, 1.9, 0),
     distance: 13,
     azimuth: 0,
@@ -765,9 +362,6 @@ vRipW = (modelMatrix * vec4(transformed, 1.0)).xyz;`,
   let held = false;
   let pointerActive = true;
   let pointerSpeed = 0;
-  const groundPlane = new Plane(new Vector3(0, 1, 0), -0.2);
-  const groundHit = new Vector3();
-  const dustTarget = new Vector3(0, 1.2, 1.4);
   const scroll = new ScrollTravel({
     reducedMotion,
     length: 2600,
@@ -806,13 +400,7 @@ vRipW = (modelMatrix * vec4(transformed, 1.0)).xyz;`,
     element.addEventListener("pointerdown", toggleGravity, { signal });
   }
 
-  const telemetry = {
-    grav: element.querySelector("[data-monolith-grav]"),
-    note: element.querySelector("[data-monolith-grav-note]"),
-    mag: element.querySelector("[data-monolith-mag]"),
-    aloft: element.querySelector("[data-monolith-aloft]"),
-    sig: element.querySelector("[data-monolith-sig]"),
-  };
+  const telemetry = createTelemetryDisplay(element, labels);
   const viewport = new Vector2();
 
   let viewportConfigured = false;
@@ -821,6 +409,12 @@ vRipW = (modelMatrix * vec4(transformed, 1.0)).xyz;`,
 
   function resize(force = false) {
     if (signal.aborted) return;
+    const rect = element.getBoundingClientRect();
+    if (rect.width > 0 && rect.height > 0) {
+      viewLeft = rect.left;
+      viewTop = rect.top;
+      cameraRig?.setRect(rect);
+    }
     const w = Math.max(1, element.clientWidth);
     const h = Math.max(1, element.clientHeight);
     if (!force && viewportConfigured && w === viewWidth && h === viewHeight)
@@ -876,7 +470,6 @@ vRipW = (modelMatrix * vec4(transformed, 1.0)).xyz;`,
   };
   let approached = false;
   let detailRequested = false;
-  let nextTelemetryTime = 0;
 
   let lastShadowTime = -Infinity;
   let shadowsDirty = false;
@@ -913,22 +506,22 @@ vRipW = (modelMatrix * vec4(transformed, 1.0)).xyz;`,
       Math.max(progress, scroll.target / scroll.length) > 0
     ) {
       detailRequested = true;
-      requestFractureDetail((map) => {
-        surfaceDust.material.uniforms.uCrackMap.value = map;
-      });
+      requestFractureDetail((map) => atmosphere.setCrackMap(map));
     }
 
     const dive = smoothstep(0.1, 0.9, progress);
-    raycaster.setFromCamera(pointer, camera);
-    hitBox.scale.setScalar(hovering ? 1.18 : 1);
-    hitBox.updateMatrixWorld();
-    if (progress > 0.3) pointerActive = false;
-
-    const hitMonolith =
-      introProgress > 0.6 &&
-      progress < 0.3 &&
-      pointerActive &&
-      raycaster.intersectObject(hitBox).length > 0;
+    let hitMonolith = false;
+    if (progress < 0.3) {
+      raycaster.setFromCamera(pointer, camera);
+      hitBox.scale.setScalar(hovering ? 1.18 : 1);
+      hitBox.updateMatrixWorld();
+      hitMonolith =
+        introProgress > 0.6 &&
+        pointerActive &&
+        raycaster.intersectObject(hitBox).length > 0;
+    } else {
+      pointerActive = false;
+    }
     if (hitMonolith !== hovering) {
       hovering = hitMonolith;
       element.classList.toggle("is-hovering", hitMonolith);
@@ -939,11 +532,7 @@ vRipW = (modelMatrix * vec4(transformed, 1.0)).xyz;`,
       lastSuspended = suspended;
       rockFields.forEach((field) => field.setGravity(!suspended));
       if (suspended) audio.whoosh();
-      if (telemetry.note) {
-        telemetry.note.textContent = suspended
-          ? labels.gravSuspended
-          : labels.gravNominal;
-      }
+      telemetry.setSuspended(suspended);
     }
 
     weightlessness +=
@@ -1085,80 +674,37 @@ vRipW = (modelMatrix * vec4(transformed, 1.0)).xyz;`,
       .copy(glowDirection)
       .transformDirection(camera.matrixWorldInverse);
     renderer.getDrawingBufferSize(viewport);
-
-    const dustUniforms = surfaceDust.material.uniforms;
-    dustUniforms.uWind.value.set(0.04, 0, 0.015);
-    dustUniforms.uLift.value = weightlessness * 0.9 + scrollImpulse * 0.16;
-    if (
-      raycaster.ray.intersectPlane(groundPlane, groundHit) &&
-      progress < 0.1
-    ) {
-      dustTarget.lerp(groundHit, 1 - Math.exp(-dt * 8));
-      dustUniforms.uCursor.value.copy(dustTarget);
-      dustUniforms.uCursor.value.y =
-        groundHeight(dustTarget.x, dustTarget.z) + 0.15;
-    }
-
-    const dustStrength =
-      weightlessness * (0.55 + Math.min(pointerSpeed, 1) * 0.6);
-    dustUniforms.uCursorStrength.value +=
-      (dustStrength - dustUniforms.uCursorStrength.value) *
-      (1 - Math.exp(-dt * 4));
-    dustUniforms.uAttract.value = 0;
-    dustUniforms.uCrackI.value = (2.6 * fractureUniforms.uGlowI.value) / 3.2;
     fractureUniforms.uTime.value = time;
 
     audio.update({ weightless: weightlessness, dive, takeover });
 
     const simDelta = dt * (1 - 0.6 * lensPull);
-    surfaceDust.update(simulationTime, {
-      focus: camera.position.distanceTo(monolith.position),
-      fogDensity: 0.012,
-      viewport,
-    });
-    nearMist.update(simDelta);
-    farMist.update(simDelta);
-    midFog.update(simDelta);
-    nearFog.update(simDelta);
-    farFog.update(simDelta);
     meteors.update(simDelta);
     sand.uSandT.value = sandTime;
-    veils.forEach((v) => v.update(sandTime));
-    windDust.update(sandTime, {
-      focus: camera.position.distanceTo(monolith.position),
-      fogDensity: 0.012,
+    atmosphere.update({
+      dt,
+      simulationTime,
+      sandTime,
+      lensPull,
+      weightlessness,
+      scrollImpulse,
+      pointerSpeed,
+      progress,
+      raycaster,
+      camera,
+      monolithPosition: monolith.position,
+      fractureGlowI: fractureUniforms.uGlowI.value,
       viewport,
     });
 
-    if (time >= nextTelemetryTime) {
-      nextTelemetryTime = time + 0.12;
-      let objectsAloft = 0;
-      for (const field of rockFields) {
-        for (const rock of field.rocks) {
-          if (rock.y > 0.04) objectsAloft++;
-        }
-      }
-      const levitation = rocks.levitation;
-      if (telemetry.grav) {
-        telemetry.grav.textContent = (
-          3.71 *
-          (1 - clamp(Math.max(levitation, weightlessness * 0.97), 0, 1))
-        ).toFixed(2);
-      }
-      if (telemetry.aloft) {
-        telemetry.aloft.textContent = `${String(objectsAloft).padStart(3, "0")} / ${rockCount}`;
-      }
-      if (telemetry.mag) {
-        telemetry.mag.textContent = `${(
-          1.2 +
-          weightlessness * 41.8 +
-          Math.sin(time * 5) * weightlessness * 1.5
-        ).toFixed(1)} µT`;
-      }
-      if (telemetry.sig) {
-        telemetry.sig.textContent =
-          weightlessness > 0.5 ? labels.signalActive : labels.signalIdle;
-      }
+    if (!approached && !outroVisible) {
+      telemetry.update({
+        time,
+        rockFields,
+        rocks,
+        rockCount,
+        weightlessness,
+      });
     }
 
     lens.uTime.value = time;

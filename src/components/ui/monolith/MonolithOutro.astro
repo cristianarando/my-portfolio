@@ -1,0 +1,31 @@
+---
+import type { MonolithCopy } from "../../../i18n/monolith";
+
+interface Props {
+  m: MonolithCopy;
+}
+
+const { m } = Astro.props;
+---
+
+<!-- Climax: Dark Singularity Chamber -->
+<section class="monolith-outro" data-monolith-outro aria-hidden="true" hidden>
+  <div class="monolith-singularity-dust" aria-hidden="true"></div>
+  <div class="monolith-transmission">
+    <span class="monolith-caption">{m.outroCaption}</span>
+    <h2>{m.outroQuote}</h2>
+    <p class="monolith-signature">{m.outroSignature}</p>
+    <div class="monolith-outro-actions">
+      <button type="button" class="monolith-btn" data-monolith-reorbit>
+        {m.reorbitBtn}
+      </button>
+      <button
+        type="button"
+        class="monolith-btn monolith-btn--ghost"
+        data-monolith-return
+      >
+        {m.returnPortfolioBtn}
+      </button>
+    </div>
+  </div>
+</section>

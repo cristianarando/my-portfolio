@@ -10,6 +10,59 @@ const { class: className } = Astro.props;
 const { lang } = Astro.locals;
 const t = useTranslations(lang);
 const c = featureCopy(lang);
+
+const LAGRANGE_NODES = [
+  {
+    id: "L1",
+    cx: 130,
+    cy: 100,
+    labelX: 130,
+    labelY: 88,
+    hoverClass: "hover:text-[#3b82f6]",
+    title: t("lagrange.v1.title"),
+    desc: t("lagrange.v1.desc"),
+  },
+  {
+    id: "L2",
+    cx: 175,
+    cy: 100,
+    labelX: 175,
+    labelY: 88,
+    hoverClass: "hover:text-[#10b981]",
+    title: t("lagrange.v2.title"),
+    desc: t("lagrange.v2.desc"),
+  },
+  {
+    id: "L3",
+    cx: 30,
+    cy: 100,
+    labelX: 26,
+    labelY: 88,
+    hoverClass: "hover:text-[#f59e0b]",
+    title: t("lagrange.v3.title"),
+    desc: t("lagrange.v3.desc"),
+  },
+  {
+    id: "L4",
+    cx: 125,
+    cy: 57,
+    labelX: 129,
+    labelY: 47,
+    hoverClass: "hover:text-[#8b5cf6]",
+    title: t("lagrange.v4.title"),
+    desc: t("lagrange.v4.desc"),
+  },
+  {
+    id: "L5",
+    cx: 125,
+    cy: 143,
+    labelX: 129,
+    labelY: 154,
+    hoverClass: "hover:text-[#ec4899]",
+    title: t("lagrange.v5.title"),
+    desc: t("lagrange.v5.desc"),
+  },
+] as const;
 ---
 
 <div class={className} id="lagrange-container">
@@ -393,386 +446,89 @@ const c = featureCopy(lang);
         </g>
 
         <!-- Lagrange Point Nodes (Crosshair Reticles with Gravitational Ripple Waves) -->
-        <!-- L1: PRECISION (130, 100) -->
-        <g
-          class="lagrange-node cursor-pointer group/node hover:text-[#3b82f6] transition-colors duration-300"
-          data-id="L1"
-          role="button"
-          tabindex="0"
-          aria-label={t("lagrange.v1.title")}
-          aria-describedby="lagrange-description"
-          data-title={t("lagrange.v1.title")}
-          data-desc={t("lagrange.v1.desc")}
-        >
-          <circle cx="130" cy="100" r="10" fill="transparent" />
-          <!-- Concentric Force Waves (Glow/potential lines rippling on hover) -->
-          <circle
-            cx="130"
-            cy="100"
-            r="3"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="0.5"
-            class="force-wave force-wave-1 opacity-0 pointer-events-none"
-          />
-          <circle
-            cx="130"
-            cy="100"
-            r="3"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="0.5"
-            class="force-wave force-wave-2 opacity-0 pointer-events-none"
-          />
-          <!-- Outer hover ring -->
-          <circle
-            cx="130"
-            cy="100"
-            r="5.5"
-            fill="currentColor"
-            class="opacity-0 group-hover/node:opacity-30 group-hover/node:scale-125 transition-all duration-200"
-          />
-          <!-- Crosshair center circle -->
-          <circle
-            cx="130"
-            cy="100"
-            r="2.5"
-            stroke="currentColor"
-            stroke-width="0.75"
-            fill="none"
-            class="transition-transform duration-200 group-hover/node:scale-110"
-          />
-          <!-- Crosshair lines -->
-          <line
-            x1="130"
-            y1="95"
-            x2="130"
-            y2="105"
-            stroke="currentColor"
-            stroke-width="0.75"
-          />
-          <line
-            x1="125"
-            y1="100"
-            x2="135"
-            y2="100"
-            stroke="currentColor"
-            stroke-width="0.75"
-          />
-        </g>
-
-        <!-- L2: ADAPTABILITY (175, 100) -->
-        <g
-          class="lagrange-node cursor-pointer group/node hover:text-[#10b981] transition-colors duration-300"
-          data-id="L2"
-          role="button"
-          tabindex="0"
-          aria-label={t("lagrange.v2.title")}
-          aria-describedby="lagrange-description"
-          data-title={t("lagrange.v2.title")}
-          data-desc={t("lagrange.v2.desc")}
-        >
-          <circle cx="175" cy="100" r="10" fill="transparent" />
-          <circle
-            cx="175"
-            cy="100"
-            r="3"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="0.5"
-            class="force-wave force-wave-1 opacity-0 pointer-events-none"
-          />
-          <circle
-            cx="175"
-            cy="100"
-            r="3"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="0.5"
-            class="force-wave force-wave-2 opacity-0 pointer-events-none"
-          />
-          <circle
-            cx="175"
-            cy="100"
-            r="5.5"
-            fill="currentColor"
-            class="opacity-0 group-hover/node:opacity-30 group-hover/node:scale-125 transition-all duration-200"
-          />
-          <circle
-            cx="175"
-            cy="100"
-            r="2.5"
-            stroke="currentColor"
-            stroke-width="0.75"
-            fill="none"
-            class="transition-transform duration-200 group-hover/node:scale-110"
-          />
-          <line
-            x1="175"
-            y1="95"
-            x2="175"
-            y2="105"
-            stroke="currentColor"
-            stroke-width="0.75"
-          />
-          <line
-            x1="170"
-            y1="100"
-            x2="180"
-            y2="100"
-            stroke="currentColor"
-            stroke-width="0.75"
-          />
-        </g>
-
-        <!-- L3: INSIGHT (30, 100) -->
-        <g
-          class="lagrange-node cursor-pointer group/node hover:text-[#f59e0b] transition-colors duration-300"
-          data-id="L3"
-          role="button"
-          tabindex="0"
-          aria-label={t("lagrange.v3.title")}
-          aria-describedby="lagrange-description"
-          data-title={t("lagrange.v3.title")}
-          data-desc={t("lagrange.v3.desc")}
-        >
-          <circle cx="30" cy="100" r="10" fill="transparent" />
-          <circle
-            cx="30"
-            cy="100"
-            r="3"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="0.5"
-            class="force-wave force-wave-1 opacity-0 pointer-events-none"
-          />
-          <circle
-            cx="30"
-            cy="100"
-            r="3"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="0.5"
-            class="force-wave force-wave-2 opacity-0 pointer-events-none"
-          />
-          <circle
-            cx="30"
-            cy="100"
-            r="5.5"
-            fill="currentColor"
-            class="opacity-0 group-hover/node:opacity-30 group-hover/node:scale-125 transition-all duration-200"
-          />
-          <circle
-            cx="30"
-            cy="100"
-            r="2.5"
-            stroke="currentColor"
-            stroke-width="0.75"
-            fill="none"
-            class="transition-transform duration-200 group-hover/node:scale-110"
-          />
-          <line
-            x1="30"
-            y1="95"
-            x2="30"
-            y2="105"
-            stroke="currentColor"
-            stroke-width="0.75"
-          />
-          <line
-            x1="25"
-            y1="100"
-            x2="35"
-            y2="100"
-            stroke="currentColor"
-            stroke-width="0.75"
-          />
-        </g>
-
-        <!-- L4: SYSTEM THINKING (125, 57) -->
-        <g
-          class="lagrange-node cursor-pointer group/node hover:text-[#8b5cf6] transition-colors duration-300"
-          data-id="L4"
-          role="button"
-          tabindex="0"
-          aria-label={t("lagrange.v4.title")}
-          aria-describedby="lagrange-description"
-          data-title={t("lagrange.v4.title")}
-          data-desc={t("lagrange.v4.desc")}
-        >
-          <circle cx="125" cy="57" r="10" fill="transparent" />
-          <circle
-            cx="125"
-            cy="57"
-            r="3"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="0.5"
-            class="force-wave force-wave-1 opacity-0 pointer-events-none"
-          />
-          <circle
-            cx="125"
-            cy="57"
-            r="3"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="0.5"
-            class="force-wave force-wave-2 opacity-0 pointer-events-none"
-          />
-          <circle
-            cx="125"
-            cy="57"
-            r="5.5"
-            fill="currentColor"
-            class="opacity-0 group-hover/node:opacity-30 group-hover/node:scale-125 transition-all duration-200"
-          />
-          <circle
-            cx="125"
-            cy="57"
-            r="2.5"
-            stroke="currentColor"
-            stroke-width="0.75"
-            fill="none"
-            class="transition-transform duration-200 group-hover/node:scale-110"
-          />
-          <line
-            x1="125"
-            y1="52"
-            x2="125"
-            y2="62"
-            stroke="currentColor"
-            stroke-width="0.75"
-          />
-          <line
-            x1="120"
-            y1="57"
-            x2="130"
-            y2="57"
-            stroke="currentColor"
-            stroke-width="0.75"
-          />
-        </g>
-
-        <!-- L5: AUTONOMY (125, 143) -->
-        <g
-          class="lagrange-node cursor-pointer group/node hover:text-[#ec4899] transition-colors duration-300"
-          data-id="L5"
-          role="button"
-          tabindex="0"
-          aria-label={t("lagrange.v5.title")}
-          aria-describedby="lagrange-description"
-          data-title={t("lagrange.v5.title")}
-          data-desc={t("lagrange.v5.desc")}
-        >
-          <circle cx="125" cy="143" r="10" fill="transparent" />
-          <circle
-            cx="125"
-            cy="143"
-            r="3"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="0.5"
-            class="force-wave force-wave-1 opacity-0 pointer-events-none"
-          />
-          <circle
-            cx="125"
-            cy="143"
-            r="3"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="0.5"
-            class="force-wave force-wave-2 opacity-0 pointer-events-none"
-          />
-          <circle
-            cx="125"
-            cy="143"
-            r="5.5"
-            fill="currentColor"
-            class="opacity-0 group-hover/node:opacity-30 group-hover/node:scale-125 transition-all duration-200"
-          />
-          <circle
-            cx="125"
-            cy="143"
-            r="2.5"
-            stroke="currentColor"
-            stroke-width="0.75"
-            fill="none"
-            class="transition-transform duration-200 group-hover/node:scale-110"
-          />
-          <line
-            x1="125"
-            y1="138"
-            x2="125"
-            y2="148"
-            stroke="currentColor"
-            stroke-width="0.75"
-          />
-          <line
-            x1="120"
-            y1="143"
-            x2="130"
-            y2="143"
-            stroke="currentColor"
-            stroke-width="0.75"
-          />
-        </g>
+        {LAGRANGE_NODES.map((node) => (
+          <g
+            class={`lagrange-node cursor-pointer group/node ${node.hoverClass} transition-colors duration-300`}
+            data-id={node.id}
+            role="button"
+            tabindex="0"
+            aria-label={node.title}
+            aria-describedby="lagrange-description"
+            data-title={node.title}
+            data-desc={node.desc}
+          >
+            <circle cx={node.cx} cy={node.cy} r="10" fill="transparent" />
+            <!-- Concentric Force Waves (Glow/potential lines rippling on hover) -->
+            <circle
+              cx={node.cx}
+              cy={node.cy}
+              r="3"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="0.5"
+              class="force-wave force-wave-1 opacity-0 pointer-events-none"
+            />
+            <circle
+              cx={node.cx}
+              cy={node.cy}
+              r="3"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="0.5"
+              class="force-wave force-wave-2 opacity-0 pointer-events-none"
+            />
+            <!-- Outer hover ring -->
+            <circle
+              cx={node.cx}
+              cy={node.cy}
+              r="5.5"
+              fill="currentColor"
+              class="opacity-0 group-hover/node:opacity-30 group-hover/node:scale-125 transition-all duration-200"
+            />
+            <!-- Crosshair center circle -->
+            <circle
+              cx={node.cx}
+              cy={node.cy}
+              r="2.5"
+              stroke="currentColor"
+              stroke-width="0.75"
+              fill="none"
+              class="transition-transform duration-200 group-hover/node:scale-110"
+            />
+            <!-- Crosshair lines -->
+            <line
+              x1={node.cx}
+              y1={node.cy - 5}
+              x2={node.cx}
+              y2={node.cy + 5}
+              stroke="currentColor"
+              stroke-width="0.75"
+            />
+            <line
+              x1={node.cx - 5}
+              y1={node.cy}
+              x2={node.cx + 5}
+              y2={node.cy}
+              stroke="currentColor"
+              stroke-width="0.75"
+            />
+          </g>
+        ))}
 
         <!-- Label tags (hidden by default, fade in on hover) -->
-        <text
-          x="130"
-          y="88"
-          fill="currentColor"
-          font-family="monospace"
-          font-size="10"
-          class="text-node-label opacity-0 pointer-events-none select-none"
-          data-id="L1"
-        >
-          L1
-        </text>
-        <text
-          x="175"
-          y="88"
-          fill="currentColor"
-          font-family="monospace"
-          font-size="10"
-          class="text-node-label opacity-0 pointer-events-none select-none"
-          data-id="L2"
-        >
-          L2
-        </text>
-        <text
-          x="26"
-          y="88"
-          fill="currentColor"
-          font-family="monospace"
-          font-size="10"
-          class="text-node-label opacity-0 pointer-events-none select-none"
-          data-id="L3"
-        >
-          L3
-        </text>
-        <text
-          x="129"
-          y="47"
-          fill="currentColor"
-          font-family="monospace"
-          font-size="10"
-          class="text-node-label opacity-0 pointer-events-none select-none"
-          data-id="L4"
-        >
-          L4
-        </text>
-        <text
-          x="129"
-          y="154"
-          fill="currentColor"
-          font-family="monospace"
-          font-size="10"
-          class="text-node-label opacity-0 pointer-events-none select-none"
-          data-id="L5"
-        >
-          L5
-        </text>
+        {LAGRANGE_NODES.map((node) => (
+          <text
+            x={node.labelX}
+            y={node.labelY}
+            fill="currentColor"
+            font-family="monospace"
+            font-size="10"
+            class="text-node-label opacity-0 pointer-events-none select-none"
+            data-id={node.id}
+          >
+            {node.id}
+          </text>
+        ))}
       </svg>
     </div>
 

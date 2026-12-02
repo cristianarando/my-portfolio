@@ -1,0 +1,110 @@
+---
+interface Props {
+  staticAria: string;
+}
+
+const { staticAria } = Astro.props;
+---
+
+<!-- Dark 1:4:9 Vector Fallback Plate (Save-Data or no WebGL2) -->
+<svg
+  class="monolith-static hidden"
+  data-monolith-static
+  viewBox="0 0 1000 760"
+  preserveAspectRatio="xMidYMid slice"
+  role="img"
+  aria-label={staticAria}
+>
+  <defs>
+    <radialGradient id="monolith-static-sky" cx=".5" cy=".54" r=".72">
+      <stop offset="0%" stop-color="#1f273c" />
+      <stop offset="46%" stop-color="#0d111d" />
+      <stop offset="100%" stop-color="#04050a" />
+    </radialGradient>
+    <linearGradient id="monolith-static-bed" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#191f2e" />
+      <stop offset="35%" stop-color="#0e111a" />
+      <stop offset="100%" stop-color="#05060b" />
+    </linearGradient>
+    <linearGradient id="monolith-static-face" x1="0" y1="0" x2="1" y2="0.25">
+      <stop offset="0%" stop-color="#1a1d26" />
+      <stop offset="70%" stop-color="#0f1117" />
+      <stop offset="100%" stop-color="#272c38" />
+    </linearGradient>
+    <radialGradient id="monolith-static-glow">
+      <stop offset="0%" stop-color="#e8c39b" stop-opacity="0.35" />
+      <stop offset="100%" stop-color="#e8c39b" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="1000" height="760" fill="url(#monolith-static-sky)" />
+  <path
+    fill="#151a28"
+    opacity="0.82"
+    d="m0 356 76 22 54-14 78 32 68-20 62 7 52-22 55 24 84-13 60 22 70-14 44 6 70-26 58 10 68-24 62 14 44-22 95 20v165H0z"
+  />
+  <path
+    fill="url(#monolith-static-bed)"
+    d="m0 412 125-7 130 11 160-12 110 4 185 2 122-16 94 7 74-4v363H0z"
+  />
+  <ellipse
+    cx="496"
+    cy="466"
+    rx="190"
+    ry="34"
+    fill="url(#monolith-static-glow)"
+  />
+  <ellipse cx="496" cy="472" rx="82" ry="8" fill="#030408" opacity="0.9" />
+  <!-- 1:4:9 Monolith Slab -->
+  <path d="m454 205 76-6 18 8-1 248-20 13-74-7z" fill="#08090e" />
+  <path d="m454 205 76-6-3 269-74-7z" fill="url(#monolith-static-face)" />
+  <path
+    d="m454 205 76-6 18 8m-18-8-3 269"
+    fill="none"
+    stroke="#e8c39b"
+    stroke-width="0.9"
+    opacity="0.7"
+  />
+  <g data-monolith-static-band="0" fill="none" stroke="#e8c39b">
+    <path
+      d="m455 306 15 9 13-8 8 4 13-12 9 2 15-16m-42 25-7 13 9 19-5 11m37-1-12 15-4 17-14 9 4 20-14 18-11 28"
+      stroke-width="1.5"
+    />
+  </g>
+  <g data-monolith-static-band="1" fill="none" stroke="#8ad8ff" class="hidden">
+    <path d="m455 314 20-6 19 3 17-9 18-2" stroke-width="2" />
+    <ellipse
+      cx="499"
+      cy="461"
+      rx="64"
+      ry="10"
+      opacity="0.78"
+      stroke-width="1.5"
+    />
+    <ellipse
+      cx="499"
+      cy="463"
+      rx="112"
+      ry="17"
+      opacity="0.56"
+      stroke-width="1.3"
+    />
+    <ellipse
+      cx="499"
+      cy="466"
+      rx="176"
+      ry="26"
+      opacity="0.34"
+      stroke-width="1.1"
+    />
+  </g>
+  <g data-monolith-static-band="2" fill="none" stroke="#f0be88" class="hidden">
+    <path
+      d="m475 442 10-39-2-36 19-31-3-31 21-34"
+      stroke-dasharray="23 3 6 5 17 9"
+      stroke-width="1.6"
+    />
+    <path d="M543 219l17 6-1 228-15 9" opacity="0.52" stroke-width="1.2" />
+    <path d="M558 216l17 6-1 228-15 9" opacity="0.34" stroke-width="1.1" />
+    <path d="M573 213l17 6-1 228-15 9" opacity="0.18" stroke-width="1.0" />
+  </g>
+</svg>

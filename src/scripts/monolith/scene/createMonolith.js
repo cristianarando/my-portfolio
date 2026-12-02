@@ -28,6 +28,7 @@ import { createHaloTexture } from "./sky.js";
 
 export async function createMonolith({
   textures,
+  detailTexture: preloadedDetail,
   baseHeight,
   scene,
   palette,
@@ -49,9 +50,9 @@ export async function createMonolith({
 
   const fractureMaps = initialMaps ?? (await createFractureMaps(signal));
   const [previewDepth, previewSlot] = fractureMaps.initial;
-  const detailTexture = textures.load(
-    assetUrl("/monolith/monolith/rock_detail.webp"),
-  );
+  const detailTexture =
+    preloadedDetail ??
+    textures.load(assetUrl("/monolith/monolith/rock_detail.webp"));
   detailTexture.wrapS = detailTexture.wrapT = RepeatWrapping;
   detailTexture.anisotropy = 8;
 
@@ -228,14 +229,17 @@ export async function createMonolith({
         float fPix = max(length(fGx * uFaceSize), length(fGy * uFaceSize));
         vec2 fMicro = vec2(0.0);
         float fRock = 0.0;
-        float fAmp = 0.6, fFreq = 70.0;
-        for (int o = 0; o < 5; o++) {
-          float vis = smoothstep(2.0, 5.0, 1.0 / (fFreq * fPix));
-          vec3 nd = fnoised(fPm * fFreq + float(o) * 17.3);
-          float rg = 1.0 - abs(2.0 * nd.x - 1.0);
-          fMicro += -2.0 * sign(nd.x - 0.5) * nd.yz * rg * fAmp * vis;
-          fRock += (rg * rg - 0.4) * fAmp * vis;
-          fFreq *= 2.2; fAmp *= 0.6;
+        if (fM > 0.001) {
+          float fAmp = 0.6, fFreq = 70.0;
+          for (int o = 0; o < 5; o++) {
+            float vis = smoothstep(2.0, 5.0, 1.0 / (fFreq * fPix));
+            if (vis <= 0.0) break;
+            vec3 nd = fnoised(fPm * fFreq + float(o) * 17.3);
+            float rg = 1.0 - abs(2.0 * nd.x - 1.0);
+            fMicro += -2.0 * sign(nd.x - 0.5) * nd.yz * rg * fAmp * vis;
+            fRock += (rg * rg - 0.4) * fAmp * vis;
+            fFreq *= 2.2; fAmp *= 0.6;
+          }
         }
         vec2 fWave = (fnoised(fPm * 3.1 + 4.0).yz * 3.1 * 0.6 + fnoised(fPm * 7.3 + 9.0).yz * 7.3 * 0.25) * 0.0025;
         vec3 fNm = normalize(vec3(fGrad + fWave * (1.0 - fM), 1.0));

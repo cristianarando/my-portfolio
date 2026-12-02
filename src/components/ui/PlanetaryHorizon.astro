@@ -1,0 +1,177 @@
+---
+import starlightGrainImage from "../../assets/images/starlight-grain.png";
+---
+
+<!-- The Planet Crest & Horizon Architecture (Responsive Stage) -->
+<div class="planet-crest-stage orbital-sunrise-stage relative w-full h-45 sm:h-52.5 md:h-60 overflow-visible pointer-events-none z-5 mt-2 md:mt-4">
+  <svg
+    class="absolute top-0 left-1/2 -translate-x-1/2 w-[140vw] max-w-[2400px] h-full overflow-visible pointer-events-none"
+    viewBox="0 0 1600 240"
+    preserveAspectRatio="none"
+    aria-hidden="true"
+  >
+    <defs>
+      <!-- Linear gradient for the rim line and halo: pure bright white at center, soft fade to cosmic void at sides -->
+      <linearGradient id="rim-bright-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="rgba(255,255,255,0)" />
+        <stop offset="12%" stop-color="rgba(255,255,255,0.2)" />
+        <stop offset="35%" stop-color="rgba(255,255,255,0.85)" />
+        <stop offset="50%" stop-color="rgba(255,255,255,1)" />
+        <stop offset="65%" stop-color="rgba(255,255,255,0.85)" />
+        <stop offset="88%" stop-color="rgba(255,255,255,0.2)" />
+        <stop offset="100%" stop-color="rgba(255,255,255,0)" />
+      </linearGradient>
+
+      <!-- Atmosphere wide haze gradient -->
+      <linearGradient id="atmo-wide-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="rgba(255,255,255,0)" />
+        <stop offset="18%" stop-color="rgba(255,255,255,0.15)" />
+        <stop offset="50%" stop-color="rgba(255,255,255,0.5)" />
+        <stop offset="82%" stop-color="rgba(255,255,255,0.15)" />
+        <stop offset="100%" stop-color="rgba(255,255,255,0)" />
+      </linearGradient>
+
+      <!-- Atmosphere blur filters -->
+      <filter id="blur-wide-atmo" x="-30%" y="-150%" width="160%" height="400%">
+        <feGaussianBlur stdDeviation="35" />
+      </filter>
+
+      <filter
+        id="blur-crest-corona"
+        x="-20%"
+        y="-100%"
+        width="140%"
+        height="300%"
+      >
+        <feGaussianBlur stdDeviation="14" />
+      </filter>
+
+      <filter id="blur-rim-glow" x="-10%" y="-60%" width="120%" height="220%">
+        <feGaussianBlur stdDeviation="4" />
+      </filter>
+
+      <!-- Starlight Dust Noise Pattern -->
+      <pattern
+        id="starlight-dust-pattern"
+        width="256"
+        height="256"
+        patternUnits="userSpaceOnUse"
+      >
+        <image href={starlightGrainImage.src} width="256" height="256" />
+      </pattern>
+
+      <!-- Mask that restricts starlight dust to only ABOVE the curve fading upward into deep space -->
+      <linearGradient id="dust-vertical-fade" x1="0%" y1="100%" x2="0%" y2="0%">
+        <stop offset="0%" stop-color="#ffffff" stop-opacity="0.9" />
+        <stop offset="60%" stop-color="#ffffff" stop-opacity="0.3" />
+        <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+      </linearGradient>
+
+      <mask id="dust-corona-mask">
+        <path
+          d="M -300 240 Q 800 25 1900 240 L 1900 -100 L -300 -100 Z"
+          fill="url(#dust-vertical-fade)"
+        />
+      </mask>
+    </defs>
+
+    <!-- Layer 1: Wide atmospheric haze along the exact curved horizon -->
+    <path
+      d="M -300 240 Q 800 25 1900 240"
+      stroke="url(#atmo-wide-grad)"
+      stroke-width="120"
+      fill="none"
+      filter="url(#blur-wide-atmo)"
+      opacity="0.6"
+    />
+
+    <!-- Layer 2: Medium corona bloom hugging the crest -->
+    <path
+      d="M -300 240 Q 800 25 1900 240"
+      stroke="url(#rim-bright-grad)"
+      stroke-width="45"
+      fill="none"
+      filter="url(#blur-crest-corona)"
+      opacity="0.8"
+    />
+
+    <!-- Layer 2.5: Starlight Dust Grain strictly in the atmospheric corona above the curve -->
+    <rect
+      x="-300"
+      y="-100"
+      width="2200"
+      height="340"
+      fill="url(#starlight-dust-pattern)"
+      mask="url(#dust-corona-mask)"
+      opacity="0.95"
+    />
+
+    <!-- Layer 3: Solid silhouette upper shell of the planet body: fills from apex down to base line -->
+    <path
+      d="M -300 240 Q 800 25 1900 240 L 1900 241 L -300 241 Z"
+      fill="#111217"
+    />
+
+    <!-- Layer 4: Tight intense rim glow -->
+    <path
+      d="M -300 240 Q 800 25 1900 240"
+      stroke="url(#rim-bright-grad)"
+      stroke-width="8"
+      fill="none"
+      filter="url(#blur-rim-glow)"
+      opacity="0.95"
+    />
+
+    <!-- Layer 5: Razor-sharp pure white illuminated core hairline -->
+    <path
+      d="M -300 240 Q 800 25 1900 240"
+      stroke="url(#rim-bright-grad)"
+      stroke-width="2"
+      fill="none"
+      opacity="1"
+    />
+  </svg>
+</div>
+
+<style>
+  .orbital-sunrise-stage svg {
+    opacity: 0.78;
+    transform: translateY(10px);
+    transition:
+      opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .orbital-sunrise-stage.horizon-illuminated svg {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  @supports (animation-timeline: view()) {
+    @keyframes orbital-sunrise {
+      from {
+        opacity: 0.72;
+        transform: translateY(14px) scale(0.985);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .orbital-sunrise-stage svg {
+      animation: orbital-sunrise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 40%;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .orbital-sunrise-stage svg {
+      animation: none !important;
+      transition: none !important;
+      opacity: 1 !important;
+      transform: none !important;
+    }
+  }
+</style>

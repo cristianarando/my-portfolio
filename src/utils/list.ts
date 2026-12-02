@@ -259,6 +259,25 @@ export function validateSearchEntries(data: unknown): ValidatedSearchEntry[] {
   });
 }
 
+/** Scores a validated search-index entry against a normalized query and its tokens. */
+export function scoreSearchEntry(
+  entry: ValidatedSearchEntry,
+  qNorm: string,
+  words: string[],
+): number {
+  const titleNorm = normalizeText(entry.title);
+  const textNorm = normalizeText(entry.text);
+  let score = 0;
+  if (titleNorm === qNorm) score += 100;
+  else if (titleNorm.startsWith(qNorm)) score += 60;
+  else if (titleNorm.includes(qNorm)) score += 40;
+  for (const w of words) {
+    if (titleNorm.includes(w)) score += 20;
+    if (textNorm.includes(w)) score += 5;
+  }
+  return score;
+}
+
 /** Publication dates are calendar dates, consistently interpreted in UTC. */
 export function matchesDateRange(
   value: string,

@@ -90,9 +90,6 @@ export function mountMonolith({
   const returnBtn = container.querySelector<HTMLButtonElement>(
     "[data-monolith-return]",
   );
-  const exitBtn = container.querySelector<HTMLButtonElement>(
-    "[data-monolith-exit]",
-  );
   const sigEl = container.querySelector<HTMLElement>("[data-monolith-sig]");
 
   const bandNames = [
@@ -199,7 +196,6 @@ export function mountMonolith({
     if (outroEl) {
       outroEl.toggleAttribute("hidden", !isOutro);
       outroEl.setAttribute("aria-hidden", String(!isOutro));
-      outroEl.classList.toggle("monolith-outro--static", useStatic);
     }
 
     if (
@@ -311,7 +307,6 @@ export function mountMonolith({
   };
 
   returnBtn?.addEventListener("click", triggerExit, { signal: uiSignal });
-  exitBtn?.addEventListener("click", triggerExit, { signal: uiSignal });
 
   container.addEventListener(
     "pointerdown",

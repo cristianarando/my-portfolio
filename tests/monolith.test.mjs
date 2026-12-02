@@ -457,7 +457,7 @@ test("public/monolith assets are self-consistent, zero-JPEG-in-glTF, and within 
 });
 
 test("monolith frontMaterial and bodyMaterial inject valid GLSL hooks into ShaderLib.physical", async () => {
-  const [monolithSource, basaltSource, portalSource, scriptFiles] =
+  const [monolithSource, basaltSource, portalCssSource, scriptFiles] =
     await Promise.all([
       readFile(
         path.resolve("src/scripts/monolith/scene/createMonolith.js"),
@@ -467,7 +467,7 @@ test("monolith frontMaterial and bodyMaterial inject valid GLSL hooks into Shade
         path.resolve("src/scripts/monolith/shaders/basalt.glsl"),
         "utf8",
       ),
-      readFile(path.resolve("src/components/ui/MonolithPortal.astro"), "utf8"),
+      readFile(path.resolve("src/assets/monolith-portal.css"), "utf8"),
       collectFiles(path.resolve("src/scripts/monolith")),
     ]);
 
@@ -512,7 +512,83 @@ test("monolith frontMaterial and bodyMaterial inject valid GLSL hooks into Shade
   }
 
   assert.match(
-    portalSource,
+    portalCssSource,
     /\.monolith-readings dd\s*\{[^}]*text-transform:\s*none;/s,
   );
+});
+
+test("desktop portal defers runtime chunks and avoids hot-path reflows and shader work", async () => {
+  const [
+    portalSource,
+    portalLoaderSource,
+    desktopPortalSource,
+    warpSource,
+    lensSource,
+    basaltSource,
+    monolithSource,
+    audioSource,
+    heroSource,
+    heroCosmicSource,
+    rigSource,
+  ] = await Promise.all([
+    readFile(path.resolve("src/components/ui/MonolithPortal.astro"), "utf8"),
+    readFile(path.resolve("src/scripts/monolith/portal-loader.ts"), "utf8"),
+    readFile(path.resolve("src/scripts/monolith/desktop-portal.ts"), "utf8"),
+    readFile(path.resolve("src/scripts/monolith/warp-flight.ts"), "utf8"),
+    readFile(path.resolve("src/scripts/monolith/scene/lens.js"), "utf8"),
+    readFile(path.resolve("src/scripts/monolith/shaders/basalt.glsl"), "utf8"),
+    readFile(
+      path.resolve("src/scripts/monolith/scene/createMonolith.js"),
+      "utf8",
+    ),
+    readFile(path.resolve("src/scripts/monolith/monolith-audio.ts"), "utf8"),
+    readFile(path.resolve("src/components/sections/Hero.astro"), "utf8"),
+    readFile(path.resolve("src/scripts/hero-cosmic.ts"), "utf8"),
+    readFile(path.resolve("src/scripts/monolith/scene/CameraRig.js"), "utf8"),
+  ]);
+
+  // Eager desktop activation must stay synchronous without importing or cloning dialog upfront.
+  assert.ok(portalSource.includes("MonolithStaticPlate"));
+  assert.ok(portalSource.includes("MonolithHud"));
+  assert.ok(portalSource.includes("MonolithOutro"));
+  assert.ok(portalSource.includes("initMonolithPortal"));
+  assert.ok(portalLoaderSource.includes("const enable = () => {"));
+  assert.ok(
+    !portalLoaderSource.includes("const sync = async"),
+    "desktop availability check must remain synchronous",
+  );
+  assert.ok(
+    portalLoaderSource.includes("createGestureAudioContext"),
+    "cold clicks unlock Web Audio synchronously within user gesture",
+  );
+  assert.ok(desktopPortalSource.includes("new MonolithAudio(audioContext)"));
+  assert.ok(
+    warpSource.includes('getExtension("WEBGL_lose_context")?.loseContext()'),
+  );
+
+  // Unused UnrealBloomPass is pruned and full-screen post-processing noise is edge-gated.
+  assert.equal(lensSource.includes("UnrealBloomPass"), false);
+  const lensNoiseMatch = lensSource.match(
+    /if \(edge > 0\.002\)\s*\{[^}]*vnoise\(/s,
+  );
+  assert.ok(
+    lensNoiseMatch,
+    "LensShader vnoise distortion runs only when lens pull is active",
+  );
+
+  // Basalt fractal octaves bail out cleanly once subpixel or smooth.
+  assert.ok(basaltSource.includes("if (vis <= 0.0) break;"));
+  assert.ok(monolithSource.includes("if (fM > 0.001)"));
+  assert.ok(monolithSource.includes("if (vis <= 0.0) break;"));
+
+  // Web Audio caches noise buffer, trims reverb tail, and drops dead awaken().
+  assert.ok(audioSource.includes("private getNoiseBuffer()"));
+  assert.equal(audioSource.includes("awaken("), false);
+
+  // Pointer handlers stay modular and avoid per-event layout reads and idle Hero updates.
+  assert.ok(heroSource.includes("HeroCosmicSky"));
+  assert.ok(heroSource.includes("QuasarAlphaTrigger"));
+  assert.equal(heroCosmicSource.includes("quasar.offsetWidth"), false);
+  assert.ok(heroCosmicSource.includes('dataset.monolithOpen === "true"'));
+  assert.ok(rigSource.includes("setRect(rect)"));
 });

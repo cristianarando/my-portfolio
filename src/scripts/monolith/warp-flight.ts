@@ -296,7 +296,7 @@ export function startWarpFlight({
       "webglcontextlost",
       (event) => {
         event.preventDefault();
-        fallback();
+        if (!signal.aborted) fallback();
       },
       { signal, once: true },
     );
@@ -305,8 +305,8 @@ export function startWarpFlight({
       () => {
         release();
         canvas.hidden = true;
-        // Keep the context reusable for the next click, release the large drawing buffer.
         canvas.width = canvas.height = 1;
+        gl.getExtension("WEBGL_lose_context")?.loseContext();
       },
       { once: true },
     );

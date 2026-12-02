@@ -28,7 +28,7 @@ export async function fetchRockModels(signal, own, light = false) {
   return Promise.all(
     ROCK_MODEL_NAMES.map(async (name) => {
       signal?.throwIfAborted();
-      // Small screens reuse the lower-detail lunar rock for the granite outcrops.
+      // GPUs with limited texture size reuse the lower-detail lunar rock for granite outcrops.
       if (light && name === "namaqualand_boulder_02") return null;
       const suffix = name === "moon_rock_01" ? "" : "_lite";
       const url = assetUrl(`/monolith/ph/${name}/${name}${suffix}.gltf`);

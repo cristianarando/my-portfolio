@@ -1,0 +1,162 @@
+---
+import type { MonolithCopy } from "../../../i18n/monolith";
+import { DEFAULT_MONOLITH_VOLUME } from "../../../scripts/monolith/monolith-audio";
+
+interface Props {
+  m: MonolithCopy;
+}
+
+const { m } = Astro.props;
+---
+
+<!-- Top Tools Bar -->
+<div class="monolith-tools">
+  <button type="button" class="monolith-btn" data-monolith-exit>
+    <svg
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.4"
+      aria-hidden="true"
+    >
+      <path d="M15 10H4m5-5-5 5 5 5" />
+    </svg>
+    <span>{m.exitPortfolio}</span>
+  </button>
+
+  <div class="monolith-audio-box">
+    <button
+      type="button"
+      class="monolith-sound-btn"
+      data-monolith-sound
+      aria-label={m.muteAria}
+      aria-pressed="false"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.4"
+        aria-hidden="true"
+        data-monolith-sound-on
+        class="hidden"
+      >
+        <path d="M3 9h4l5-4v14l-5-4H3z" />
+        <path d="M15 8q4 4 0 8m3-11q7 7 0 14" />
+      </svg>
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.4"
+        aria-hidden="true"
+        data-monolith-sound-off
+      >
+        <path d="M3 9h4l5-4v14l-5-4H3z" />
+        <path d="m16 9 6 6m0-6-6 6" />
+      </svg>
+      <span data-monolith-sound-label>{m.soundOff}</span>
+    </button>
+    <input
+      type="range"
+      class="monolith-vol"
+      data-monolith-vol
+      aria-label={m.volumeAria}
+      min="0"
+      max="100"
+      step="1"
+      value={DEFAULT_MONOLITH_VOLUME}
+    />
+  </div>
+</div>
+
+<!-- Telemetry Overlay -->
+<div class="monolith-survey" data-monolith-survey>
+  <div class="monolith-sector">
+    <span class="monolith-cross" aria-hidden="true"></span>
+    <span>{m.sectorLabel}</span>
+  </div>
+  <div class="monolith-readings" aria-label={m.telemetryAria}>
+    <dl>
+      <div>
+        <dt>{m.gravLabel}</dt>
+        <dd>
+          <span data-monolith-grav>3.71</span> m/s²
+        </dd>
+      </div>
+      <div>
+        <dt>{m.fieldLabel}</dt>
+        <dd data-monolith-mag>1.2 µT</dd>
+      </div>
+      <div>
+        <dt>{m.aloftLabel}</dt>
+        <dd data-monolith-aloft>000</dd>
+      </div>
+      <div>
+        <dt>{m.signalLabel}</dt>
+        <dd data-monolith-sig>{m.signalIdle}</dd>
+      </div>
+    </dl>
+    <span class="sr-only" data-monolith-grav-note>
+      {m.gravNominal}
+    </span>
+  </div>
+</div>
+
+<!-- Bottom Channel & Frequency Dial -->
+<div class="monolith-channel" data-monolith-channel>
+  <div class="monolith-discovery" data-monolith-discovery>
+    <span class="monolith-caption">{m.anomalyCaption}</span>
+    <h2>{m.monolithTitle}</h2>
+  </div>
+
+  <div class="monolith-dial" data-monolith-dial hidden>
+    <div role="radiogroup" aria-label={m.dialAria} class="monolith-dial-bands">
+      <button
+        type="button"
+        role="radio"
+        aria-checked="true"
+        tabindex="0"
+        data-monolith-band="0"
+      >
+        <span class="monolith-band-mark" aria-hidden="true"></span>
+        <span>{m.band0Name}</span>
+      </button>
+      <button
+        type="button"
+        role="radio"
+        aria-checked="false"
+        tabindex="-1"
+        data-monolith-band="1"
+      >
+        <span class="monolith-band-mark" aria-hidden="true"></span>
+        <span>{m.band1Name}</span>
+      </button>
+      <button
+        type="button"
+        role="radio"
+        aria-checked="false"
+        tabindex="-1"
+        data-monolith-band="2"
+      >
+        <span class="monolith-band-mark" aria-hidden="true"></span>
+        <span>{m.band2Name}</span>
+      </button>
+    </div>
+    <p
+      class="monolith-band-detail"
+      aria-live="polite"
+      data-monolith-band-detail
+    >
+      {m.band0Detail}
+    </p>
+  </div>
+
+  <button
+    type="button"
+    class="monolith-btn monolith-travel"
+    data-monolith-travel
+  >
+    {m.approachBtn}
+  </button>
+</div>

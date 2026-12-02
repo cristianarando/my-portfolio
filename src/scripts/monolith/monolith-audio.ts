@@ -1,5 +1,3 @@
-const VOLUME_STORAGE_KEY = "monolith-volume";
-const MUTED_STORAGE_KEY = "monolith-muted";
 export const DEFAULT_MONOLITH_VOLUME = 60;
 
 const midiFrequency = (midi: number) => 440 * Math.pow(2, (midi - 69) / 12);
@@ -9,24 +7,21 @@ const easeUnit = (value: number) => {
   return clamped * clamped * (3 - 2 * clamped);
 };
 
+function createNoisePrng(seed = 0x6d2b79f5): () => number {
+  let s = seed | 0 || 1;
+  return () => {
+    s ^= s << 13;
+    s ^= s >>> 17;
+    s ^= s << 5;
+    return ((s >>> 0) / 4294967296) * 2 - 1;
+  };
+}
+
 interface VoiceNode {
   osc: OscillatorNode;
   gain: GainNode;
   level: number;
   next: number;
-}
-
-export interface SoundSnapshot {
-  enabled: boolean;
-  displayedVolume: number;
-}
-
-export interface SoundController {
-  getSnapshot: () => SoundSnapshot;
-  subscribe: (listener: () => void) => () => void;
-  setEnabled: (enabled: boolean, fade?: number) => void;
-  setVolume: (value: number) => void;
-  startFromGesture: () => boolean;
 }
 
 /**
@@ -60,6 +55,26 @@ export class MonolithAudio {
   private quietUntil = 0;
   private activeHits = 0;
   private gritBuf: AudioBuffer | null = null;
+  private noiseBuf: AudioBuffer | null = null;
+  private pendingCtx: AudioContext | null = null;
+
+  constructor(existingCtx?: AudioContext | null) {
+    this.pendingCtx = existingCtx ?? null;
+  }
+
+  private getNoiseBuffer(): AudioBuffer {
+    if (this.noiseBuf) return this.noiseBuf;
+    const ctx = this.ctx!;
+    const length = Math.ceil(ctx.sampleRate * 2.5);
+    const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+    const samples = buffer.getChannelData(0);
+    const rand = createNoisePrng(0x13579bdf);
+    for (let i = 0; i < length; i++) {
+      samples[i] = rand();
+    }
+    this.noiseBuf = buffer;
+    return buffer;
+  }
 
   private outGain(): number {
     return 1.8 * this.volume * this.volume;
@@ -78,15 +93,17 @@ export class MonolithAudio {
     const buffer = ctx.createBuffer(2, length, ctx.sampleRate);
     const left = buffer.getChannelData(0);
     const right = buffer.getChannelData(1);
+    const randL = createNoisePrng(0x6d2b79f5);
+    const randR = createNoisePrng(0x9e3779b9);
     let filteredLeft = 0;
     let filteredRight = 0;
     for (let i = 0; i < length; i++) {
       const tail = 1 - i / length;
       const tailSquared = tail * tail;
       const coeff = 0.42 * tailSquared + 0.015;
-      const amplitude = tailSquared * tail * Math.min(1, i / 600);
-      filteredLeft += (Math.random() * 2 - 1 - filteredLeft) * coeff;
-      filteredRight += (Math.random() * 2 - 1 - filteredRight) * coeff;
+      const amplitude = tailSquared * Math.sqrt(tail) * Math.min(1, i / 600);
+      filteredLeft += (randL() - filteredLeft) * coeff;
+      filteredRight += (randR() - filteredRight) * coeff;
       left[i] = filteredLeft * amplitude;
       right[i] = filteredRight * amplitude;
     }
@@ -114,11 +131,16 @@ export class MonolithAudio {
   }
 
   private build(): void {
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext: typeof AudioContext })
-        .webkitAudioContext;
-    const ctx = (this.ctx = new AudioCtx());
+    let ctx = this.pendingCtx;
+    this.pendingCtx = null;
+    if (!ctx || ctx.state === "closed") {
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext })
+          .webkitAudioContext;
+      ctx = new AudioCtx();
+    }
+    this.ctx = ctx;
     const now = ctx.currentTime;
 
     this.master = ctx.createGain();
@@ -148,7 +170,7 @@ export class MonolithAudio {
     this.fx.connect(this.out);
 
     this.reverb = ctx.createConvolver();
-    this.reverb.buffer = this.createImpulse(9);
+    this.reverb.buffer = this.createImpulse(6.5);
     const revReturn = ctx.createGain();
     revReturn.gain.value = 0.85;
     this.reverb.connect(revReturn).connect(this.master);
@@ -329,16 +351,23 @@ export class MonolithAudio {
       [8.93, 0.1],
       [13.34, 0.05],
     ];
-    for (const [ratio, weight] of partials) {
+    const cleanupNodes: AudioNode[] = [env, lp, dry];
+    partials.forEach(([ratio, weight], idx) => {
       const osc = ctx.createOscillator();
       osc.frequency.value = baseFreq * ratio;
       osc.detune.value = (Math.random() - 0.5) * 8;
       const g = ctx.createGain();
       g.gain.value = weight;
       osc.connect(g).connect(env);
+      cleanupNodes.push(osc, g);
+      if (idx === 0) {
+        osc.onended = () => {
+          for (const node of cleanupNodes) node.disconnect();
+        };
+      }
       osc.start(when);
       osc.stop(when + 12.5);
-    }
+    });
   }
 
   toggle(fadeSeconds = 1.6): boolean {
@@ -378,6 +407,10 @@ export class MonolithAudio {
     lockGain.gain.exponentialRampToValueAtTime(1e-4, now + 0.6);
     lockOsc.connect(lockGain).connect(this.reverb);
     lockGain.connect(this.master);
+    lockOsc.onended = () => {
+      lockOsc.disconnect();
+      lockGain.disconnect();
+    };
     lockOsc.start(now);
     lockOsc.stop(now + 0.65);
 
@@ -392,16 +425,16 @@ export class MonolithAudio {
     subGain.gain.setTargetAtTime(1e-4, now + 1.8, 0.28);
     sub.connect(subGain).connect(this.master);
     subGain.connect(this.reverb);
+    sub.onended = () => {
+      sub.disconnect();
+      subGain.disconnect();
+    };
     sub.start(now);
     sub.stop(now + 2.6);
 
     // 3. Filtered accretion wind sweep (0.1s - 2.4s)
-    const noiseLen = Math.floor(ctx.sampleRate * 2.5);
-    const noiseBuf = ctx.createBuffer(1, noiseLen, ctx.sampleRate);
-    const data = noiseBuf.getChannelData(0);
-    for (let i = 0; i < noiseLen; i++) data[i] = Math.random() * 2 - 1;
     const noiseSrc = ctx.createBufferSource();
-    noiseSrc.buffer = noiseBuf;
+    noiseSrc.buffer = this.getNoiseBuffer();
     const sweepFilter = ctx.createBiquadFilter();
     sweepFilter.type = "bandpass";
     sweepFilter.Q.value = 1.6;
@@ -414,10 +447,15 @@ export class MonolithAudio {
     sweepGain.gain.exponentialRampToValueAtTime(1e-4, now + 2.45);
     noiseSrc.connect(sweepFilter).connect(sweepGain).connect(this.reverb);
     sweepGain.connect(this.master);
+    noiseSrc.onended = () => {
+      noiseSrc.disconnect();
+      sweepFilter.disconnect();
+      sweepGain.disconnect();
+    };
     noiseSrc.start(now);
     noiseSrc.stop(now + 2.5);
 
-    // 4. Spatial harmonic chord blooming into the 9s reverb (0.7s - 3.6s)
+    // 4. Spatial harmonic chord blooming into the 6.5s reverb (0.7s - 3.6s)
     const chordMidi = [50, 57, 64, 66, 69]; // D3 A3 E4 F#4 A4
     chordMidi.forEach((midi, idx) => {
       const osc = ctx.createOscillator();
@@ -434,6 +472,11 @@ export class MonolithAudio {
       g.gain.exponentialRampToValueAtTime(0.032, now + 1.75);
       g.gain.exponentialRampToValueAtTime(1e-4, now + 3.8);
       osc.connect(lp).connect(g).connect(this.reverb);
+      osc.onended = () => {
+        osc.disconnect();
+        lp.disconnect();
+        g.disconnect();
+      };
       osc.start(now + 0.6);
       osc.stop(now + 3.9);
     });
@@ -493,15 +536,6 @@ export class MonolithAudio {
     this.pureBus.gain.setTargetAtTime(takeover * 0.2, now, 1.6);
   }
 
-  awaken(): void {
-    if (!this.on || !this.ctx) return;
-    const now = this.ctx.currentTime;
-    this.lowFilter.frequency.cancelScheduledValues(now);
-    this.lowFilter.frequency.setValueAtTime(160, now);
-    this.lowFilter.frequency.setTargetAtTime(420, now + 0.5, 2.5);
-    this.lastParam = now + 3;
-  }
-
   singularity(): void {
     if (this.on && this.ctx) {
       this.strikeBell(this.ctx.currentTime + 0.3);
@@ -512,13 +546,9 @@ export class MonolithAudio {
     if (!this.on || !this.ctx) return;
     const ctx = this.ctx;
     const now = ctx.currentTime;
-    const len = ctx.sampleRate * 2;
-    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-    const ch = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
 
     const src = ctx.createBufferSource();
-    src.buffer = buf;
+    src.buffer = this.getNoiseBuffer();
     const lp = ctx.createBiquadFilter();
     lp.type = "lowpass";
     lp.Q.value = 2;
@@ -534,7 +564,13 @@ export class MonolithAudio {
     src.connect(lp).connect(env);
     env.connect(this.master);
     env.connect(this.reverb);
+    src.onended = () => {
+      src.disconnect();
+      lp.disconnect();
+      env.disconnect();
+    };
     src.start(now);
+    src.stop(now + 2.05);
 
     const osc = ctx.createOscillator();
     osc.frequency.setValueAtTime(64, now);
@@ -546,6 +582,10 @@ export class MonolithAudio {
     osc.connect(oscGain);
     oscGain.connect(this.master);
     oscGain.connect(this.reverb);
+    osc.onended = () => {
+      osc.disconnect();
+      oscGain.disconnect();
+    };
     osc.start(now);
     osc.stop(now + 2.7);
   }
@@ -658,6 +698,10 @@ export class MonolithAudio {
     osc.connect(gain);
     gain.connect(this.master);
     gain.connect(this.reverb);
+    osc.onended = () => {
+      osc.disconnect();
+      gain.disconnect();
+    };
     osc.start(now);
     osc.stop(now + 0.65);
   }
@@ -667,7 +711,9 @@ export class MonolithAudio {
     this.disposed = true;
     this.on = false;
     const ctx = this.ctx;
+    const pending = this.pendingCtx;
     this.ctx = null;
+    this.pendingCtx = null;
     if (this.reverb) this.reverb.buffer = null;
     const nodes: Array<AudioNode | null | undefined> = [
       this.out,
@@ -689,185 +735,12 @@ export class MonolithAudio {
     }
     this.voices.length = 0;
     this.gritBuf = null;
+    this.noiseBuf = null;
     if (ctx && ctx.state !== "closed") {
       void ctx.close().catch(() => {});
     }
+    if (pending && pending !== ctx && pending.state !== "closed") {
+      void pending.close().catch(() => {});
+    }
   }
-}
-
-function readStoredVolume(): number {
-  try {
-    const raw = Number(localStorage.getItem(VOLUME_STORAGE_KEY));
-    if (Number.isFinite(raw) && raw > 0) {
-      return Math.round(Math.min(100, Math.max(1, raw)));
-    }
-  } catch {
-    /* Storage optional */
-  }
-  return DEFAULT_MONOLITH_VOLUME;
-}
-
-function readStoredMuted(): boolean {
-  try {
-    return localStorage.getItem(MUTED_STORAGE_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
-export function createSoundController(audio: MonolithAudio): SoundController {
-  let volume = readStoredVolume();
-  let snapshot: SoundSnapshot = {
-    enabled: false,
-    displayedVolume: 0,
-  };
-  const listeners = new Set<() => void>();
-  audio.setVolume(volume / 100);
-
-  const sync = () => {
-    snapshot = {
-      enabled: audio.on,
-      displayedVolume: audio.on ? volume : 0,
-    };
-    listeners.forEach((fn) => fn());
-  };
-
-  const setEnabled = (enabled: boolean, fade = 0.35) => {
-    try {
-      if (audio.on !== enabled) audio.toggle(fade);
-    } catch {
-      audio.dispose();
-    }
-    try {
-      if (audio.on === enabled)
-        localStorage.setItem(MUTED_STORAGE_KEY, enabled ? "0" : "1");
-    } catch {
-      /* Storage optional */
-    }
-    sync();
-  };
-
-  const setVolume = (value: number) => {
-    const clamped = Math.round(Math.min(100, Math.max(0, value)));
-    if (clamped > 0) {
-      volume = clamped;
-      audio.setVolume(clamped / 100);
-      try {
-        localStorage.setItem(VOLUME_STORAGE_KEY, String(clamped));
-      } catch {
-        /* Storage optional */
-      }
-    }
-    setEnabled(clamped > 0);
-  };
-
-  const startFromGesture = (): boolean => {
-    if (!readStoredMuted()) {
-      // Audio devices and Web Audio are optional for the visual experience.
-      try {
-        if (!audio.on) audio.toggle(0.32);
-        if (audio.on) audio.playWarpSequence();
-      } catch {
-        audio.dispose();
-      }
-    }
-    sync();
-    return audio.on;
-  };
-
-  return {
-    getSnapshot: () => snapshot,
-    subscribe(listener) {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    setEnabled,
-    setVolume,
-    startFromGesture,
-  };
-}
-
-export function bindMonolithSound(
-  container: HTMLElement,
-  sound: SoundController,
-  signal: AbortSignal,
-): void {
-  const d = container.dataset;
-  const soundBtn = container.querySelector<HTMLButtonElement>(
-    "[data-monolith-sound]",
-  );
-  const soundLabelEl = container.querySelector<HTMLElement>(
-    "[data-monolith-sound-label]",
-  );
-  const soundIconOn = container.querySelector<SVGElement>(
-    "[data-monolith-sound-on]",
-  );
-  const soundIconOff = container.querySelector<SVGElement>(
-    "[data-monolith-sound-off]",
-  );
-  const volInput = container.querySelector<HTMLInputElement>(
-    "[data-monolith-vol]",
-  );
-
-  const syncSoundUI = () => {
-    const snap = sound.getSnapshot();
-    if (soundBtn) {
-      soundBtn.setAttribute("aria-pressed", String(snap.enabled));
-      soundBtn.setAttribute(
-        "aria-label",
-        snap.enabled
-          ? d.muteAria || "Mute audio"
-          : d.unmuteAria || "Enable audio",
-      );
-    }
-    if (soundLabelEl) {
-      soundLabelEl.textContent = snap.enabled
-        ? d.soundOn || "Audio"
-        : d.soundOff || "Muted";
-    }
-    if (soundIconOn) soundIconOn.classList.toggle("hidden", !snap.enabled);
-    if (soundIconOff) soundIconOff.classList.toggle("hidden", snap.enabled);
-    if (volInput) volInput.value = String(snap.displayedVolume);
-  };
-
-  const unsubSound = sound.subscribe(syncSoundUI);
-  signal.addEventListener("abort", unsubSound, { once: true });
-  syncSoundUI();
-
-  soundBtn?.addEventListener(
-    "click",
-    () => {
-      sound.setEnabled(!sound.getSnapshot().enabled);
-    },
-    { signal },
-  );
-
-  volInput?.addEventListener(
-    "input",
-    () => {
-      sound.setVolume(volInput.valueAsNumber);
-    },
-    { signal },
-  );
-
-  volInput?.addEventListener(
-    "keydown",
-    (event) => {
-      if (
-        [
-          "ArrowLeft",
-          "ArrowRight",
-          "ArrowUp",
-          "ArrowDown",
-          "Home",
-          "End",
-          "PageUp",
-          "PageDown",
-        ].includes(event.key)
-      ) {
-        event.stopPropagation();
-      }
-    },
-    { signal },
-  );
 }
