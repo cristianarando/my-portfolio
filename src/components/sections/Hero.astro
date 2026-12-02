@@ -1,5 +1,6 @@
 ---
 import { useTranslations } from "../../i18n/utils";
+import { monolithCopy } from "../../i18n/monolith";
 import { SITE } from "../../config/site";
 import SocialLinks from "../ui/SocialLinks.astro";
 import FileTextIcon from "../../assets/icons/file-text.svg";
@@ -8,10 +9,11 @@ import LagrangeSimulation from "../ui/LagrangeSimulation.astro";
 
 const { lang } = Astro.locals;
 const t = useTranslations(lang);
+const m = monolithCopy(lang);
 
 const cvPath = SITE.cv[lang] || SITE.cv.en;
 
-// Deterministic pseudo-random number generator (Mulberry32) for reproducible, stable starfields
+// Deterministic pseudo-random number generator (Mulberry32) for reproducible starfields
 const createPrng = (seed: number) => {
   let s = seed | 0;
   return () => {
@@ -22,33 +24,9 @@ const createPrng = (seed: number) => {
   };
 };
 
-const generateDeterministicShadows = (count: number, seed: number) => {
-  const prng = createPrng(seed);
-  const shadows: string[] = [];
-  for (let i = 0; i < count; i++) {
-    const x = (prng() * 99).toFixed(2);
-    // Keep stars well within the Hero fold (0vh to 90vh)
-    const y = (prng() * 90).toFixed(2);
-    // Crisp, clearly visible celestial brightness
-    const opacity = (0.55 + prng() * 0.4).toFixed(2);
-    const isCoolWhite = prng() > 0.45;
-    const color = isCoolWhite
-      ? `rgba(224, 242, 254, ${opacity})`
-      : `rgba(255, 255, 255, ${opacity})`;
-
-    shadows.push(`${x}vw ${y}vh ${color}`);
-  }
-  return shadows.join(", ");
-};
-
-// 3 refined, well-balanced layers (51 stars total: clearly visible, non-intrusive)
-const starsLayer1Shadow = generateDeterministicShadows(25, 1337);
-const starsLayer2Shadow = generateDeterministicShadows(18, 2026);
-const starsLayer3Shadow = generateDeterministicShadows(8, 777);
-
-// Faint, clustered background stars follow the dust lane. Stable across renders.
+// Faint, clustered background stars following the galactic dust lane
 const deepSkyRandom = createPrng(9421);
-const distantStars = Array.from({ length: 180 }, () => {
+const distantStars = Array.from({ length: 165 }, () => {
   const x = deepSkyRandom() * 1600;
   const spread =
     (deepSkyRandom() + deepSkyRandom() + deepSkyRandom() - 1.5) * 180;
@@ -57,9 +35,15 @@ const distantStars = Array.from({ length: 180 }, () => {
     x: x.toFixed(2),
     y: y.toFixed(2),
     radius: (0.35 + deepSkyRandom() * 0.65).toFixed(2),
-    opacity: (0.12 + deepSkyRandom() * 0.28).toFixed(2),
+    opacity: (0.14 + deepSkyRandom() * 0.3).toFixed(2),
   };
 });
+
+const quasarCompanions = [
+  { x: 34, y: 31, r: 0.72 },
+  { x: 139, y: 57, r: 0.64 },
+  { x: 43, y: 126, r: 0.8 },
+];
 ---
 
 <section
@@ -67,16 +51,19 @@ const distantStars = Array.from({ length: 180 }, () => {
   class="hero min-h-[calc(100vh-4rem)] bg-transparent relative overflow-hidden group/hero"
   style="--mouse-x: 50%; --mouse-y: 50%;"
 >
-  <!-- Ambient Cosmic Nebula Glows (Static, zero CPU/GPU rasterization overhead) -->
-  <div class="absolute top-1/4 left-1/4 w-96 h-96 rounded-full bg-primary/8 blur-[90px] pointer-events-none"></div>
-  <div class="absolute bottom-1/4 right-1/4 w-md h-112 rounded-full bg-secondary/6 blur-[100px] pointer-events-none"></div>
+  <!-- Ambient Galactic Dust Band (Pure CSS radial gradients, zero expensive feGaussianBlur passes) -->
+  <div
+    class="hero-galactic-band absolute inset-0 pointer-events-none opacity-45"
+    aria-hidden="true"
+  ></div>
 
-  <!-- Interactive Cosmic Nebula Spotlight (Follows mouse, dynamically adapts to theme colors) -->
+  <!-- Interactive Cosmic Nebula Spotlight (Follows mouse, adapts to theme colors) -->
   <div
     class="absolute inset-0 pointer-events-none opacity-0 group-hover/hero:opacity-100 transition-opacity duration-700"
     style="background: radial-gradient(800px circle at var(--mouse-x) var(--mouse-y), color-mix(in oklch, var(--color-primary) 10%, transparent) 0%, color-mix(in oklch, var(--color-secondary) 3%, transparent) 50%, transparent 80%);"
   ></div>
 
+  <!-- Crisp Distant Starfield along Galactic Plane -->
   <svg
     class="deep-sky"
     viewBox="0 0 1600 900"
@@ -85,91 +72,318 @@ const distantStars = Array.from({ length: 180 }, () => {
     focusable="false"
   >
     <defs>
-      <filter
-        id="hero-dust-softness"
-        x="-20%"
-        y="-30%"
-        width="140%"
-        height="160%"
-      >
-        <feGaussianBlur stdDeviation="22" />
-      </filter>
       <radialGradient id="hero-sky-fade">
-        <stop offset="0" stop-color="white" stop-opacity="0.08" />
-        <stop offset="0.48" stop-color="white" stop-opacity="0.15" />
-        <stop offset="1" stop-color="white" />
+        <stop offset="0" stop-color="white" stop-opacity="0.15" />
+        <stop offset="0.52" stop-color="white" stop-opacity="0.45" />
+        <stop offset="1" stop-color="white" stop-opacity="0.95" />
       </radialGradient>
       <mask id="hero-sky-mask">
         <rect width="1600" height="900" fill="url(#hero-sky-fade)" />
       </mask>
     </defs>
-    <g mask="url(#hero-sky-mask)">
-      <g fill="currentColor" filter="url(#hero-dust-softness)">
-        <path
-          opacity="0.065"
-          d="M-80 800 C100 620 180 790 360 600 S570 650 760 430 S960 480 1150 260 S1400 250 1680 20 L1680 140 C1430 390 1390 260 1190 370 S1000 560 800 530 S600 710 400 690 S180 860 -80 880Z"
+    <g mask="url(#hero-sky-mask)" fill="currentColor">
+      {distantStars.map((star) => (
+        <circle
+          cx={star.x}
+          cy={star.y}
+          r={star.radius}
+          opacity={star.opacity}
         />
-        <path
-          opacity="0.04"
-          d="M-60 710 C180 760 220 570 430 620 S650 450 830 460 S1070 250 1260 290 S1460 120 1680 80 L1680 110 C1450 200 1420 330 1240 330 S1060 340 850 510 S620 480 450 660 S170 780 -60 760Z"
-        />
-      </g>
-      <g fill="currentColor">
-        {distantStars.map((star) => (
-          <circle
-            cx={star.x}
-            cy={star.y}
-            r={star.radius}
-            opacity={star.opacity}
-          />
-        ))}
-      </g>
+      ))}
     </g>
   </svg>
 
-  <!-- Stars Backdrop (Clean, crisp, atmospheric night sky) -->
-  <div class="absolute inset-0 pointer-events-none stars-container overflow-hidden">
-    <div
-      class="stars-layer stars-layer-1"
-      style={`box-shadow: ${starsLayer1Shadow};`}
-    ></div>
-    <div
-      class="stars-layer stars-layer-2"
-      style={`box-shadow: ${starsLayer2Shadow};`}
-    ></div>
-    <div
-      class="stars-layer stars-layer-3"
-      style={`box-shadow: ${starsLayer3Shadow};`}
-    ></div>
+  <!-- Interactive Desktop/Tablet Quasar Alpha Easter Egg (Upper-left peripheral field) -->
+  <button
+    type="button"
+    data-quasar-trigger="hero"
+    data-near="false"
+    aria-label={m.enterAria}
+    class="quasar-alpha-trigger hidden md:flex items-center justify-center absolute top-5 left-4 lg:top-8 lg:left-7 2xl:left-12 w-28 h-28 lg:w-36 lg:h-36 z-20 rounded-full cursor-pointer focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-4"
+    style="--lens-pull: 0;"
+  >
+    <span class="quasar-lens-ring" aria-hidden="true"></span>
+    <svg
+      class="quasar-alpha-svg w-full h-full overflow-visible"
+      viewBox="0 0 160 160"
+      fill="none"
+      aria-hidden="true"
+    >
+      <defs>
+        <radialGradient id="hero-alpha-halo" cx="50%" cy="50%" r="50%">
+          <stop
+            offset="0%"
+            stop-color="var(--quasar-tint)"
+            stop-opacity="0.28"
+          />
+          <stop
+            offset="34%"
+            stop-color="var(--quasar-accent)"
+            stop-opacity="0.12"
+          />
+          <stop
+            offset="70%"
+            stop-color="var(--quasar-accent)"
+            stop-opacity="0.03"
+          />
+          <stop
+            offset="100%"
+            stop-color="var(--quasar-accent)"
+            stop-opacity="0"
+          />
+        </radialGradient>
+        <linearGradient
+          id="hero-alpha-disk"
+          gradientUnits="userSpaceOnUse"
+          x1="48"
+          y1="80"
+          x2="112"
+          y2="80"
+        >
+          <stop
+            offset="0%"
+            stop-color="var(--quasar-tint)"
+            stop-opacity="0.38"
+          />
+          <stop
+            offset="48%"
+            stop-color="var(--quasar-accent)"
+            stop-opacity="0.18"
+          />
+          <stop
+            offset="100%"
+            stop-color="var(--quasar-accent)"
+            stop-opacity="0.08"
+          />
+        </linearGradient>
+        <linearGradient
+          id="hero-alpha-rim"
+          gradientUnits="userSpaceOnUse"
+          x1="36"
+          y1="80"
+          x2="124"
+          y2="80"
+        >
+          <stop offset="0%" stop-color="#fff2dc" stop-opacity="0.92" />
+          <stop
+            offset="48%"
+            stop-color="var(--quasar-tint)"
+            stop-opacity="0.54"
+          />
+          <stop
+            offset="100%"
+            stop-color="var(--quasar-accent)"
+            stop-opacity="0.22"
+          />
+        </linearGradient>
+        <linearGradient
+          id="hero-alpha-jet-near"
+          gradientUnits="userSpaceOnUse"
+          x1="80"
+          y1="78"
+          x2="80"
+          y2="6"
+        >
+          <stop offset="0%" stop-color="#ffffff" stop-opacity="0.94" />
+          <stop
+            offset="25%"
+            stop-color="var(--quasar-tint)"
+            stop-opacity="0.64"
+          />
+          <stop
+            offset="65%"
+            stop-color="var(--quasar-accent)"
+            stop-opacity="0.2"
+          />
+          <stop
+            offset="100%"
+            stop-color="var(--quasar-accent)"
+            stop-opacity="0"
+          />
+        </linearGradient>
+        <linearGradient
+          id="hero-alpha-jet-far"
+          gradientUnits="userSpaceOnUse"
+          x1="80"
+          y1="82"
+          x2="80"
+          y2="136"
+        >
+          <stop
+            offset="0%"
+            stop-color="var(--quasar-tint)"
+            stop-opacity="0.5"
+          />
+          <stop
+            offset="40%"
+            stop-color="var(--quasar-accent)"
+            stop-opacity="0.18"
+          />
+          <stop
+            offset="100%"
+            stop-color="var(--quasar-accent)"
+            stop-opacity="0"
+          />
+        </linearGradient>
+        <radialGradient id="hero-alpha-core" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#ffffff" stop-opacity="1" />
+          <stop offset="26%" stop-color="#ffe7d3" stop-opacity="0.76" />
+          <stop
+            offset="60%"
+            stop-color="var(--quasar-accent)"
+            stop-opacity="0.2"
+          />
+          <stop
+            offset="100%"
+            stop-color="var(--quasar-accent)"
+            stop-opacity="0"
+          />
+        </radialGradient>
+      </defs>
 
-    <!-- Soft 4-Point Constellation Vector Diamond Stars (Gentle, elegant, no harsh glare) -->
-    <svg class="sparkle-star sparkle-1" viewBox="0 0 24 24" fill="currentColor">
-      <path d="M12 0 C12 7 12 7 19 12 C12 12 12 17 12 24 C12 17 12 17 5 12 C12 12 12 7 12 0 Z" />
-    </svg>
-    <svg class="sparkle-star sparkle-2" viewBox="0 0 24 24" fill="currentColor">
-      <path d="M12 0 C12 7 12 7 19 12 C12 12 12 17 12 24 C12 17 12 17 5 12 C12 12 12 7 12 0 Z" />
-    </svg>
-    <svg class="sparkle-star sparkle-3" viewBox="0 0 24 24" fill="currentColor">
-      <path d="M12 0 C12 7 12 7 19 12 C12 12 12 17 12 24 C12 17 12 17 5 12 C12 12 12 7 12 0 Z" />
-    </svg>
-    <svg class="sparkle-star sparkle-4" viewBox="0 0 24 24" fill="currentColor">
-      <path d="M12 0 C12 7 12 7 19 12 C12 12 12 17 12 24 C12 17 12 17 5 12 C12 12 12 7 12 0 Z" />
-    </svg>
-  </div>
+      {quasarCompanions.map(({ x, y, r }) => (
+        <circle
+          class="quasar-companion"
+          cx={x}
+          cy={y}
+          r={r}
+          fill="#fff2e2"
+          style={`--pull-x: ${((80 - x) * 0.16).toFixed(2)}px; --pull-y: ${((80 - y) * 0.16).toFixed(2)}px;`}
+        />
+      ))}
 
-  <!-- Comets / Shooting Stars with Luminous Core and Tail -->
-  <div class="shooting-star-track shooting-star-1">
-    <div class="shooting-star-body">
-      <span class="shooting-star-core"></span>
-      <span class="shooting-star-tail"></span>
-    </div>
-  </div>
-  <div class="shooting-star-track shooting-star-2">
-    <div class="shooting-star-body">
-      <span class="shooting-star-core"></span>
-      <span class="shooting-star-tail"></span>
-    </div>
-  </div>
+      <g transform="rotate(-32 80 80)">
+        <circle cx="80" cy="80" r="68" fill="url(#hero-alpha-halo)" />
+
+        <g class="hero-quasar-jets">
+          <polygon
+            points="79.2,78 75.5,8 84.5,8 80.8,78"
+            fill="url(#hero-alpha-jet-near)"
+            opacity="0.28"
+          />
+          <polygon
+            points="79.7,78 78.6,6 81.4,6 80.3,78"
+            fill="url(#hero-alpha-jet-near)"
+            opacity="0.75"
+          />
+          <line
+            x1="80"
+            y1="78"
+            x2="80"
+            y2="5"
+            stroke="url(#hero-alpha-jet-near)"
+            stroke-width="0.9"
+            stroke-linecap="round"
+          />
+          <circle cx="80" cy="56" r="1.05" fill="#ffffff" opacity="0.7" />
+          <circle
+            cx="80"
+            cy="39"
+            r="0.8"
+            fill="var(--quasar-tint)"
+            opacity="0.5"
+          />
+          <circle
+            cx="80"
+            cy="23"
+            r="0.6"
+            fill="var(--quasar-accent)"
+            opacity="0.3"
+          />
+          <polygon
+            points="79.4,82 77,132 83,132 80.6,82"
+            fill="url(#hero-alpha-jet-far)"
+            opacity="0.2"
+          />
+          <line
+            x1="80"
+            y1="82"
+            x2="80"
+            y2="135"
+            stroke="url(#hero-alpha-jet-far)"
+            stroke-width="0.7"
+            stroke-linecap="round"
+          />
+        </g>
+
+        <ellipse
+          cx="80"
+          cy="80"
+          rx="44"
+          ry="13.5"
+          stroke="url(#hero-alpha-rim)"
+          stroke-width="0.6"
+          stroke-dasharray="2 3"
+          opacity="0.48"
+        />
+        <ellipse
+          cx="80"
+          cy="80"
+          rx="32"
+          ry="10"
+          fill="url(#hero-alpha-disk)"
+          opacity="0.58"
+        />
+        <ellipse
+          cx="80"
+          cy="80"
+          rx="32"
+          ry="10"
+          stroke="url(#hero-alpha-rim)"
+          stroke-width="0.85"
+          opacity="0.82"
+        />
+        <ellipse
+          cx="80"
+          cy="80"
+          rx="20"
+          ry="6.2"
+          stroke="url(#hero-alpha-rim)"
+          stroke-width="0.65"
+          opacity="0.68"
+        />
+        <path
+          d="M 69 78.5 A 11.5 9 0 0 1 91 78.5"
+          stroke="url(#hero-alpha-rim)"
+          stroke-width="0.8"
+          opacity="0.75"
+        />
+        <circle
+          cx="80"
+          cy="80"
+          r="4.8"
+          stroke="#f8e5cd"
+          stroke-width="0.6"
+          opacity="0.65"
+        />
+
+        <g class="hero-quasar-core">
+          <circle cx="80" cy="80" r="14" fill="url(#hero-alpha-core)" />
+          <path
+            d="M80 68 C80 78.4 80 78.4 92 80 C80 81.6 80 81.6 80 92 C80 81.6 80 81.6 68 80 C80 78.4 80 78.4 80 68 Z"
+            fill="#ffffff"
+            opacity="0.9"
+          />
+          <circle cx="80" cy="80" r="1.8" fill="#ffffff" />
+        </g>
+
+        <!-- Monolith shadow slit hint revealed on gravitational proximity -->
+        <rect
+          class="quasar-disk-slit"
+          x="52"
+          y="77"
+          width="56"
+          height="6"
+          fill="#06070d"
+        />
+      </g>
+    </svg>
+
+    <span class="quasar-reticle" aria-hidden="true">
+      <span class="quasar-reticle-dot"></span>
+      <span>{m.reticleLabel}</span>
+    </span>
+  </button>
 
   <div class="hero-content flex-col lg:flex-row gap-12 lg:gap-16 max-w-6xl w-full justify-between px-4 md:px-8 mx-auto z-10">
     <!-- Left Column: Text & CTAs -->
@@ -226,6 +440,20 @@ const distantStars = Array.from({ length: 180 }, () => {
 </section>
 
 <style>
+  .hero-galactic-band {
+    background:
+      radial-gradient(
+        ellipse 60% 24% at 32% 62%,
+        color-mix(in oklch, var(--color-primary) 10%, transparent),
+        transparent 72%
+      ),
+      radial-gradient(
+        ellipse 55% 22% at 72% 28%,
+        color-mix(in oklch, var(--color-secondary) 8%, transparent),
+        transparent 70%
+      );
+  }
+
   .deep-sky {
     position: absolute;
     inset: 0;
@@ -241,202 +469,145 @@ const distantStars = Array.from({ length: 180 }, () => {
     }
   }
 
-  /* Comets / Shooting Stars */
-  .shooting-star-track {
+  .quasar-alpha-trigger {
+    --quasar-tint: color-mix(in oklch, var(--color-primary) 35%, #ffffff);
+    --quasar-accent: color-mix(in oklch, var(--color-accent) 30%, #ffffff);
+    opacity: 0.68;
+    transition:
+      opacity 0.45s ease,
+      transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  :global([data-theme="light"]) .quasar-alpha-trigger {
+    --quasar-tint: #334155;
+    --quasar-accent: #64748b;
+    filter: invert(0.82);
+  }
+
+  .quasar-alpha-trigger:hover,
+  .quasar-alpha-trigger:focus-visible,
+  .quasar-alpha-trigger[data-near="true"] {
+    opacity: 1;
+    transform: scale(calc(1 + var(--lens-pull, 0) * 0.08));
+  }
+
+  .quasar-lens-ring {
     position: absolute;
-    pointer-events: none;
-    opacity: 0;
-    will-change: transform, opacity;
-  }
-
-  .shooting-star-body {
-    display: flex;
-    align-items: center;
-    position: relative;
-  }
-
-  .shooting-star-core {
-    width: 3px;
-    height: 3px;
-    background: #ffffff;
+    inset: 14%;
     border-radius: 9999px;
+    border: 1px solid rgba(255, 232, 204, 0.38);
     box-shadow:
-      0 0 4px #ffffff,
-      0 0 10px var(--color-primary);
-    flex-shrink: 0;
-  }
-
-  .shooting-star-tail {
-    height: 1.5px;
-    width: 100px;
-    background: linear-gradient(
-      to left,
-      transparent,
-      color-mix(in oklch, var(--color-primary) 65%, transparent),
-      #ffffff
-    );
-    opacity: 0.85;
-    border-radius: 9999px;
-  }
-
-  .shooting-star-1 {
-    top: 14%;
-    right: 22%;
-    animation: shooting-star-realistic 12s cubic-bezier(0.25, 0.1, 0.25, 1)
-      infinite 3s;
-  }
-  .shooting-star-2 {
-    top: 40%;
-    right: 42%;
-    animation: shooting-star-realistic 18s cubic-bezier(0.25, 0.1, 0.25, 1)
-      infinite 9s;
-  }
-
-  @keyframes shooting-star-realistic {
-    0% {
-      transform: translate3d(140px, -140px, 0) rotate(-45deg) scale(0.2);
-      opacity: 0;
-    }
-    4% {
-      opacity: 1;
-      transform: translate3d(70px, -70px, 0) rotate(-45deg) scale(1.1);
-    }
-    12% {
-      transform: translate3d(-190px, 190px, 0) rotate(-45deg) scale(0.5);
-      opacity: 0;
-    }
-    100% {
-      transform: translate3d(-190px, 190px, 0) rotate(-45deg) scale(0);
-      opacity: 0;
-    }
-  }
-
-  /* Cosmic Stars Backdrop Layers */
-  .stars-layer {
-    position: absolute;
-    top: 0;
-    left: 0;
-    border-radius: 9999px;
-    background: transparent;
-    backface-visibility: hidden;
-  }
-
-  .stars-layer-1 {
-    width: 1.5px;
-    height: 1.5px;
-    animation: twinkle-1 7s ease-in-out infinite;
-  }
-
-  .stars-layer-2 {
-    width: 2px;
-    height: 2px;
-    animation: twinkle-2 10s ease-in-out infinite;
-  }
-
-  .stars-layer-3 {
-    width: 2.75px;
-    height: 2.75px;
-    animation: twinkle-3 13s ease-in-out infinite;
-  }
-
-  /* 4-Point Constellation Vector Diamond Stars (Gentle, elegant, no harsh glare) */
-  .sparkle-star {
-    position: absolute;
-    color: #ffffff;
+      0 0 18px rgba(255, 222, 184, 0.2),
+      inset 0 0 14px rgba(255, 222, 184, 0.14);
+    opacity: calc(var(--lens-pull, 0) * 0.85);
+    transform: scale(calc(0.84 + var(--lens-pull, 0) * 0.24));
+    transition:
+      opacity 0.25s ease,
+      transform 0.25s ease;
     pointer-events: none;
-    backface-visibility: hidden;
   }
 
-  .sparkle-1 {
-    top: 16%;
-    left: 12%;
-    width: 11px;
-    height: 11px;
-    animation: sparkle-twinkle 6s ease-in-out infinite;
-  }
-  .sparkle-2 {
-    top: 22%;
-    right: 20%;
-    width: 9px;
-    height: 9px;
-    animation: sparkle-twinkle 8s ease-in-out infinite 2s;
-  }
-  .sparkle-3 {
-    top: 65%;
-    left: 18%;
-    width: 10px;
-    height: 10px;
-    animation: sparkle-twinkle 7s ease-in-out infinite 3.5s;
-  }
-  .sparkle-4 {
-    top: 75%;
-    right: 26%;
-    width: 9px;
-    height: 9px;
-    animation: sparkle-twinkle 9s ease-in-out infinite 1s;
+  .quasar-companion {
+    transform: translate(
+      calc(var(--pull-x, 0px) * var(--lens-pull, 0)),
+      calc(var(--pull-y, 0px) * var(--lens-pull, 0))
+    );
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  @keyframes sparkle-twinkle {
+  .quasar-disk-slit {
+    opacity: 0;
+    clip-path: polygon(0 60%, 49% 36%, 100% 39%, 100% 41%, 52% 57%, 0 63%)
+      fill-box;
+    transition: opacity 0.45s ease;
+  }
+
+  .quasar-alpha-trigger:hover .quasar-disk-slit,
+  .quasar-alpha-trigger:focus-visible .quasar-disk-slit,
+  .quasar-alpha-trigger[data-near="true"] .quasar-disk-slit {
+    opacity: 0.92;
+  }
+
+  .quasar-reticle {
+    position: absolute;
+    left: 50%;
+    top: calc(100% - 0.15rem);
+    transform: translateX(-50%) translateY(4px);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.22rem 0.55rem;
+    border: 1px solid
+      color-mix(in oklch, var(--color-base-content) 18%, transparent);
+    border-radius: 9999px;
+    background: color-mix(in oklch, var(--color-base-200) 82%, transparent);
+    backdrop-filter: blur(8px);
+    font-family:
+      ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.62rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--color-base-content);
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      opacity 0.3s ease,
+      transform 0.3s ease;
+  }
+
+  .quasar-reticle-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 9999px;
+    background: #f5d0a9;
+  }
+
+  .quasar-alpha-trigger:hover .quasar-reticle,
+  .quasar-alpha-trigger:focus-visible .quasar-reticle,
+  .quasar-alpha-trigger[data-near="true"] .quasar-reticle {
+    opacity: 0.95;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .hero-quasar-jets {
+    animation: hero-jet-breathe 11s ease-in-out infinite;
+  }
+
+  .hero-quasar-core {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: hero-core-shimmer 6.5s ease-in-out infinite;
+  }
+
+  @keyframes hero-jet-breathe {
     0%,
     100% {
-      opacity: 0.35;
-      transform: scale(0.9);
+      opacity: 0.68;
     }
     50% {
-      opacity: 0.7;
-      transform: scale(1.05);
+      opacity: 1;
     }
   }
 
-  @keyframes twinkle-1 {
+  @keyframes hero-core-shimmer {
     0%,
     100% {
-      opacity: 0.4;
+      opacity: 0.84;
+      transform: scale(0.95);
     }
     50% {
-      opacity: 0.95;
-    }
-  }
-  @keyframes twinkle-2 {
-    0%,
-    100% {
-      opacity: 0.85;
-    }
-    50% {
-      opacity: 0.35;
-    }
-  }
-  @keyframes twinkle-3 {
-    0%,
-    100% {
-      opacity: 0.45;
-    }
-    50% {
-      opacity: 0.9;
+      opacity: 1;
+      transform: scale(1.06);
     }
   }
 
-  /* Accessibility: Prefers Reduced Motion */
   @media (prefers-reduced-motion: reduce) {
-    .stars-layer,
-    .sparkle-star,
-    .shooting-star-track {
+    .hero-quasar-jets,
+    .hero-quasar-core {
       animation: none !important;
       transform: none !important;
     }
-  }
-
-  /* Light theme: smooth inversion of stars and comets to deep celestial charcoal/slate */
-  .stars-layer,
-  .sparkle-star,
-  .shooting-star-track {
-    transition: filter 0.4s ease;
-  }
-
-  :global([data-theme="light"]) .stars-layer,
-  :global([data-theme="light"]) .sparkle-star,
-  :global([data-theme="light"]) .shooting-star-track {
-    filter: invert(0.85);
   }
 </style>
 
@@ -448,11 +619,12 @@ const distantStars = Array.from({ length: 180 }, () => {
     const hero = document.getElementById("home");
     if (!hero || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-    // Set initial mouse position values to center
     hero.style.setProperty("--mouse-x", "50%");
     hero.style.setProperty("--mouse-y", "50%");
 
-    // Throttled mousemove handler for interactive nebula spotlight (original flashlight)
+    const quasar = hero.querySelector<HTMLElement>(
+      '[data-quasar-trigger="hero"]',
+    );
     const controller = new AbortController();
     const signal = controller.signal;
     let ticking = false;
@@ -469,6 +641,17 @@ const distantStars = Array.from({ length: 180 }, () => {
 
             hero.style.setProperty("--mouse-x", `${x}px`);
             hero.style.setProperty("--mouse-y", `${y}px`);
+
+            if (quasar && quasar.offsetWidth > 0) {
+              const qRect = quasar.getBoundingClientRect();
+              const qx = qRect.left + qRect.width / 2;
+              const qy = qRect.top + qRect.height / 2;
+              const dist = Math.hypot(e.clientX - qx, e.clientY - qy);
+              const pull = Math.max(0, Math.min(1, 1 - dist / 145));
+              quasar.style.setProperty("--lens-pull", pull.toFixed(3));
+              quasar.dataset.near = pull > 0.25 ? "true" : "false";
+            }
+
             ticking = false;
           });
           ticking = true;
@@ -482,6 +665,10 @@ const distantStars = Array.from({ length: 180 }, () => {
       () => {
         hero.style.setProperty("--mouse-x", "50%");
         hero.style.setProperty("--mouse-y", "50%");
+        if (quasar) {
+          quasar.style.setProperty("--lens-pull", "0");
+          quasar.dataset.near = "false";
+        }
       },
       { signal },
     );
@@ -492,7 +679,6 @@ const distantStars = Array.from({ length: 180 }, () => {
     };
   }
 
-  // Initialize on load and on Astro page swaps
   document.addEventListener("astro:page-load", initCosmicHero);
   document.addEventListener("astro:before-swap", () => {
     heroCleanup?.();

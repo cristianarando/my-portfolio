@@ -2,6 +2,7 @@
 import { getRelativeLocaleUrl } from "astro:i18n";
 import { useTranslations } from "../i18n/utils";
 import { featureCopy } from "../i18n/features";
+import { monolithCopy } from "../i18n/monolith";
 import { SITE } from "../config/site";
 import SocialLinks from "./ui/SocialLinks.astro";
 import SectionHeading from "./ui/SectionHeading.astro";
@@ -12,6 +13,7 @@ import starlightGrainImage from "../assets/images/starlight-grain.png";
 
 const { lang } = Astro.locals;
 const t = useTranslations(lang);
+const m = monolithCopy(lang);
 
 interface Props {
   showCallout?: boolean;
@@ -130,6 +132,46 @@ const LOCALIZED_COPY = {
 
   <!-- ── 2. THE PLANET CREST & HORIZON ARCHITECTURE (RESPONSIVE STAGE) ── -->
   <div class="planet-crest-stage orbital-sunrise-stage relative w-full h-45 sm:h-52.5 md:h-60 overflow-visible pointer-events-none z-5 mt-2 md:mt-4">
+    {showCallout && (
+      <div class="md:hidden absolute inset-x-0 top-1 sm:top-2 flex justify-center z-20 pointer-events-none">
+        <button
+          type="button"
+          data-quasar-trigger="footer"
+          aria-label={m.enterAria}
+          class="pointer-events-auto inline-flex items-center gap-2 min-h-11 px-3.5 py-1.5 rounded-full border border-base-content/15 bg-base-200/55 backdrop-blur-md text-[11px] font-mono tracking-wider uppercase text-base-content/85 hover:text-primary hover:border-primary/40 transition-colors shadow-sm cursor-pointer"
+        >
+          <svg
+            class="w-5 h-5 shrink-0"
+            viewBox="0 0 32 32"
+            fill="none"
+            aria-hidden="true"
+          >
+            <g transform="rotate(-32 16 16)">
+              <line
+                x1="16"
+                y1="2"
+                x2="16"
+                y2="30"
+                stroke="currentColor"
+                stroke-width="0.9"
+                stroke-opacity="0.55"
+              />
+              <ellipse
+                cx="16"
+                cy="16"
+                rx="10"
+                ry="3.2"
+                stroke="currentColor"
+                stroke-width="1"
+                stroke-opacity="0.85"
+              />
+              <circle cx="16" cy="16" r="2.1" fill="#fde6cd" />
+            </g>
+          </svg>
+          <span>{m.mobileBeacon}</span>
+        </button>
+      </div>
+    )}
     <svg
       class="absolute top-0 left-1/2 -translate-x-1/2 w-[140vw] max-w-[2400px] h-full overflow-visible pointer-events-none"
       viewBox="0 0 1600 240"

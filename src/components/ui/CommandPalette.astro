@@ -2,12 +2,14 @@
 import { getRelativeLocaleUrl } from "astro:i18n";
 import { useTranslations } from "../../i18n/utils";
 import { featureCopy } from "../../i18n/features";
+import { monolithCopy } from "../../i18n/monolith";
 import { SITE } from "../../config/site";
 import SearchIcon from "../../assets/icons/search.svg";
 
 const { lang } = Astro.locals;
 const t = useTranslations(lang);
 const c = featureCopy(lang);
+const m = monolithCopy(lang);
 const homeUrl = getRelativeLocaleUrl(lang, "");
 const cvUrl = SITE.cv[lang] || SITE.cv.en;
 ---
@@ -45,6 +47,8 @@ const cvUrl = SITE.cv[lang] || SITE.cv.en;
   data-act-email={c.copyEmail}
   data-act-theme={c.switchTheme}
   data-act-search={c.openSearchPage}
+  data-monolith-title={m.cmdTitle}
+  data-monolith-sub={m.cmdSubtitle}
 >
   <div
     id="cmd-palette-box"
@@ -131,6 +135,7 @@ const cvUrl = SITE.cv[lang] || SITE.cv.en;
     title: string;
     badge: string;
     subtitle?: string;
+    keywords?: string;
     run: () => void;
   }
 
@@ -286,6 +291,18 @@ const cvUrl = SITE.cv[lang] || SITE.cv.en;
         badge: quickLabel,
         run: () => closeAndNavigate(d.homeUrl || `/${lang}/`),
       },
+      {
+        id: "act-quasar-alpha",
+        title: d.monolithTitle || "Anomaly 1:4:9 · Quasar Alpha",
+        badge: "1:4:9",
+        subtitle: d.monolithSub || "",
+        keywords:
+          "alpha quasar cuasar monolith monolito 1:4:9 warp horizon horizonte easter",
+        run: () => {
+          if (modal.open) modal.close();
+          window.dispatchEvent(new CustomEvent("launch-quasar-monolith"));
+        },
+      },
     ];
 
     const kindLabel = (kind: string) => d[kind] || kind;
@@ -336,7 +353,9 @@ const cvUrl = SITE.cv[lang] || SITE.cv.en;
         status.textContent = "";
       } else {
         const matchingActions = quickActions.filter((item) => {
-          const hay = normalizeText(`${item.title} ${item.subtitle || ""}`);
+          const hay = normalizeText(
+            `${item.title} ${item.subtitle || ""} ${item.keywords || ""}`,
+          );
           return words.every((w) => hay.includes(w));
         });
 

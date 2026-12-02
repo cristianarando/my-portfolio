@@ -106,6 +106,9 @@ test("setupLagrangeSimulation initializes L4 orbit, switches regimes, injects cu
     { url: "https://example.test/en/" },
   );
 
+  dom.window.matchMedia = () => ({ matches: false });
+  let frameRequests = 0;
+  let frameCancellations = 0;
   const originalGlobals = new Map();
   for (const key of [
     "window",
@@ -118,13 +121,11 @@ test("setupLagrangeSimulation initializes L4 orbit, switches regimes, injects cu
     Object.defineProperty(globalThis, key, {
       configurable: true,
       value:
-        key === "matchMedia"
-          ? () => ({ matches: true })
-          : key === "requestAnimationFrame"
-            ? () => 1
-            : key === "cancelAnimationFrame"
-              ? () => {}
-              : dom.window[key],
+        key === "requestAnimationFrame"
+          ? () => ++frameRequests
+          : key === "cancelAnimationFrame"
+            ? () => ++frameCancellations
+            : dom.window[key],
     });
   }
 
@@ -146,7 +147,7 @@ test("setupLagrangeSimulation initializes L4 orbit, switches regimes, injects cu
   const $ = (selector) => card.querySelector(selector);
 
   try {
-    setupLagrangeSimulation(card, controller.signal);
+    const cleanup = setupLagrangeSimulation(card, controller.signal);
 
     // 1. Initial L4 Trojan orbit populated
     const initialTrail = $("[data-lagrange-trail]").getAttribute("points");
@@ -207,6 +208,17 @@ test("setupLagrangeSimulation initializes L4 orbit, switches regimes, injects cu
       $("[data-lagrange-trail]").getAttribute("points"),
       initialTrail,
     );
+
+    const notify = (type) =>
+      dom.window.dispatchEvent(new dom.window.Event(type));
+    assert.equal(frameRequests, 1);
+    notify("monolith:open");
+    assert.equal(frameCancellations, 1);
+    notify("monolith:close");
+    assert.equal(frameRequests, 2);
+    cleanup();
+    notify("monolith:close");
+    assert.equal(frameRequests, 2, "a disposed orbit stays stopped");
   } finally {
     controller.abort();
     dom.window.close();

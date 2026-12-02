@@ -8,6 +8,7 @@ import { ClientRouter } from "astro:transitions";
 import { useTranslations, getLang } from "@i18n/utils";
 import CosmicBackdrop from "@components/ui/CosmicBackdrop.astro";
 import CommandPalette from "@components/ui/CommandPalette.astro";
+import MonolithPortal from "@components/ui/MonolithPortal.astro";
 
 interface Props {
   title?: string;
@@ -73,5 +74,6 @@ const t = useTranslations(lang);
       <slot />
     </div>
     <CommandPalette />
+    <MonolithPortal />
   </body>
 </html>

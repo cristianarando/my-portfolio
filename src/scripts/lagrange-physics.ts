@@ -449,6 +449,7 @@ export function setupLagrangeSimulation(
       frameId === null &&
       !prefersReducedMotion() &&
       isVisible &&
+      card.ownerDocument.documentElement.dataset.monolithOpen !== "true" &&
       !signal?.aborted
     ) {
       frameId = requestAnimationFrame(tick);
@@ -576,9 +577,15 @@ export function setupLagrangeSimulation(
     intersectionObserver.observe(card);
   }
 
+  const view = card.ownerDocument.defaultView;
+  view?.addEventListener("monolith:open", stopLoop, { signal });
+  view?.addEventListener("monolith:close", startLoop, { signal });
+
   startLoop();
 
   const cleanup = () => {
+    view?.removeEventListener("monolith:open", stopLoop);
+    view?.removeEventListener("monolith:close", startLoop);
     stopLoop();
     intersectionObserver?.disconnect();
     intersectionObserver = null;
