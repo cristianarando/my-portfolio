@@ -291,19 +291,19 @@ const cvUrl = SITE.cv[lang] || SITE.cv.en;
         badge: quickLabel,
         run: () => closeAndNavigate(d.homeUrl || `/${lang}/`),
       },
-      {
-        id: "act-quasar-alpha",
-        title: d.monolithTitle || "Anomaly 1:4:9 · Quasar Alpha",
-        badge: "1:4:9",
-        subtitle: d.monolithSub || "",
-        keywords:
-          "alpha quasar cuasar monolith monolito 1:4:9 warp horizon horizonte easter",
-        run: () => {
-          if (modal.open) modal.close();
-          window.dispatchEvent(new CustomEvent("launch-quasar-monolith"));
-        },
-      },
     ];
+    const quasarAction: PaletteItem = {
+      id: "act-quasar-alpha",
+      title: d.monolithTitle || "Anomaly 1:4:9 · Quasar Alpha",
+      badge: "1:4:9",
+      subtitle: d.monolithSub || "",
+      keywords:
+        "alpha quasar cuasar monolith monolito 1:4:9 warp horizon horizonte easter",
+      run: () => {
+        if (modal.open) modal.close();
+        window.dispatchEvent(new CustomEvent("launch-quasar-monolith"));
+      },
+    };
 
     const kindLabel = (kind: string) => d[kind] || kind;
 
@@ -348,11 +348,16 @@ const cvUrl = SITE.cv[lang] || SITE.cv.en;
       const qNorm = normalizeText(raw);
       const words = tokenizeQuery(raw);
 
+      const actions = document.documentElement.hasAttribute(
+        "data-quasar-desktop",
+      )
+        ? [...quickActions, quasarAction]
+        : quickActions;
       if (words.length === 0) {
-        visibleItems = quickActions;
+        visibleItems = actions;
         status.textContent = "";
       } else {
-        const matchingActions = quickActions.filter((item) => {
+        const matchingActions = actions.filter((item) => {
           const hay = normalizeText(
             `${item.title} ${item.subtitle || ""} ${item.keywords || ""}`,
           );
@@ -456,6 +461,13 @@ const cvUrl = SITE.cv[lang] || SITE.cv.en;
       }
     };
 
+    window.addEventListener(
+      "quasar:availability",
+      () => {
+        if (modal.open) renderList();
+      },
+      { signal },
+    );
     input.addEventListener("input", renderList, { signal });
     input.addEventListener(
       "keydown",

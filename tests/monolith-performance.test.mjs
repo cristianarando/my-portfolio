@@ -114,13 +114,12 @@ test("a resting chamber schedules only sound and wakes on navigation or resize",
   assert.equal(frames.size, 0);
   assert.equal(intervals.size, 1);
 
+  input("touchstart", { touches: [{ clientY: 250 }] });
+  input("touchmove", { touches: [{ clientY: 410 }] });
+  assert.equal(frames.size, 0, "touch gestures leave the desktop scene idle");
   for (const move of [
     () => input("wheel", { deltaY: -300 }),
     () => input("keydown", { key: "Home" }),
-    () => {
-      input("touchstart", { touches: [{ clientY: 250 }] });
-      input("touchmove", { touches: [{ clientY: 410 }] });
-    },
     () => travel.seek(0), // Reorbit.
   ]) {
     move();

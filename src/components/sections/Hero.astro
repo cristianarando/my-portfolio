@@ -99,7 +99,7 @@ const quasarCompanions = [
     data-quasar-trigger="hero"
     data-near="false"
     aria-label={m.enterAria}
-    class="quasar-alpha-trigger hidden md:flex items-center justify-center absolute top-5 left-4 lg:top-8 lg:left-7 2xl:left-12 w-28 h-28 lg:w-36 lg:h-36 z-20 rounded-full cursor-pointer focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-4"
+    class="quasar-alpha-trigger items-center justify-center absolute top-5 left-4 lg:top-8 lg:left-7 2xl:left-12 w-28 h-28 lg:w-36 lg:h-36 z-20 rounded-full cursor-pointer focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-4"
     style="--lens-pull: 0;"
   >
     <span class="quasar-lens-ring" aria-hidden="true"></span>
@@ -469,7 +469,12 @@ const quasarCompanions = [
     }
   }
 
+  :global(html[data-quasar-desktop]) .quasar-alpha-trigger {
+    display: flex;
+  }
+
   .quasar-alpha-trigger {
+    display: none;
     --quasar-tint: color-mix(in oklch, var(--color-primary) 35%, #ffffff);
     --quasar-accent: color-mix(in oklch, var(--color-accent) 30%, #ffffff);
     opacity: 0.68;

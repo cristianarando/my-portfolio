@@ -40,24 +40,13 @@ export class CameraRig {
   connect(element) {
     this.element = element;
     this._onMove = (event) => {
-      const point = event.touches ? event.touches[0] : event;
       const rect = element.getBoundingClientRect();
       this.pointer.set(
-        ((point.clientX - rect.left) / rect.width) * 2 - 1,
-        1 - ((point.clientY - rect.top) / rect.height) * 2,
+        ((event.clientX - rect.left) / rect.width) * 2 - 1,
+        1 - ((event.clientY - rect.top) / rect.height) * 2,
       );
     };
-    this._onOrient = (event) => {
-      if (event.gamma != null) {
-        this.pointer.set(
-          MathUtils.clamp(event.gamma / 25, -1, 1),
-          MathUtils.clamp((event.beta - 50) / -25, -1, 1),
-        );
-      }
-    };
     element.addEventListener("pointermove", this._onMove, { passive: true });
-    element.addEventListener("touchmove", this._onMove, { passive: true });
-    window.addEventListener("deviceorientation", this._onOrient);
   }
 
   frameArrival(faceAzimuth, remaining, lift = 0, pushIn = 0) {
@@ -112,8 +101,6 @@ export class CameraRig {
   dispose() {
     if (!this.element) return;
     this.element.removeEventListener("pointermove", this._onMove);
-    this.element.removeEventListener("touchmove", this._onMove);
-    window.removeEventListener("deviceorientation", this._onOrient);
     this.element = null;
   }
 }

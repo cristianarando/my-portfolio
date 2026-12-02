@@ -802,10 +802,15 @@ const starsLayer2 = generateStars(25, 8192, 0.85, 1.25);
     }
   }
 
-  @media (min-width: 48rem) {
-    :global(body:has([data-quasar-trigger="hero"])) .cosmic-quasar-alpha {
-      display: none;
-    }
+  .cosmic-quasar-alpha {
+    display: none;
+  }
+
+  :global(
+      html[data-quasar-desktop] body:not(:has([data-quasar-trigger="hero"]))
+    )
+    .cosmic-quasar-alpha {
+    display: block;
   }
 
   :global(html[data-monolith-open="true"]) .cosmic-global-backdrop {

@@ -1,7 +1,6 @@
 export const monolith = {
   reticleLabel: "QUASAR ALPHA · HORIZONT AKTIV",
   enterAria: "Quasar Alpha betreten — Expedition Anomalie 1:4:9",
-  mobileBeacon: "α · HORIZONT AKTIV",
   cmdTitle: "Anomalie 1:4:9 · Quasar Alpha",
   cmdSubtitle: "Relativistischer Sprung zur Basaltebene und dem Monolithen",
   warpStatus: "Durchquerung des Akkretionshorizonts",

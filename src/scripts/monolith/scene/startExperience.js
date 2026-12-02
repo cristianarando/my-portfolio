@@ -84,10 +84,8 @@ export async function startExperience({
   const canvas = element.querySelector("[data-monolith-gl]");
   let viewWidth = Math.max(1, element.clientWidth);
   let viewHeight = Math.max(1, element.clientHeight);
-  const light =
-    viewWidth <= 768 ||
-    (viewHeight <= 768 && window.matchMedia("(pointer: coarse)").matches) ||
-    Boolean(navigator.connection?.saveData);
+  const maxTextureSize = context.getParameter(context.MAX_TEXTURE_SIZE);
+  const light = maxTextureSize < 4608;
   const quality = light ? qualityPresets.light : qualityPresets.balanced;
 
   let completedGroups = 0;
@@ -101,7 +99,7 @@ export async function startExperience({
     fetchMountainData(quality.mountainProfile, signal).then(downloaded),
     createFractureMaps(signal, {
       light,
-      maxTextureSize: context.getParameter(context.MAX_TEXTURE_SIZE),
+      maxTextureSize,
     }).then(downloaded),
     fetchRockModels(signal, session.own, light).then(downloaded),
     whenCrossed,

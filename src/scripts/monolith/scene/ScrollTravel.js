@@ -44,28 +44,6 @@ export class ScrollTravel {
       { passive: false, signal },
     );
 
-    let lastY = null;
-    element.addEventListener(
-      "touchstart",
-      (event) => {
-        lastY =
-          event.touches.length === 1 &&
-          !event.target.closest("button, input, a, [role=radio]")
-            ? event.touches[0].clientY
-            : null;
-      },
-      { passive: true, signal },
-    );
-    element.addEventListener(
-      "touchmove",
-      (event) => {
-        if (lastY == null) return;
-        const y = event.touches[0].clientY;
-        this.setTarget(this.target + (lastY - y) * 2.2);
-        lastY = y;
-      },
-      { passive: true, signal },
-    );
     element.addEventListener(
       "keydown",
       (event) => {
