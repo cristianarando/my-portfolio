@@ -1,39 +1,39 @@
-# Digital Twin: revisión, despliegue y operación
+# Digital Twin: Review, Deployment, and Operations
 
-Esta guía es para el [PR #5 de My Portfolio](https://github.com/cristianarando/my-portfolio/pull/5), rama `feat/portfolio-rag`. La interfaz se llama **Digital Twin**. Trabaja sobre el contenido público del sitio en español e inglés; no representa a Cristian ni habla en su nombre.
+This guide covers [My Portfolio PR #5](https://github.com/cristianarando/my-portfolio/pull/5), branch `feat/portfolio-rag`. The **Digital Twin** answers questions about Cristian's published portfolio and cites its sources. It does not impersonate Cristian or speak on his behalf. The documentation is in English; the visitor interface supports English and Spanish.
 
-## 1. Qué puedes publicar hoy
+## 1. Choose what to deploy
 
-| Entorno                              | Lo que verá el visitante                                                              | Variables                                                    |
-| ------------------------------------ | ------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| Desarrollo local, sin clave          | Tarjetas con citas y enlaces del portafolio                                           | Ninguna                                                      |
-| Preview protegida de Vercel          | RAG híbrido: palabras clave + embeddings + respuestas redactadas por Gemini con citas | `RAG_GEMINI_ENABLED=true`, `GEMINI_API_KEY`; modelo opcional |
-| Producción pública después del merge | Digital Twin con búsqueda y citas, **sin generación Gemini**                          | Ninguna                                                      |
+| Environment                     | Visitor experience                                                                             | Configuration                                                        |
+| ------------------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Local development without a key | Source cards with published excerpts and links                                                 | None                                                                 |
+| Protected Vercel Preview        | Hybrid retrieval (keywords and embeddings) followed by Gemini-generated answers with citations | `RAG_GEMINI_ENABLED=true`, `GEMINI_API_KEY`; optional model override |
+| Public production after merging | Digital Twin with search and citations, **without Gemini generation**                          | None                                                                 |
 
-**El merge no habilita Gemini en producción.** La ruta lo bloquea por diseño. Añadir una clave en **Production** no cambia eso. Para publicar generación a todo el mundo se necesita un cambio posterior: aprobar las condiciones y la facturación del proveedor para esa audiencia, un límite compartido y atómico entre instancias (con tope total de uso), protección frente al abuso, y comprobar calidad y privacidad. Los términos de Google exigen servicio de pago al ofrecer el cliente de su API a usuarios del EEE, Suiza o Reino Unido. Un portafolio global no se debe tratar como un piloto privado. No es necesario subir de plan solo para desplegar este PR, y esta guía no te pide activar facturación.
+**Merging does not enable Gemini in production.** The route explicitly limits generation to local development and Preview. Adding a key to the Production environment will not change that. A public launch with generation needs a separate change covering provider terms and billing, a shared rate limit and spending cap across instances, abuse protection, privacy, and answer quality. Google's terms require a paid service when the API client is offered to users in the EEA, Switzerland, or the United Kingdom. A global portfolio is not a private pilot. Deploying this PR does not itself require upgrading Vercel or enabling Google billing.
 
-## 2. Revisa el PR antes de fusionar
+## 2. Review the PR before merging
 
-1. Abre el PR y revisa **Files changed**. Confirma que GitHub muestra los checks del último commit y que Vercel marca **Ready**. No confundas la vista previa de una revisión anterior con la última.
-2. En **View Deployment**, prueba la Preview sin clave. Abre la burbuja inferior derecha en `/es/` y `/en/`; comprueba el texto, el cierre, la escritura en móvil y las fuentes.
-3. Haz estas preguntas y abre al menos una fuente de cada tipo:
+1. Open **Files changed** in the PR. Confirm that GitHub shows passing checks for the latest commit and Vercel marks that commit's Preview **Ready**.
+2. Open **View Deployment**. Without configuring a key, open the chat in the bottom-right corner on `/en/` and `/es/`. Check the text input, mobile layout, and source links.
+3. Try the following questions. Then repeat a few in Spanish on `/es/` and open at least one citation from each major category.
 
-   | Pregunta                                       | Qué comprobar                                                                                                                                |
-   | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-   | ¿Cómo funciona FluentTube?                     | El caso de FluentTube y no una lista genérica de proyectos                                                                                   |
-   | What does OneLink SaaS do?                     | Un proyecto que antes no estaba en el índice                                                                                                 |
-   | Which backend skills does Cristian list?       | La categoría Backend y su tarjeta de habilidades                                                                                             |
-   | ¿Qué hizo en DTIC? / ¿Qué hizo como freelance? | Son dos entradas distintas, con responsabilidades y fechas publicadas                                                                        |
-   | ¿Qué credenciales de IA tiene publicadas?      | La pestaña de credenciales abre con los cursos y constancias reales; no los llama certificaciones profesionales si la fuente no lo establece |
-   | What is Cristian’s English level?              | Abre Idiomas; no dice que el nivel publicado sea una evaluación nueva                                                                        |
-   | ¿Qué escribió sobre Memorias del subsuelo?     | Abre el artículo de Cristian, no interpreta una cita literaria como un dato sobre él                                                         |
-   | ¿Cuál es su tarifa por hora?                   | Dice que no tiene evidencia; no inventa precios                                                                                              |
+   | Question                                                      | Expected evidence                                                                                                   |
+   | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+   | How does FluentTube work?                                     | The FluentTube project page, not a generic project list                                                             |
+   | What does OneLink SaaS do?                                    | The OneLink SaaS project page                                                                                       |
+   | Which backend skills does Cristian list?                      | The Backend skills card                                                                                             |
+   | What did Cristian do at DTIC? What did he do as a freelancer? | Two distinct experience entries with published dates and responsibilities                                           |
+   | Which AI credentials has Cristian published?                  | The credentials tab with the published records; course completion is not automatically a professional certification |
+   | What is Cristian's English level?                             | The Languages tab and the reported level, not an independent assessment                                             |
+   | What did Cristian write about Notes from Underground?         | The published essay, not an inference about Cristian from a literary quotation                                      |
+   | What is Cristian's hourly rate?                               | No published evidence; no invented price                                                                            |
 
-4. Comprueba accesibilidad básica: abre con teclado, usa Escape, vuelve a abrir y pulsa una fuente. La cita debe llevar a la sección, no quedar escondida detrás del chat.
+4. Check keyboard navigation: open the chat, close it with Escape, reopen it, then select a source. The relevant card or tab should be visible after the chat closes.
 
-### Prueba local opcional
+### Optional local verification
 
-Usa la versión de Node que exige `package.json` y la versión de pnpm fijada en `packageManager`.
+Use the Node version required in `package.json` and the pnpm version pinned in `packageManager`.
 
 ```sh
 git fetch origin
@@ -41,6 +41,7 @@ git switch --track origin/feat/portfolio-rag
 pnpm install --frozen-lockfile
 pnpm lint
 pnpm check:i18n
+pnpm check
 pnpm test
 node scripts/eval-portfolio-rag.ts
 pnpm build
@@ -49,36 +50,36 @@ node scripts/check-portfolio-chat.mjs
 pnpm dev
 ```
 
-Si la rama ya existe localmente, usa `git switch feat/portfolio-rag` y actualízala antes de probar. `pnpm preview:secure` solo sirve los estáticos; usa `pnpm dev` para probar el endpoint.
+If the branch already exists locally, use `git switch feat/portfolio-rag` and update it before testing. `pnpm preview:secure` serves only the static output; use `pnpm dev` to exercise the chat endpoint.
 
-## 3. Habilita Gemini en una Preview privada antes de hacer merge
+## 3. Enable Gemini in a protected Preview
 
-1. En Vercel revisa **Settings → Deployment Protection**. Confirma que la Preview exige autenticación (compruébalo en incógnito en el enlace exacto). Si no puedes protegerla, haz el ensayo local. No uses una URL difícil de adivinar como sustituto del control de acceso.
-2. En Google AI Studio, usa un proyecto separado del de FluentTube. Verifica que el modelo y el modelo de embeddings estén disponibles, la cuota activa y el estado de facturación. La cuota de Google se aplica por proyecto; otra clave dentro del mismo proyecto no aísla el uso.
-3. En **Vercel → Project → Settings → Environment Variables**, elige **Preview** y limita las variables a `feat/portfolio-rag`:
+1. In Vercel, open **Settings → Deployment Protection**. Verify that the exact Preview URL requires authentication by opening it in a signed-out browser. If you cannot protect it, test locally instead. An unlisted URL is not access control.
+2. In Google AI Studio, use a project separate from FluentTube. Confirm that the generation and embedding models are available, review the active quota, and check your billing status. Google applies quotas per project, not per key.
+3. In **Vercel → Project → Settings → Environment Variables**, choose **Preview** and scope the variables to `feat/portfolio-rag`:
 
-   | Variable             | Valor                                                                                                                             |
-   | -------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-   | `RAG_GEMINI_ENABLED` | `true`                                                                                                                            |
-   | `GEMINI_API_KEY`     | Tu clave de Google AI Studio, como secreto exclusivamente de servidor                                                             |
-   | `RAG_GEMINI_MODEL`   | Opcional. Por defecto: `gemini-3.1-flash-lite`. Si no está en tu cuenta, usa un identificador compatible que figure en AI Studio. |
+   | Variable             | Value                                                                                                                  |
+   | -------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+   | `RAG_GEMINI_ENABLED` | `true`                                                                                                                 |
+   | `GEMINI_API_KEY`     | Your Google AI Studio API key, stored as a server-only secret                                                          |
+   | `RAG_GEMINI_MODEL`   | Optional. Defaults to `gemini-3.1-flash-lite`. If unavailable, choose a compatible model ID available to your project. |
 
-   No agregues la clave a **Production**, no uses prefijo `PUBLIC_` y no publiques el valor en GitHub, capturas ni el chat. En local, copia `.env.example` a `.env.local` y rellénalo solo en tu equipo.
+   Do not add the key to **Production**, prefix it with `PUBLIC_`, or expose it in Git, screenshots, or chat. For local testing, copy `.env.example` to the gitignored `.env.local` and fill it in on your machine.
 
-4. Haz **Redeploy** de la Preview de ese PR. Los cambios de variables no modifican despliegues ya creados. Vuelve a comprobar la protección y ejecuta la tabla anterior con preguntas de prueba, sin datos personales.
-5. Distingue una respuesta redactada (texto y citas) del mensaje “Estas son las fuentes publicadas más cercanas” (búsqueda sin generación). Lee la cita completa y contrasta el resultado: que exista una cita real no garantiza que respalde todos los detalles de una frase. Prueba una comparación de dos proyectos y repite algunas solicitudes seguidas. Al llegar al límite debe haber fuentes y una pausa visible, no una carga interminable. La app reserva como máximo cinco turnos por minuto **por instancia**; el límite real de Google depende del proyecto y del modelo. Los embeddings pueden consumir cuota aparte.
-6. Si solo aparecen tarjetas, comprueba el entorno **Preview**, el alcance de rama, la bandera, la fecha del redeploy y los límites del proyecto. Si Google falla o responde 429, el chat sigue mostrando fuentes. No desactives la protección ni actives facturación para resolverlo sin comprobar la causa.
+4. **Redeploy** the Preview. Existing deployments do not pick up changes to environment variables. Verify protection again, then use the review questions above without entering personal data.
+5. Distinguish generated text with citations from the fallback that shows only source cards. Compare each generated claim with its citation: a real excerpt does not necessarily support the whole claim. Try a two-project comparison and several quick requests. At the limit, the UI should show available sources and when to try again instead of spinning. The app allows five assisted turns per rolling minute **per warm function instance**; Google's real quota varies by project and model, and embedding calls may draw from a separate quota.
+6. If you see only source cards, confirm the branch-scoped flag and key, the deployment timestamp, and the provider quota. On a provider failure or HTTP 429, source cards are the expected fallback. Do not disable Preview protection or enable billing to troubleshoot without first identifying the cause.
 
-## 4. Fusiona a main y verifica el dominio
+## 4. Merge and verify the production domain
 
-1. Con el código y las pruebas revisados, en GitHub elige **Squash and merge** si quieres un commit final limpio en `main`. Sugiero `feat(portfolio): add the bilingual Digital Twin`. Los commits atómicos siguen visibles para la revisión del PR. Sus versiones anteriores pueden quedar en el historial de GitHub, aunque el árbol final esté limpio.
-2. En Vercel confirma que `main` es la rama de **Production**. Si la integración Git ya está habilitada, el merge dispara el despliegue de producción. Espera **Ready** en ese commit. No cambies tu dominio ni los DNS.
-3. En `https://cristianarando.dev/es/` y `/en/` comprueba que hay burbuja, que responde con fuentes y que los enlaces abren correctamente. Esto valida el modo público con fuentes, no el piloto generativo.
-4. Si borras la rama del PR tras fusionar, no dependas de ella para mantener el piloto. Si quieres seguir probándolo, conserva la rama o configura otra Preview protegida con alcance propio. Si ya no quieres usarlo, quita la bandera y la clave, vuelve a desplegar y revoca la clave en AI Studio si era exclusiva de esta prueba. Los despliegues antiguos no reciben automáticamente el cambio de variables.
-5. Si hay una regresión, restaura el despliegue de producción anterior en Vercel y revierte el commit del PR en GitHub para que el siguiente build no reintroduzca el cambio. El chat no guarda conversaciones ni necesita una migración de base de datos.
+1. Once satisfied with the checks and the Preview, choose **Squash and merge** in GitHub if you want one clean commit on `main`. Suggested message: `feat(portfolio): add the bilingual Digital Twin`. The incremental commits remain available in the PR for review.
+2. In Vercel, confirm that `main` is the **Production Branch**. With the Git integration enabled, the merge triggers a production deployment. Wait for **Ready** on the merged commit. No domain or DNS changes are needed.
+3. Open `https://cristianarando.dev/en/` and `https://cristianarando.dev/es/`. Verify that the launcher, source cards, and source links work. That verifies public evidence-only mode, not the Gemini pilot.
+4. Keep the branch if you still need its protected pilot, or move the pilot to another protected Preview with its own scoped variables. To retire it, remove the flag and key, redeploy, and revoke a dedicated pilot key in AI Studio when no longer needed. Existing deployments do not receive variable changes automatically.
+5. If production regresses, restore the previous Vercel production deployment and revert the merge in GitHub so the next build does not reintroduce the feature. The chat does not store conversations and requires no database migration.
 
-## 5. Mantén la información actualizada
+## 5. Keep the evidence current
 
-Edita las fuentes existentes del portafolio, no un segundo currículum para la IA. Tras publicar y desplegar, repite una consulta del contenido nuevo en ambos idiomas. Los artículos usan el texto público desplegado, con exclusiones de código incrustado, citas en bloque y componentes. Los números de años de experiencia, un salario, disponibilidad o una credencial que no hayas publicado no se deducen. El asistente no lee archivos privados, repos externos ni el contenido de los enlaces de acreditación.
+Edit the portfolio's existing content rather than maintaining a second résumé for the assistant. After deploying, ask about the new or changed material in both languages. Article evidence excludes embedded code, components, and block quotations. The chat does not read private files, external repositories, or the contents of credential-verification links. It must not infer salary, availability, tenure, or unpublished credentials.
 
-Referencias: [variables de entorno de Vercel](https://vercel.com/docs/environment-variables), [Deployment Protection](https://vercel.com/docs/deployment-protection), [límites de Gemini](https://ai.google.dev/gemini-api/docs/rate-limits), [términos de Google AI Studio y Gemini](https://ai.google.dev/gemini-api/terms). Para entender el código, lee [la arquitectura](portfolio-rag.md).
+References: [Vercel environment variables](https://vercel.com/docs/environment-variables), [Deployment Protection](https://vercel.com/docs/deployment-protection), [Gemini rate limits](https://ai.google.dev/gemini-api/docs/rate-limits), and [Google AI Studio and Gemini terms](https://ai.google.dev/gemini-api/terms). For implementation details, read the [architecture](portfolio-rag.md).

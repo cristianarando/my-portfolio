@@ -1,6 +1,6 @@
 # Digital Twin for cristianarando.dev
 
-**Visitor label:** Digital Twin · Ask about Cristian / Pregunta sobre Cristian.
+**Visitor label:** Digital Twin · Ask about Cristian (English locale).
 **Scope:** public portfolio evidence, Spanish and English. The assistant is not Cristian.
 No AWS, separate app, database, persistent history, contact automation, or redesign.
 
