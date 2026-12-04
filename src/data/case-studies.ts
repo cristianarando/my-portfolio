@@ -1,4 +1,4 @@
-import { fluenttubeByLang } from "../i18n/fluenttube";
+import { fluenttubeByLang } from "../i18n/fluenttube.ts";
 import type { ProjectId } from "./projects";
 import type { Lang } from "../i18n/utils";
 
