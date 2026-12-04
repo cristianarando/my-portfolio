@@ -1,12 +1,10 @@
 ---
 import { Image } from "astro:assets";
 
+import type { LanguageItem } from "../../../types";
+
 interface Props {
-  item: {
-    logo: string;
-    name: string;
-    description: string;
-  };
+  item: LanguageItem;
 }
 
 const { item } = Astro.props;
