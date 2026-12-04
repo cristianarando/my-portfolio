@@ -57,12 +57,10 @@ async function hardware(browser) {
 async function memory(session) {
   try {
     const [{ usage, total }, dom] = await Promise.all([
-      session
-        .send("Runtime.getHeapUsage")
-        .then(({ usedSize, totalSize }) => ({
-          usage: usedSize,
-          total: totalSize,
-        })),
+      session.send("Runtime.getHeapUsage").then(({ usedSize, totalSize }) => ({
+        usage: usedSize,
+        total: totalSize,
+      })),
       session.send("Memory.getDOMCounters"),
     ]);
     return { jsHeapUsedBytes: usage, jsHeapTotalBytes: total, ...dom };
