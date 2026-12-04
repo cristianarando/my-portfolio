@@ -76,8 +76,6 @@ const t = useTranslations(lang);
     </div>
     <CommandPalette />
     <MonolithPortal />
-    {(lang === "es" || lang === "en") && (
-      <PortfolioChat lang={lang} article={Astro.props.type === "article"} />
-    )}
+    <PortfolioChat lang={lang} article={Astro.props.type === "article"} />
   </body>
 </html>

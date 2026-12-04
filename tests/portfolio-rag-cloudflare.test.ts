@@ -10,6 +10,7 @@ import { configureProvider } from "../src/lib/portfolio-rag/config.ts";
 import { corpusFor } from "../src/lib/portfolio-rag/corpus.ts";
 import { makeAssistant } from "../src/lib/portfolio-rag/service.ts";
 import {
+  claimResponseJsonSchema,
   ProviderDailyQuota,
   ProviderRateLimit,
 } from "../src/lib/portfolio-rag/provider.ts";
@@ -21,7 +22,7 @@ const fluenttube = corpusFor("en").find((p) => p.entity === "fluenttube")!;
 const vec = (i: number) =>
   Array.from({ length: 16 }, (_, j) => Number(j === i));
 
-test("Workers AI uses fixed host, ordered batched embeddings and bounded JSON generation", async () => {
+test("Workers AI uses fixed host, batched embeddings, json_schema, and 1500 max_tokens", async () => {
   const paths: string[] = [];
   const fake: typeof fetch = async (url, options) => {
     const parsed = new URL(String(url));
@@ -44,8 +45,11 @@ test("Workers AI uses fixed host, ordered batched embeddings and bounded JSON ge
     }
     assert.equal(body.model, defaultCloudflareModel);
     assert.equal(body.stream, false);
-    assert.equal(body.max_tokens, 700);
-    assert.deepEqual(body.response_format, { type: "json_object" });
+    assert.equal(body.max_tokens, 1500);
+    assert.deepEqual(body.response_format, {
+      type: "json_schema",
+      json_schema: claimResponseJsonSchema,
+    });
     const { question, evidence } = JSON.parse(body.messages[1].content);
     assert.equal(question, "How does FluentTube work?");
     assert.deepEqual(Object.keys(evidence[0]).sort(), ["id", "text", "title"]);
@@ -70,9 +74,11 @@ test("Workers AI uses fixed host, ordered batched embeddings and bounded JSON ge
       ],
     });
   };
+
   const adapter = cloudflareProvider(account, token, undefined, {
     fetcher: fake,
   });
+  assert.equal(adapter.embeddingModelId, cloudflareEmbeddingModel);
   assert.deepEqual(
     await adapter.embedDocuments([fluenttube, fluenttube], signal),
     [vec(0), vec(1)],

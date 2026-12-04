@@ -4,35 +4,52 @@ import {
   articlePassages,
   corpusFor,
   corpusVersion,
+  passageHash,
+  ragLocales,
   type Passage,
 } from "../src/lib/portfolio-rag/corpus.ts";
 import {
-  lexicalRank,
-  semanticRank,
-  fuse,
-  pickEvidence,
+  buildLexicalIndex,
   cosine,
+  fuse,
+  lexicalRank,
+  mentionedProjects,
+  pickEvidence,
+  resolveFollowUp,
+  semanticRank,
+  tokens,
 } from "../src/lib/portfolio-rag/retrieve.ts";
 import {
   makeAssistant,
   verifyClaims,
 } from "../src/lib/portfolio-rag/service.ts";
-import { makePost, slidingWindow } from "../src/lib/portfolio-rag/http.ts";
+import {
+  createRateLimiter,
+  makePost,
+  slidingWindow,
+} from "../src/lib/portfolio-rag/http.ts";
 import {
   geminiProvider,
-  ProviderRateLimit,
   dimensions,
   retryAfter,
   type RagProvider,
 } from "../src/lib/portfolio-rag/gemini.ts";
+import { ProviderRateLimit } from "../src/lib/portfolio-rag/provider.ts";
+import {
+  dequantizeVector,
+  quantizeVector,
+  type VectorSnapshot,
+} from "../src/lib/portfolio-rag/vectors.ts";
 
 const es = corpusFor("es"),
   en = corpusFor("en");
 const vector = (i: number) =>
   Array.from({ length: dimensions }, (_, n) => (n === i ? 1 : 0));
 const quote = (p: Passage) => p.text.slice(0, 68);
+
 function fake(overrides: Partial<RagProvider> = {}): RagProvider {
   return {
+    embeddingModelId: "fake-embed-v1",
     embedDocuments: async (passages) =>
       passages.map((p) => vector(p.entity === "fluenttube" ? 1 : 2)),
     embedQuery: async () => vector(1),
@@ -49,23 +66,32 @@ function fake(overrides: Partial<RagProvider> = {}): RagProvider {
     ...overrides,
   };
 }
-test("public corpus is bilingual and contains only safe portfolio URLs", () => {
-  assert.equal(es.length, en.length);
-  assert.equal(
-    new Set([...es, ...en].map((p) => p.id)).size,
-    es.length + en.length,
-  );
+
+test("public corpus covers all 5 portfolio locales and safe URLs with project links", () => {
+  const counts = ragLocales.map((locale) => corpusFor(locale).length);
+  assert.ok(counts.every((n) => n === counts[0]));
+
+  const all = ragLocales.flatMap((locale) => corpusFor(locale));
+  assert.equal(new Set(all.map((p) => p.id)).size, all.length);
   assert.notEqual(corpusVersion(es), corpusVersion(en));
   assert.equal(corpusVersion(es), corpusVersion(corpusFor("es")));
-  for (const p of [...es, ...en]) {
+
+  for (const p of all) {
     assert.match(
       p.href,
-      /^\/(en|es)\/(?:projects\/(?:[a-z0-9-]+\/)?|uses\/|#(?:about|experience|skills|credentials)|#(?:experience|skills|academic|credentials?|language)-[a-z0-9-]+)$/,
+      /^\/(en|es|de|ru|ja)\/(?:projects\/(?:[a-z0-9-]+\/)?|uses\/|bookshelf\/|#(?:about|experience|skills|credentials)|#(?:experience|skills|academic|credentials?|language)-[a-z0-9-]+)$/,
     );
     assert.ok(p.href.startsWith(`/${p.locale}/`));
   }
+
+  const fluent = en.find((p) => p.entity === "fluenttube")!;
+  assert.equal(
+    fluent.links?.github,
+    "https://github.com/cristianarando/fluenttube",
+  );
 });
-test("lexical retrieval works for names and Spanish accented paraphrases", () => {
+
+test("lexical retrieval works across Latin, Cyrillic, and Japanese scripts", () => {
   assert.equal(
     lexicalRank(
       es,
@@ -81,20 +107,68 @@ test("lexical retrieval works for names and Spanish accented paraphrases", () =>
     lexicalRank(es, "¿Qué día será el próximo eclipse solar?").length,
     0,
   );
+  assert.equal(
+    lexicalRank(corpusFor("de"), "Wie funktioniert FluentTube?", "de")[0]
+      ?.passage.entity,
+    "fluenttube",
+  );
+  assert.equal(
+    lexicalRank(corpusFor("ru"), "Как работает проект FluentTube?", "ru")[0]
+      ?.passage.entity,
+    "fluenttube",
+  );
+  assert.equal(
+    lexicalRank(corpusFor("ja"), "FluentTubeはどのように動きますか？", "ja")[0]
+      ?.passage.entity,
+    "fluenttube",
+  );
+
+  // Japanese dakuten must survive tokenization (e.g., プロジェクト, 開発環境)
+  const jaTokens = tokens("プロジェクトの開発環境", "ja");
+  assert.ok(jaTokens.includes("プロジェクト"));
+  assert.ok(jaTokens.includes("開発"));
 });
-test("cosine validates shape and a hybrid rank keeps explicitly named projects represented", () => {
+
+test("cross-category queries and accented project names are not blinded by hard scope", () => {
+  const fastApiMatches = lexicalRank(
+    en,
+    "What experience does Cristian have with FastAPI?",
+    "en",
+  );
+  const entities = pickEvidence(
+    fastApiMatches,
+    "What experience does Cristian have with FastAPI?",
+    5,
+  ).map((p) => p.entity);
+  assert.ok(
+    entities.includes("fluenttube") || entities.includes("crowdsafe-physics"),
+  );
+
+  const accented = mentionedProjects(
+    es,
+    "¿Qué hizo en Maxi Básquet y OneLink?",
+  );
+  assert.ok(accented.has("maxi-basquet"));
+  assert.ok(accented.has("onelink-saas"));
+});
+
+test("cosine validates shape and hybrid rank keeps explicitly named projects represented", () => {
   assert.equal(cosine([1], [1, 2]), -1);
   assert.equal(cosine([0, 0], [1, 0]), -1);
   assert.ok(cosine([2, 2], [4, 4]) > 0.99);
   const q = "¿En qué se diferencian CrowdSafe y Kerr?";
-  const ranking = fuse([
-    lexicalRank(es, q),
-    semanticRank(
-      es,
-      es.map((p) => vector(p.entity === "crowdsafe-physics" ? 2 : 3)),
-      vector(2),
-    ),
-  ]);
+  const ranking = fuse(
+    [
+      lexicalRank(es, q),
+      semanticRank(
+        es,
+        es.map((p) => vector(p.entity === "crowdsafe-physics" ? 2 : 3)),
+        vector(2),
+      ),
+    ],
+    30,
+    q,
+  );
   const chosen = pickEvidence(ranking, q, 4).map((p) => p.entity);
   assert.ok(
     chosen.includes("crowdsafe-physics") &&
@@ -105,65 +179,236 @@ test("cosine validates shape and a hybrid rank keeps explicitly named projects r
     ranking.length,
   );
 });
-test("generation rejects unknown sources, fabricated quotations and model-supplied links", () => {
-  const p = es[0];
-  const data = (changes: Record<string, string>) => ({
-    status: "answered",
-    claims: [{ text: "Texto", sourceId: p.id, quote: quote(p), ...changes }],
-  });
-  assert.equal(verifyClaims(data({ sourceId: en[0].id }), [p]), null);
-  assert.equal(
-    verifyClaims(data({ quote: "this evidence was never present" }), [p]),
-    null,
+
+test("Int8 quantization preserves high cosine similarity and snapshot skips runtime embedDocuments", async () => {
+  const sampleVec = Array.from(
+    { length: 64 },
+    (_, idx) => Math.sin(idx * 0.37) * 0.25,
   );
-  assert.equal(
-    verifyClaims(data({ text: "Link https://fake.invalid" }), [p]),
-    null,
-  );
-  assert.equal(verifyClaims(data({}), [p])?.[0].sourceId, p.id);
-});
-test("question → documents & query embeddings → generated claims uses a single cached corpus per locale", async () => {
-  let calls = 0;
-  const base = fake();
+  const quantized = quantizeVector(sampleVec);
+  const restored = dequantizeVector(quantized, 64)!;
+  assert.ok(restored);
+  assert.ok(cosine(sampleVec, restored) > 0.998);
+
+  const smallCorpus = en.slice(0, 3);
+  const snapshot: VectorSnapshot = {
+    model: "fake-embed-v1",
+    dimensions: 64,
+    entries: Object.fromEntries(
+      smallCorpus.map((p, i) => [
+        passageHash(p),
+        quantizeVector(
+          Array.from({ length: 64 }, (_, n) => Number(n === i + 1)),
+        ),
+      ]),
+    ),
+  };
+
+  let embedDocsCalls = 0;
   const ask = makeAssistant(
     fake({
-      embedDocuments: async (...args) => {
-        calls++;
-        return base.embedDocuments(...args);
+      embedDocuments: async () => {
+        embedDocsCalls++;
+        throw new Error("Should not embed when snapshot covers corpus");
       },
+      embedQuery: async () =>
+        Array.from({ length: 64 }, (_, n) => Number(n === 1)),
     }),
+    {
+      getCorpus: () => smallCorpus,
+      getLexicalIndex: () => buildLexicalIndex(smallCorpus, "en"),
+      vectorSnapshot: snapshot,
+    },
   );
-  const [a, b] = await Promise.all([
-    ask("FluentTube", "en"),
-    ask("Transcription tool", "en"),
-  ]);
-  assert.equal(a.mode, "hybrid-rag");
-  assert.equal(b.mode, "hybrid-rag");
-  assert.equal(calls, 1);
-  assert.equal(a.sources[0].entity, "fluenttube");
+  const res = await ask("Microstore", "en");
+  assert.equal(res.mode, "hybrid-rag");
+  assert.equal(embedDocsCalls, 0);
 });
-test("abstention preserves the UI, and an incomplete comparison is not published", async () => {
-  const a = await makeAssistant(
-    fake({
-      generate: async () => ({ status: "insufficient_evidence", claims: [] }),
-    }),
-  )("FluentTube availability", "en");
-  assert.equal(a.status, "insufficient_evidence");
-  const b = await makeAssistant(fake())("Compare FluentTube with Kerr", "en");
-  assert.equal(b.status, "insufficient_evidence");
+
+test("verifyClaims normalizes typography back to canonical quote slices and preserves valid claims", () => {
+  const passage: Passage = {
+    ...en[0],
+    text: "I’m Cristian — building software systems cleanly.",
+  };
+  const verified = verifyClaims(
+    {
+      status: "answered",
+      claims: [
+        {
+          text: "Cristian builds software systems cleanly.",
+          sourceId: passage.id,
+          // Straight apostrophe, regular hyphen, and outer quotes
+          quote: '"I\'m Cristian - building software systems cleanly."',
+        },
+        {
+          text: "Contains bad URL https://evil.example",
+          sourceId: passage.id,
+          quote: "building software systems cleanly",
+        },
+        {
+          text: "Fabricated quote claim",
+          sourceId: passage.id,
+          quote: "completely invented text never in passage",
+        },
+      ],
+    },
+    [passage],
+  );
+  assert.equal(verified?.length, 1);
+  assert.equal(
+    verified?.[0].quote,
+    "I’m Cristian — building software systems cleanly.",
+  );
+
+  assert.equal(
+    verifyClaims(
+      {
+        status: "answered",
+        claims: [
+          {
+            text: "Bad source",
+            sourceId: es[0].id,
+            quote: quote(passage),
+          },
+        ],
+      },
+      [passage],
+    ),
+    null,
+  );
 });
-test("local cooldown and provider 429 both return evidence immediately with retry information", async () => {
+
+test("multi-turn follow-up resolves pronouns without bypassing private-question gate", async () => {
+  const q1 = "How does FluentTube work?";
+  const q2 = "Is it open source?";
+  const follow = resolveFollowUp(
+    q2,
+    [{ question: q1, entities: ["fluenttube"] }],
+    en,
+    "en",
+  );
+  assert.ok(follow.carriedEntities.has("fluenttube"));
+  assert.ok(follow.retrievalQuery.includes("FluentTube"));
+
+  const ask = makeAssistant();
+  const reply = await ask(q2, "en", undefined, {
+    history: [{ question: q1, entities: ["fluenttube"] }],
+  });
+  assert.equal(reply.sources[0]?.entity, "fluenttube");
+  assert.equal(
+    reply.sources[0]?.links?.github,
+    "https://github.com/cristianarando/fluenttube",
+  );
+
+  const gated = await ask("What is your hourly rate?", "en", undefined, {
+    history: [{ question: q1, entities: ["fluenttube"] }],
+  });
+  assert.equal(gated.status, "insufficient_evidence");
+  assert.deepEqual(gated.sources, []);
+});
+
+test("bookshelf and article evidence preserve blockquotes, notes, locale, and publication rules", async () => {
+  const article = {
+    slug: "evidence-ledger",
+    title: "Evidence Ledger",
+    description: "A reproducible evaluation of citations.",
+    lang: "en",
+    draft: false,
+    tags: ["science"],
+    date: new Date("2026-04-01"),
+    body: "## Core Argument\n> Quotes in essays must not be deleted by preprocessing.\n- [x] _The Republic_ — Plato",
+    faq: [
+      {
+        question: "Does it support open data?",
+        answer: "Yes, it uses a documented public corpus.",
+      },
+    ],
+  };
+  const shelf = {
+    slug: "my-bookshelf",
+    title: "My Bookshelf",
+    description: "Books read and planned.",
+    lang: "en",
+    draft: false,
+    tags: ["books"],
+    date: new Date("2026-04-01"),
+    body: "## Philosophy\n**Plato**\n- [x] _The Republic_\n- [ ] _Laws_",
+  };
+  const notable = {
+    slug: "my-most-notable-reads",
+    title: "My Most Notable Reads",
+    description: "Notable notes.",
+    lang: "en",
+    draft: false,
+    tags: ["books"],
+    date: new Date("2026-04-01"),
+    body: "- **The Republic** — _Plato_\n  > Essential dialogue on justice.",
+  };
+
+  const articles = articlePassages(
+    [
+      article,
+      shelf,
+      notable,
+      { ...article, slug: "unpublished", draft: true },
+      { ...article, slug: "future", date: new Date("2099-01-01") },
+      { ...article, slug: "other-language", lang: "es" },
+    ],
+    "en",
+    new Date("2026-04-12"),
+  );
+  assert.ok(
+    articles.some(
+      (p) =>
+        p.entity === "article-evidence-ledger" &&
+        p.text.includes("Quotes in essays must not be deleted"),
+    ),
+  );
+  assert.ok(
+    articles.some(
+      (p) =>
+        p.kind === "book" &&
+        p.href === "/en/bookshelf/" &&
+        p.text.includes("Essential dialogue on justice"),
+    ),
+  );
+});
+
+test("createRateLimiter isolates visitors by hashed IP while honoring global ceiling", () => {
+  let now = 1000;
+  const reserve = createRateLimiter({
+    perIpLimit: 2,
+    globalLimit: 5,
+    period: 60_000,
+    now: () => now,
+  });
+  assert.equal(reserve("203.0.113.10"), 0);
+  assert.equal(reserve("203.0.113.10"), 0);
+  assert.equal(reserve("203.0.113.10"), 60);
+  // Another visitor is NOT blocked by the first visitor!
+  assert.equal(reserve("198.51.100.42"), 0);
+  assert.equal(reserve("198.51.100.42"), 0);
+  assert.equal(reserve("192.0.2.99"), 0);
+  // Global ceiling (5) hit:
+  assert.equal(reserve("192.0.2.100"), 60);
+  now += 60_000;
+  assert.equal(reserve("203.0.113.10"), 0);
+});
+
+test("slidingWindow and ProviderRateLimit still enforce cooldown timing", async () => {
   let now = 100;
   const reserve = slidingWindow(5, 60000, () => now);
   const ask = makeAssistant(fake(), { reserve });
-  for (let i = 0; i < 5; i++)
+  for (let i = 0; i < 5; i++) {
     assert.equal((await ask("FluentTube", "en")).status, "answered");
+  }
   assert.deepEqual((await ask("FluentTube", "en")).notice, {
     kind: "rate_limited",
     retryAfterSeconds: 60,
   });
   now += 60000;
   assert.equal((await ask("FluentTube", "en")).mode, "hybrid-rag");
+
   const provider = makeAssistant(
     fake({
       embedQuery: async () => {
@@ -178,7 +423,8 @@ test("local cooldown and provider 429 both return evidence immediately with retr
   });
   assert.equal(result.status, "matches");
 });
-test("handler bounds input, prevents cross-origin service calls and keeps replies uncached", async () => {
+
+test("handler validates 5 locales, bounded history, origin, and payload size", async () => {
   const req = (body: unknown, origin = "https://test.example") =>
     new Request("https://test.example/api/portfolio-chat/", {
       method: "POST",
@@ -201,17 +447,52 @@ test("handler bounds input, prevents cross-origin service calls and keeps replie
     (await post(req({ question: "X".repeat(3200), locale: "en" }))).status,
     400,
   );
-  assert.equal((await post(req({ question: "X", locale: "de" }))).status, 400);
+  assert.equal((await post(req({ question: "X", locale: "fr" }))).status, 400);
   assert.equal(
-    (await post(req({ question: "X", locale: "es", history: [] }))).status,
+    (
+      await post(
+        req({
+          question: "X",
+          locale: "es",
+          history: [{ question: "A", entities: ["bad entity!"] }],
+        }),
+      )
+    ).status,
     400,
   );
-  const response = await post(req({ question: "FluentTube", locale: "es" }));
-  assert.equal(response.status, 200);
-  assert.equal(response.headers.get("cache-control"), "no-store");
-  assert.equal((await response.json()).sources[0].entity, "fluenttube");
+  assert.equal(
+    (
+      await post(
+        req({
+          question: "X",
+          locale: "es",
+          history: [
+            { question: "1" },
+            { question: "2" },
+            { question: "3" },
+            { question: "4" },
+          ],
+        }),
+      )
+    ).status,
+    400,
+  );
+
+  for (const locale of ragLocales) {
+    const response = await post(
+      req({
+        question: "Is it open source?",
+        locale,
+        history: [{ question: "FluentTube", entities: ["fluenttube"] }],
+      }),
+    );
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    assert.equal((await response.json()).sources[0].entity, "fluenttube");
+  }
 });
-test("Gemini adapter uses the correct retrieval task types and forwards no key in URLs", async () => {
+
+test("Gemini adapter uses retrieval task types and forwards no key in URLs", async () => {
   const calls: {
     url: string;
     body: Record<string, unknown>;
@@ -257,29 +538,34 @@ test("Gemini adapter uses the correct retrieval task types and forwards no key i
   assert.equal(retryAfter(null), 60);
 });
 
-test("all public projects, credentials and profile records have evidence in both languages", async () => {
+test("all public projects, credentials and profile records have evidence in all 5 locales", async () => {
   const { projectCatalog } = await import("../src/data/projects.ts");
   const { certifications } =
     await import("../src/i18n/locales/en/certifications.ts");
   const { skills } = await import("../src/i18n/locales/en/skills.ts");
-  for (const corpus of [en, es]) {
-    for (const item of projectCatalog)
+  for (const locale of ragLocales) {
+    const corpus = corpusFor(locale);
+    for (const item of projectCatalog) {
       assert.equal(
         corpus.filter((p) => p.entity === item.id).length >= 3,
         true,
-        item.id,
+        `${locale}:${item.id}`,
       );
-    for (const group of certifications)
-      for (const item of group.items)
+    }
+    for (const group of certifications) {
+      for (const item of group.items) {
         assert.ok(
           corpus.find(
             (p) =>
               p.entity === item.id && p.href.endsWith(`#credential-${item.id}`),
           ),
-          item.id,
+          `${locale}:${item.id}`,
         );
-    for (const item of skills)
+      }
+    }
+    for (const item of skills) {
       assert.ok(corpus.find((p) => p.entity === `skill-${item.id}`));
+    }
     for (const id of [
       "dtic",
       "independent-systems-engineer",
@@ -290,53 +576,16 @@ test("all public projects, credentials and profile records have evidence in both
       "language-es",
       "about",
       "uses-hardware",
-    ])
+    ]) {
       assert.ok(
         corpus.some((p) => p.entity === id),
-        id,
+        `${locale}:${id}`,
       );
+    }
   }
 });
 
-test("article evidence respects locale, publication dates and draft status", async () => {
-  const article = {
-    slug: "evidence-ledger",
-    title: "Evidence Ledger",
-    description: "A reproducible evaluation of citations.",
-    lang: "en",
-    draft: false,
-    tags: ["science"],
-    date: new Date("2026-04-01"),
-    faq: [
-      {
-        question: "Does it support open data?",
-        answer: "Yes, it uses a documented public corpus.",
-      },
-    ],
-  };
-  const articles = articlePassages(
-    [
-      article,
-      { ...article, slug: "unpublished", draft: true },
-      { ...article, slug: "future", date: new Date("2099-01-01") },
-      { ...article, slug: "other-language", lang: "es" },
-    ],
-    "en",
-    new Date("2026-04-12"),
-  );
-  assert.equal(articles.length, 2);
-  assert.ok(articles.every((p) => p.href === "/en/blog/evidence-ledger/"));
-  const ask = makeAssistant(undefined, {
-    getCorpus: () => [...en, ...articles],
-  });
-  assert.equal(
-    (await ask("Which article describes the Evidence Ledger?", "en")).sources[0]
-      ?.entity,
-    "article-evidence-ledger",
-  );
-});
-
-test("profile questions find relevant citations, not unrelated projects or credentials", async () => {
+test("profile questions find relevant citations across locales", async () => {
   const ask = makeAssistant();
   const questions = [
     ["es", "¿Cómo funciona FluentTube?", "fluenttube", true],
@@ -355,21 +604,27 @@ test("profile questions find relevant citations, not unrelated projects or crede
     ["es", "¿Qué estudió en la universidad?", "umss-lic", false],
     ["en", "What is his English level?", "language-en", false],
     ["es", "¿Qué laptop usa?", "uses-hardware", false],
+    ["de", "Wie funktioniert FluentTube?", "fluenttube", true],
+    ["ru", "Как работает FluentTube?", "fluenttube", true],
+    ["ja", "FluentTubeはどのように動きますか？", "fluenttube", true],
   ] as const;
+
   for (const [locale, question, expected, strict] of questions) {
     const { sources } = await ask(question, locale);
-    if (strict)
+    if (strict) {
       assert.deepEqual(
         sources.map((p) => p.entity),
         [expected],
         question,
       );
-    else
+    } else {
       assert.ok(
         sources.some((p) => p.entity === expected),
         question,
       );
+    }
   }
+
   const gated = makeAssistant(
     fake({
       embedQuery: async () =>

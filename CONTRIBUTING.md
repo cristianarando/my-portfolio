@@ -87,6 +87,7 @@ The site runs at `http://localhost:4321`.
 | `pnpm check`       | Run TypeScript and Astro diagnostics                             |
 | `pnpm check:i18n`  | Verify all 5 locale directories match the English source keys    |
 | `pnpm test`        | Run unit and DOM regression tests                                |
+| `pnpm rag:eval`    | Evaluate offline multilingual RAG retrieval recall               |
 | `pnpm check:build` | Verify built HTML/XML, CSP, JSON-LD, OG images, and links        |
 | `pnpm lint`        | Check code formatting with Prettier                              |
 | `pnpm lint:fix`    | Auto-format files with Prettier                                  |

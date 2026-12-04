@@ -1,58 +1,218 @@
-import type { Passage } from "./corpus.ts";
+import type { Kind, Locale, Passage } from "./corpus.ts";
 
 export type Vector = readonly number[];
 export type Candidate = { passage: Passage; score: number };
+export type ConversationTurn = { question: string; entities?: string[] };
+
+export type IndexedRow = {
+  passage: Passage;
+  tf: Map<string, number>;
+  length: number;
+};
+
+export type LexicalIndex = {
+  locale: Locale;
+  rows: IndexedRow[];
+  avg: number;
+  df: Map<string, number>;
+};
+
 const stops = new Set(
-  "a al an and as at como funciona works does do hace tiene tienen has have did he his what list publicado publicada publicados publicadas published sobre about con cual cuales cuando de del dia sera proximo donde el en entre es este for from fue how i in is it la las lo los me o of on or para por que se si sobre su sus the to un una usa usar use was were what when where which who why with y you construyo cristian arando diferencia diferencias comparar compare".split(
-    " ",
-  ),
+  (
+    "a al an and are as at be by can did do does for from had has have he his how i in is it its list lists me my of on or our she that the their them there they this to use used uses was were what when where which who why will with you your " +
+    "como cual cuales cuando de del dia donde el en entre es esa ese eso esta este fue hace hacen hacer hay la las lista lo los mas me mi o para pero por que se si sin sobre su sus te tiene tienen tu un una unas uno unos usa usar y ya " +
+    "aber als am an auch auf aus bei bin bis das dass dein dem den der des die dies doch du ein eine einem einen einer eines er es euer fur gibt hat habe haben ich ihr ihre im in ist liste mit nach nicht noch nur oder seid sein seine sich sie sind so uber um und uns unter von vor war was weise welche welcher welches wenn wer wie wir wird zu zum zur nutzt nutzen " +
+    "без бы в во вы да для до его ее если есть еще же за и из или имеет им их к как какие какой какую каких ко кто ли либо меня мне может мы на над не нет ни но о об однако он она они оно от по под при про с со список так также такой там те тем то того тоже только ты у уже хотя что чтобы эта эти это этот я использует " +
+    "これ それ あれ この その あの どれ ここ そこ あそこ です ます した する いる ある なる できる こと もの ため について として から まで より など どの どこ だれ なに なん いつ なぜ どう 一覧 リスト あります " +
+    "cristian arando funciona works published publicado publicada publicados publicadas construir construyo diferencia diferencias comparar compare"
+  ).split(" "),
 );
-export function tokens(text: string): string[] {
-  return (
-    text
-      .normalize("NFD")
-      .replace(/\p{M}/gu, "")
-      .toLowerCase()
-      .match(/[\p{L}\p{N}]+/gu) ?? []
-  ).filter((word) => word.length >= 2 && !stops.has(word));
+
+const wordSegmenters = new Map<Locale, Intl.Segmenter>();
+function wordSegmenterFor(locale: Locale) {
+  let segmenter = wordSegmenters.get(locale);
+  if (!segmenter) {
+    segmenter = new Intl.Segmenter(locale, { granularity: "word" });
+    wordSegmenters.set(locale, segmenter);
+  }
+  return segmenter;
 }
 
-function index(passage: Passage) {
-  const body = tokens(passage.text);
-  const head = tokens([passage.title, ...passage.aliases].join(" "));
+export function normalizeLatin(text: string): string {
+  return text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .normalize("NFC")
+    .toLowerCase();
+}
+
+const cjkPattern = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
+const singleKanaParticle = /^[ぁ-ん]$/u;
+
+export function tokens(text: string, locale: Locale = "en"): string[] {
+  const normalized = normalizeLatin(text);
+  const out: string[] = [];
+  for (const seg of wordSegmenterFor(locale).segment(normalized)) {
+    if (!seg.isWordLike) continue;
+    const word = seg.segment.trim();
+    if (!word) continue;
+    if (cjkPattern.test(word)) {
+      if (!singleKanaParticle.test(word) && !stops.has(word)) out.push(word);
+      continue;
+    }
+    if (word.length >= 2 && !stops.has(word)) {
+      out.push(word);
+    }
+  }
+  return out;
+}
+
+function indexPassage(passage: Passage, locale: Locale): IndexedRow {
+  const body = tokens(passage.text, locale);
+  const head = tokens([passage.title, ...passage.aliases].join(" "), locale);
   const tf = new Map<string, number>();
   for (const [field, weight] of [
     [body, 1],
     [head, 2.4],
-  ] as const)
+  ] as const) {
     for (const term of field) tf.set(term, (tf.get(term) ?? 0) + weight);
+  }
   return { passage, tf, length: body.length + head.length };
 }
 
-export function lexicalRank(corpus: Passage[], question: string): Candidate[] {
-  const original = [...new Set(tokens(question))];
-  const categories =
-    /^(?:skills?|habilidades?|competencias?|certifications?|certificacion(?:es)?|certificates?|certificados?|credenciales?|credentials?|projects?|proyectos?)$/;
-  const specific = original.filter((word) => !categories.test(word));
-  const query = specific.length ? specific : original;
-  const rows = corpus.map(index);
+export function buildLexicalIndex(
+  corpus: Passage[],
+  locale: Locale = corpus[0]?.locale ?? "en",
+): LexicalIndex {
+  const rows = corpus.map((p) => indexPassage(p, locale));
   const avg =
     rows.reduce((sum, row) => sum + row.length, 0) / Math.max(rows.length, 1);
+  const df = new Map<string, number>();
+  for (const row of rows) {
+    for (const term of row.tf.keys()) {
+      df.set(term, (df.get(term) ?? 0) + 1);
+    }
+  }
+  return { locale, rows, avg, df };
+}
+
+const intentRules: readonly [Kind, RegExp][] = [
+  [
+    "credential",
+    /(?:\b(?:certificaci[oó]n(?:es)?|certifications?|certificates?|certificados?|credenciales?|credentials?|badges?|insignias?|zertifikate?|nachweise?)\b|сертификат|квалификац|資格|認定)/i,
+  ],
+  [
+    "skill",
+    /(?:\b(?:skills?|habilidades?|competencias?|fahigkeiten|kenntnisse)\b|навык|умения|スキル|技術スタック)/i,
+  ],
+  [
+    "experience",
+    /(?:\b(?:experience|experiencia|internships?|pasantia|freelance|praktikum|berufserfahrung|practicas profesionales)\b|опыт(?:\s+работы)?|стажировк|фриланс|職歴|インターン)/i,
+  ],
+  [
+    "education",
+    /(?:\b(?:education|estudios|estudio|formacion|degrees?|universidad|university|graduat\w*|diplomado|bildung|studium|hochschule|abschluss)\b|образован|университет|диплом|学歴|大学|学位)/i,
+  ],
+  [
+    "language",
+    /(?:\b(?:nivel (?:de )?ingles|nivel (?:de )?espanol|english level|english proficiency|idiomas|native language|native spanish speaker|native english speaker|idioma nativo|englisch\w*|sprachkenntnisse|muttersprache)\b|уровень\s+английского|родной\s+язык|язык(?:и|ами)?|英語レベル|語学|母国語)/i,
+  ],
+  [
+    "article",
+    /(?:\b(?:blog|articles?|articulos?|essays?|ensayos?|wrote|escribio|artikel|aufsatz|schrieb)\b|стать|блог|эссе|написал|記事|ブログ|エッセイ)/i,
+  ],
+  [
+    "book",
+    /(?:\b(?:books?|bookshelf|libros?|biblioteca|reading list|lecturas?|bucher|buch|leseliste)\b|книг|библиотек|чтени|本棚|読書|蔵書)/i,
+  ],
+  [
+    "project",
+    /(?:\b(?:projects?|proyectos?|projekte?|portfolio)\b|проект|портфолио|プロジェクト)/i,
+  ],
+  [
+    "uses",
+    /(?:\b(?:workspace|hardware|laptop|setup|portatil|computadora|arbeitsplatz|rechner|werkzeuge)\b|ноутбук|оборудован|инструмент|使用ツール|開発環境|パソコン|ノートPC)/i,
+  ],
+];
+
+const catalogPattern =
+  /(?:\b(?:lista de proyectos|que proyectos|which projects|what projects|list (?:his )?projects|welche projekte|tiene certificaciones|has (?:he )?certifications|which.*credentials|que credenciales|que habilidades|which.*skills|que libros|which books|what books)\b|какие проекты|какие сертификаты|список проектов|プロジェクト一覧|資格一覧)/i;
+
+export function intentKinds(question: string): {
+  kinds: Set<Kind>;
+  isCatalogQuery: boolean;
+} {
+  const plain = normalizeLatin(question);
+  const kinds = new Set<Kind>();
+  for (const [kind, pattern] of intentRules) {
+    if (pattern.test(plain) || pattern.test(question)) kinds.add(kind);
+  }
+  const isCatalogQuery =
+    catalogPattern.test(plain) || catalogPattern.test(question);
+  return { kinds, isCatalogQuery };
+}
+
+const categoryFilterTokens =
+  /^(?:skills?|habilidades?|competencias?|fahigkeiten|навыки|スキル|certifications?|certificaciones?|certificates?|certificados?|credenciales?|credentials?|zertifikate?|сертификаты|資格|projects?|proyectos?|projekte?|проекты|プロジェクト)$/i;
+
+export function lexicalRank(
+  corpusOrIndex: Passage[] | LexicalIndex,
+  question: string,
+  locale?: Locale,
+): Candidate[] {
+  const idx = Array.isArray(corpusOrIndex)
+    ? buildLexicalIndex(
+        corpusOrIndex,
+        locale ?? corpusOrIndex[0]?.locale ?? "en",
+      )
+    : corpusOrIndex;
+  const effectiveLocale = locale ?? idx.locale;
+  const original = [...new Set(tokens(question, effectiveLocale))];
+  const specific = original.filter((word) => !categoryFilterTokens.test(word));
+  const query = specific.length ? specific : original;
+  if (!query.length) return [];
+
+  const { kinds, isCatalogQuery } = intentKinds(question);
+  const nDocs = idx.rows.length;
   const idf = new Map(
     query.map((term) => {
-      const df = rows.filter((row) => row.tf.has(term)).length;
-      return [term, Math.log(1 + (rows.length - df + 0.5) / (df + 0.5))];
+      const df = idx.df.get(term) ?? 0;
+      return [term, Math.log(1 + (nDocs - df + 0.5) / (df + 0.5))];
     }),
   );
-  return rows
-    .map(({ passage, tf, length }) => ({
-      passage,
-      score: query.reduce((sum, term) => {
+
+  return idx.rows
+    .map(({ passage, tf, length }) => {
+      let matchedTerms = 0;
+      let maxFreq = 0;
+      const bm25 = query.reduce((sum, term) => {
         const freq = tf.get(term) ?? 0;
-        const norm = 1.2 * (0.25 + (0.75 * length) / Math.max(avg, 1));
+        if (freq === 0) return sum;
+        matchedTerms++;
+        if (freq > maxFreq) maxFreq = freq;
+        const norm = 1.2 * (0.25 + (0.75 * length) / Math.max(idx.avg, 1));
         return sum + ((idf.get(term) ?? 0) * 2.2 * freq) / (freq + norm);
-      }, 0),
-    }))
+      }, 0);
+      if (bm25 <= 0) return { passage, score: 0 };
+      if (
+        passage.kind === "article" &&
+        query.length >= 2 &&
+        matchedTerms === 1 &&
+        maxFreq <= 1
+      ) {
+        return { passage, score: 0 };
+      }
+      let multiplier = 1;
+      if (kinds.has(passage.kind)) multiplier *= 1.45;
+      if (
+        isCatalogQuery &&
+        kinds.has(passage.kind) &&
+        (passage.entity.endsWith("-catalog") || passage.entity === "bookshelf")
+      ) {
+        multiplier *= 2.0;
+      }
+      return { passage, score: bm25 * multiplier };
+    })
     .filter(({ score }) => score > 0)
     .sort(
       (a, b) => b.score - a.score || a.passage.id.localeCompare(b.passage.id),
@@ -76,7 +236,7 @@ export function semanticRank(
   corpus: Passage[],
   vectors: Vector[],
   query: Vector,
-  minimum = 0.6,
+  minimum = 0.42,
 ): Candidate[] {
   if (vectors.length !== corpus.length) return [];
   return corpus
@@ -87,16 +247,32 @@ export function semanticRank(
     );
 }
 
-export function fuse(lists: Candidate[][], offset = 30): Candidate[] {
+export function fuse(
+  lists: Candidate[][],
+  offset = 30,
+  question = "",
+): Candidate[] {
+  const { kinds, isCatalogQuery } = question
+    ? intentKinds(question)
+    : { kinds: new Set<Kind>(), isCatalogQuery: false };
   const byId = new Map<string, Candidate>();
   for (const list of lists) {
     const seen = new Set<string>();
-    list.slice(0, 12).forEach(({ passage }, i) => {
+    list.slice(0, 14).forEach(({ passage }, i) => {
       if (seen.has(passage.id)) return;
       seen.add(passage.id);
+      let boost = 1;
+      if (kinds.has(passage.kind)) boost *= 1.15;
+      if (
+        isCatalogQuery &&
+        (passage.entity.endsWith("-catalog") || passage.entity === "bookshelf")
+      ) {
+        boost *= 1.15;
+      }
       byId.set(passage.id, {
         passage,
-        score: (byId.get(passage.id)?.score ?? 0) + 1 / (offset + i + 1),
+        score:
+          (byId.get(passage.id)?.score ?? 0) + (1 / (offset + i + 1)) * boost,
       });
     });
   }
@@ -105,18 +281,109 @@ export function fuse(lists: Candidate[][], offset = 30): Candidate[] {
   );
 }
 
-/** Keep an explicitly named project represented before using the remaining slots. */
 export function isPrivateProfileQuestion(question: string) {
-  const plain = question.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-  return /\b(?:tarifa por hora|hourly rate|current salary|sueldo actual|salario actual|home address|direccion de (?:casa|domicilio)|disponible manana|available tomorrow|private (?:phone|email)|telefono privado)\b/.test(
-    plain,
+  const plain = normalizeLatin(question);
+  return (
+    /\b(?:tarifa por hora|hourly rate|stundensatz|current salary|sueldo actual|salario actual|gehalt|home address|direccion de (?:casa|domicilio)|privatadresse|wohnadresse|disponible manana|available tomorrow|morgen verfugbar|private (?:phone|email)|telefono privado)\b/.test(
+      plain,
+    ) ||
+    /(?:почасовая\s+ставка|текущая\s+зарплата|домашний\s+адрес|личный\s+телефон|свободен\s+завтра)/i.test(
+      plain,
+    ) ||
+    /(?:時給|現在の年収|現在の給与|自宅の住所|個人電話番号|明日.*空い)/.test(
+      question,
+    )
   );
 }
 
+const projectNameAliases: Record<string, string[]> = {
+  "kerr-spacetime-workstation": ["kerr"],
+  "crowdsafe-physics": ["crowdsafe"],
+  "reservation-microsystem": ["reservation microsystem", "reservas app"],
+  "inside-link": ["inside link", "insidelink"],
+  fluenttube: ["fluenttube"],
+  microstore: ["microstore", "blueshift"],
+  "onelink-saas": ["onelink saas", "onelink"],
+  "explora-bolivia": ["explora bolivia"],
+  "maxi-basquet": ["maxi basquet", "maxibasquet"],
+  "long-old-live": ["long old live", "longoldlive"],
+};
+
+export function mentionedProjects(corpus: Passage[], question: string) {
+  const normalized =
+    " " + (normalizeLatin(question).match(/[a-z0-9]+/g) ?? []).join(" ") + " ";
+  return new Set(
+    corpus
+      .filter((p) => p.kind === "project" && p.entity !== "project-catalog")
+      .map((p) => p.entity)
+      .filter((id) => {
+        const aliases = projectNameAliases[id] ?? [id.replaceAll("-", " ")];
+        return aliases.some((name) => normalized.includes(" " + name + " "));
+      }),
+  );
+}
+
+const followUpCueLatin =
+  /\b(?:it|its|that|this|they|their|there|them|same|open\s*source|source\s*code|repo|repository|live\s*demo|tech\s*stack|stack|architecture|tradeoffs?|eso|ese|esa|ahi|su|sus|codigo\s*abierto|repositorio|arquitectura|es|das|dort|dieses|quellcode|architektur|его|ее|это|этом|там|исходный\s*код|стек|архитектур\w*)\b/i;
+const followUpCueCjk =
+  /(?:これ|それ|その|あれ|そこ|ソースコード|オープンソース|リポジトリ|デモ|技術スタック|アーキテクチャ)/;
+
+export function resolveFollowUp(
+  question: string,
+  history: readonly ConversationTurn[],
+  corpus: Passage[],
+  locale: Locale,
+): { retrievalQuery: string; carriedEntities: Set<string> } {
+  if (!history.length || isPrivateProfileQuestion(question)) {
+    return { retrievalQuery: question, carriedEntities: new Set() };
+  }
+  const explicit = mentionedProjects(corpus, question);
+  if (explicit.size > 0) {
+    return { retrievalQuery: question, carriedEntities: new Set() };
+  }
+  const plain = normalizeLatin(question);
+  const { kinds } = intentKinds(question);
+  const hasCue = followUpCueLatin.test(plain) || followUpCueCjk.test(question);
+  const isVeryShort = tokens(question, locale).length <= 3 && kinds.size === 0;
+  if (!hasCue && !isVeryShort) {
+    return { retrievalQuery: question, carriedEntities: new Set() };
+  }
+
+  const knownEntities = new Set(corpus.map((p) => p.entity));
+  const lastTurn = history[history.length - 1];
+  const carried = new Set<string>();
+  for (const entity of lastTurn.entities ?? []) {
+    if (knownEntities.has(entity)) {
+      carried.add(entity);
+      if (carried.size >= 2) break;
+    }
+  }
+  if (!carried.size && lastTurn.question) {
+    for (const id of mentionedProjects(corpus, lastTurn.question)) {
+      carried.add(id);
+      if (carried.size >= 2) break;
+    }
+  }
+  if (!carried.size) {
+    return { retrievalQuery: question, carriedEntities: carried };
+  }
+  const titles = [...carried]
+    .map((id) => corpus.find((p) => p.entity === id)?.title)
+    .filter((t): t is string => Boolean(t));
+  return {
+    retrievalQuery: titles.length
+      ? `${question} (${titles.join(", ")})`
+      : question,
+    carriedEntities: carried,
+  };
+}
+
+/** Soft-boosted selection: keep explicitly named or carried entities represented alongside top hits. */
 export function pickEvidence(
   ranked: Candidate[],
   question: string,
   limit = 5,
+  boostEntities?: ReadonlySet<string>,
 ): Passage[] {
   if (isPrivateProfileQuestion(question)) return [];
   const seen = new Set<string>();
@@ -127,8 +394,9 @@ export function pickEvidence(
       picks.length >= limit ||
       seen.has(p.id) ||
       (counts.get(p.entity) ?? 0) >= 2
-    )
+    ) {
       return;
+    }
     picks.push(p);
     seen.add(p.id);
     counts.set(p.entity, (counts.get(p.entity) ?? 0) + 1);
@@ -137,74 +405,36 @@ export function pickEvidence(
     ranked.map((x) => x.passage),
     question,
   );
+  const { kinds, isCatalogQuery } = intentKinds(question);
+  const hasNonProjectIntent = [...kinds].some((k) => k !== "project");
+  const strictEntities =
+    mentioned.size > 0 && !isCatalogQuery && !hasNonProjectIntent
+      ? new Set(mentioned)
+      : null;
   for (const { passage } of ranked) {
     if (mentioned.delete(passage.entity)) admit(passage);
   }
-  ranked.slice(0, 8).forEach(({ passage }) => admit(passage));
+  if (strictEntities) {
+    for (const { passage } of ranked) {
+      if (strictEntities.has(passage.entity)) admit(passage);
+    }
+    return picks;
+  }
+  if (boostEntities?.size) {
+    let boostedCount = 0;
+    for (const { passage } of ranked) {
+      if (boostEntities.has(passage.entity)) {
+        admit(passage);
+        boostedCount++;
+        if (boostedCount >= 2) break;
+      }
+    }
+  }
+  ranked.slice(0, 12).forEach(({ passage }) => admit(passage));
   return picks;
 }
 
-export function mentionedProjects(corpus: Passage[], question: string) {
-  const normalized =
-    " " + (question.toLowerCase().match(/[a-z0-9]+/g) ?? []).join(" ") + " ";
-  return new Set(
-    corpus
-      .filter((p) => p.kind === "project" && p.entity !== "project-catalog")
-      .map((p) => p.entity)
-      .filter((id) => {
-        const names: Record<string, string[]> = {
-          "kerr-spacetime-workstation": ["kerr"],
-          "crowdsafe-physics": ["crowdsafe"],
-          "reservation-microsystem": ["reservation microsystem"],
-          "inside-link": ["inside link", "insidelink"],
-          fluenttube: ["fluenttube"],
-          microstore: ["microstore", "blueshift"],
-        };
-        return (names[id] ?? [id.replaceAll("-", " ")]).some((name) =>
-          normalized.includes(" " + name + " "),
-        );
-      }),
-  );
-}
-
-/** Route explicit inventory queries; leave ambiguous, multi-topic questions open. */
-export function evidenceScope(corpus: Passage[], question: string) {
-  const named = mentionedProjects(corpus, question);
-  const plain = question.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-  const kinds = [
-    [
-      "credential",
-      /\b(certificacion(?:es)?|certifications?|certificates?|certificados?|credenciales?|credentials?|badges?|insignias?)\b/,
-    ],
-    ["skill", /\b(skills?|habilidades?|competencias?)\b/],
-    [
-      "experience",
-      /\b(experience|experiencia|internships?|pasantia|freelance|practicas profesionales)\b/,
-    ],
-    [
-      "education",
-      /\b(education|estudios|estudio|formacion|degrees?|universidad|university|graduat\w*|diplomado)\b/,
-    ],
-    [
-      "language",
-      /\b(nivel (?:de )?ingles|nivel (?:de )?espanol|english level|english proficiency|idiomas|native language|native spanish speaker|native english speaker|idioma nativo)\b/,
-    ],
-    [
-      "article",
-      /\b(blog|articles?|articulos?|essays?|ensayos?|wrote|escribio)\b/,
-    ],
-    [
-      "project",
-      /\b(?:lista de proyectos|que proyectos|which projects|what projects|list (?:his )?projects)\b/,
-    ],
-    ["uses", /\b(workspace|hardware|laptop|setup|portatil|computadora)\b/],
-  ] as const;
-  const matching = kinds
-    .filter(([, pattern]) => pattern.test(plain))
-    .map(([kind]) => kind);
-  if (named.size)
-    return (p: Passage) =>
-      named.has(p.entity) || (matching.length === 1 && p.kind === matching[0]);
-  if (matching.length === 1) return (p: Passage) => p.kind === matching[0];
+/** Retained for compatibility; intent boosting now happens inside lexicalRank and fuse instead of hard exclusion. */
+export function evidenceScope(_corpus: Passage[], _question: string) {
   return (_p: Passage) => true;
 }

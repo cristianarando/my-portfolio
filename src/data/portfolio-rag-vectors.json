@@ -1,0 +1,5 @@
+{
+  "model": "@cf/baai/bge-m3",
+  "dimensions": 1024,
+  "entries": {}
+}

@@ -1,117 +1,90 @@
 # Digital Twin for cristianarando.dev
 
 **Visitor label:** Digital Twin · Ask about Cristian.
-**Scope:** Public portfolio evidence in English and Spanish. The assistant answers
-about Cristian, not as Cristian. It does not act on anyone's behalf.
+**Scope:** Public portfolio evidence across all five supported languages (`en`, `es`, `de`, `ru`, `ja`). The assistant answers about Cristian in the third person, never on his behalf.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    Sources[Published portfolio and blog] --> Corpus[Versioned evidence per language]
-    Site[Prerendered Astro pages] --> Chat[Bilingual chat dialog]
-    Chat -->|POST /api/portfolio-chat/| API[Vercel function]
-    Corpus --> Keywords[Weighted keyword search]
-    Corpus --> Vectors[Cached document embeddings]
-    API -->|Enabled| Provider[Cloudflare Workers AI]
-    Provider --> BGE[BGE-M3 query embeddings]
-    Vectors --> Semantic[Cosine ranking]
+    Sources["Published portfolio, blog, and bookshelf"] --> Corpus["5-locale corpus + sentence-window chunking"]
+    Site["Prerendered Astro pages (5 locales)"] --> Chat["Digital Twin dialog (3-turn context)"]
+    Chat -->|"POST /api/portfolio-chat/"| API["Vercel function + per-IP & global rate limiter"]
+    Corpus --> Keywords["Precomputed BM25 index (Intl.Segmenter) + soft intent boost"]
+    Corpus --> Snapshot["Precomputed Int8 vector snapshot (SHA-256 keyed)"]
+    API -->|Enabled| Provider["Cloudflare Workers AI"]
+    Provider --> BGE["BGE-M3 query embedding (+ parallel delta fallback if needed)"]
+    Snapshot --> Semantic["Cosine ranking"]
     BGE --> Semantic
-    Keywords --> Fused[Reciprocal rank fusion]
+    Keywords --> Fused["Reciprocal rank fusion + follow-up resolution"]
     Semantic --> Fused
-    Fused --> LLM[Gemma 4 generation]
-    LLM --> Check[Verify citation ID and quotation]
+    Fused --> LLM["Gemma 4 generation (strict json_schema)"]
+    LLM --> Check["Canonical quote verification per claim"]
     Check --> Chat
-    Keywords -->|No provider or temporarily unavailable| Chat
+    Keywords -->|"No provider or unavailable"| Chat
 ```
 
-| Responsibility                 | Module                                                                   |
-| ------------------------------ | ------------------------------------------------------------------------ |
-| Public sources and fingerprint | `src/lib/portfolio-rag/corpus.ts`                                        |
-| Keyword/vector ranking         | `src/lib/portfolio-rag/retrieve.ts`                                      |
-| Workers AI transport           | `src/lib/portfolio-rag/cloudflare.ts`                                    |
-| Provider settings and routing  | `src/lib/portfolio-rag/config.ts`                                        |
-| Private Gemini transport       | `src/lib/portfolio-rag/gemini.ts`                                        |
-| Fallback and citation checks   | `src/lib/portfolio-rag/service.ts`                                       |
-| HTTP guard and API route       | `src/lib/portfolio-rag/http.ts`, `src/pages/api/portfolio-chat.ts`       |
-| Bilingual visitor dialog       | `src/components/ui/PortfolioChat.astro`, `src/scripts/portfolio-chat.ts` |
+| Responsibility                 | Module                                                                    |
+| ------------------------------ | ------------------------------------------------------------------------- |
+| Public sources and chunking    | `src/lib/portfolio-rag/corpus.ts`                                         |
+| Int8 vector snapshot & loader  | `src/lib/portfolio-rag/vectors.ts`, `src/data/portfolio-rag-vectors.json` |
+| Multilingual BM25 & follow-ups | `src/lib/portfolio-rag/retrieve.ts`                                       |
+| Workers AI transport           | `src/lib/portfolio-rag/cloudflare.ts`                                     |
+| Provider settings and routing  | `src/lib/portfolio-rag/config.ts`                                         |
+| Private Gemini transport       | `src/lib/portfolio-rag/gemini.ts`                                         |
+| Fallback and citation checks   | `src/lib/portfolio-rag/service.ts`                                        |
+| HTTP guard, rate limit & route | `src/lib/portfolio-rag/http.ts`, `src/pages/api/portfolio-chat.ts`        |
+| Multilingual visitor dialog    | `src/components/ui/PortfolioChat.astro`, `src/scripts/portfolio-chat.ts`  |
+| Localized chat strings         | `src/i18n/chat.ts`, `src/i18n/locales/*/chat.ts`                          |
+| Offline indexing & evaluation  | `scripts/index-portfolio-rag.ts`, `scripts/eval-portfolio-rag.ts`         |
 
 ## Evidence coverage
 
-| Included       | Evidence                                                                                         |
-| -------------- | ------------------------------------------------------------------------------------------------ |
-| Projects       | All 10 public projects, including descriptions, stack, architecture, trade-offs and lessons      |
-| Work           | Freelance and DTIC roles, with the published dates, responsibilities and technologies            |
-| Profile        | About, skills, education, reported language levels and workspace/tools                           |
-| Credentials    | All 24 published training records or credentials, with issuer, date and links to portfolio cards |
-| Blog and books | Deployed English/Spanish articles, excerpts, FAQs, and published reading statuses                |
+| Included       | Evidence                                                                                                    |
+| -------------- | ----------------------------------------------------------------------------------------------------------- |
+| Projects       | All 10 public projects, descriptions, stack, architecture, trade-offs, lessons, and repo/demo links         |
+| Work           | Freelance and DTIC roles, with the published dates, responsibilities, and technologies                      |
+| Profile        | About, skills, education, GPA/location, reported language levels, and workspace/tools                       |
+| Credentials    | All 24 published training records or credentials, with issuer, date, and links to portfolio cards           |
+| Blog and books | Deployed articles across all 5 locales, sentence chunks with overlap, and structured bookshelf status/notes |
 
-The index excludes private files, drafts, unpublished articles, external
-repositories, embedded executable code, and the contents of external credentials.
-Projects and profile fields are taken from the existing site modules. Published
-article prose is normalized into bounded snippets. Deploying an update to the
-public content updates its corpus fingerprint.
+The index excludes private files, drafts, unpublished articles, external repositories, embedded executable code, and the contents of external credentials. Published article prose preserves editorial blockquotes without `>` markers and segments paragraphs via `Intl.Segmenter` sentence windows with overlap.
 
-Keyword matching handles technical terms and names; multilingual embeddings handle
-paraphrases. The two lists are fused before passing at most five passages to the
-model. BGE-M3 indexes document embeddings in batches, cached per locale and corpus
-version inside a warm instance. This is not a persistent or cross-instance index.
-The semantic threshold is a tuning value, not a probability.
+## Retrieval, indexing, and grounding
 
-The model receives one question and selected passages, not personal records,
-browse tools, actions, or conversation history. The server only accepts known
-citation IDs and exact excerpts. This proves that the excerpt exists in the
-retrieved evidence, not that it supports every word of a claim. Missing evidence
-should produce an abstention. Named comparisons need evidence for all named projects.
+- **Precomputed vector snapshot:** Static corpus passages are keyed by SHA-256 (`passageHash`) and stored as Int8-quantized embeddings (`@cf/baai/bge-m3`) in `src/data/portfolio-rag-vectors.json`. When populated via `pnpm rag:index`, Vercel cold starts perform **zero** document embedding calls and only embed missing deltas in parallel batches if new content was pushed without re-running the indexer.
+- **Multilingual retrieval:** `Intl.Segmenter` tokenizes Latin scripts (`en`, `es`, `de`), Cyrillic (`ru`), and Japanese (`ja`) while preserving kana dakuten. Precomputed BM25 indices per locale use soft intent boosting (`intentKinds`) instead of hard boolean exclusion so cross-domain queries (such as FastAPI experience across projects and skills) still find all relevant evidence.
+- **Bounded conversational continuity:** The dialog sends up to 3 previous turns (`{ question, entities }[]`) so follow-up questions (_"Is it open source?"_, _"What stack did he use there?"_) preserve the referenced project without changing third-person voice or bypassing private-question guards.
+- **Strict schema & resilient quote verification:** Workers AI runs Gemma 4 26B A4B with `max_tokens: 1500` and `response_format: { type: "json_schema", json_schema: claimResponseJsonSchema }`. `verifyClaims` validates each claim independently and maps minor typographical variations (curly quotes, dashes, spacing) back to the exact canonical substring inside `passage.text`.
 
-## Provider routing and quota
+## Provider routing and rate limits
 
-- **Public:** Set the Cloudflare flag, account ID, and scoped token in Vercel Production.
-  Cloudflare hosts the inference; the portfolio and the API route stay on Vercel.
-  Defaults: Gemma 4 26B A4B for generation, BGE-M3 for retrieval.
-- **Private comparison:** With the Cloudflare flag off, Gemini may be enabled in
-  local development or a protected Preview. It never runs in Vercel Production
-  and is never an automatic backup to Cloudflare.
-- **Degraded mode:** No credentials, provider failure, unsupported output, or quota
-  can return useful source cards. A short rate limit shows a manual retry timer.
-  Cloudflare daily exhaustion is shown separately; no countdown or automatic retry.
-  A warm instance remembers the daily reset and stops calling Cloudflare until then.
-- **Cost boundary:** The local five-turn rolling limit is per warm instance, not a
-  global budget or per-user promise. The Cloudflare Workers Free account's daily
-  quota is the hard provider-side boundary. Do not enable a paid plan, unified
-  billing, or credit-based routing for this design. Vercel's own quotas are separate.
-- **Privacy:** The application does not persist conversations or include questions
-  in its logs. Visitors are told not to submit personal details. The selected
-  provider processes the transient question and public evidence; see its data terms.
+- **Public:** Set the Cloudflare flag, account ID, and scoped token in Vercel Production. Cloudflare hosts inference; the portfolio and API route stay on Vercel.
+- **Private comparison:** With the Cloudflare flag off, Gemini may be enabled in local development or a protected Preview. It never runs in Vercel Production and is never an automatic backup to Cloudflare.
+- **Dual-tier rate limiter:** Protects Workers Free capacity with a per-visitor sliding window (`6` requests/minute per salted SHA-256 hashed IP in a bounded LRU map) plus a global burst ceiling (`45` RPM for Workers AI; `5` RPM for private Gemini comparison).
+- **Degraded mode:** No credentials, provider failure, unsupported output, or quota returns useful source cards. A short rate limit shows a manual retry timer; Cloudflare daily quota (`3036`) sets an in-instance UTC midnight cooldown and leaves source navigation active.
 
 ## Evaluation
 
 ```sh
 pnpm test
-node scripts/eval-portfolio-rag.ts
+pnpm rag:eval
 pnpm build
 pnpm check:build
 node scripts/check-portfolio-chat.mjs
 node scripts/check-portfolio-chat-workers-ai.mjs
 ```
 
-The 20 fixed offline cases measure structured-profile entity coverage, not factual
-accuracy or the full blog corpus. The compiled-function smoke tests exercise the
-public endpoint without secrets; the Workers AI variant injects synthetic
-responses to verify English and Spanish citations and quota fallback, not live
-model quality. A protected Preview with real credentials is the release gate.
+To precompute or refresh the Int8 BGE-M3 vector snapshot with your Cloudflare credentials in `.env.local`:
 
-A deliberate live embeddings-only comparison can be run with a configured
-provider in `.env.local`:
+```sh
+node --env-file=.env.local scripts/index-portfolio-rag.ts
+```
+
+A live embeddings-only retrieval evaluation can also be run across all 5 locales:
 
 ```sh
 RAG_EVAL_LIVE=1 node --env-file=.env.local scripts/eval-portfolio-rag.ts --live-embeddings
 ```
 
-The live evaluation spends provider quota and sends the curated structured corpus
-and fixed test questions, but generates no answers. Record blind retrieval recall,
-citation support, abstention quality, and cold/warm latency before reporting
-improvements.
-
-See the [decision record](adr/001-portfolio-rag.md) and
-[deployment guide](portfolio-rag-deployment.md).
+See the [decision record](adr/001-portfolio-rag.md) and [deployment guide](portfolio-rag-deployment.md).

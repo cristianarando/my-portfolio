@@ -1,73 +1,13 @@
 ---
+import { chatByLang } from "../../i18n/chat";
+import type { Lang } from "../../i18n/utils";
+
 interface Props {
-  lang: "es" | "en";
+  lang: Lang;
   article: boolean;
 }
 const { lang, article } = Astro.props;
-const es = lang === "es";
-const c = es
-  ? {
-      heading: "Pregunta sobre Cristian",
-      expand: "Ampliar panel",
-      retry: "Reintentar",
-      open: "Abrir chat del portafolio",
-      close: "Cerrar chat",
-      label: "Tu pregunta",
-      placeholder: "Pregunta sobre Cristian…",
-      send: "Enviar",
-      intro:
-        "Puedo ayudarte a explorar los proyectos, las habilidades, la experiencia, las credenciales y el blog de Cristian. Soy un asistente de IA, no Cristian.",
-      privacy:
-        "No incluyas datos personales. Tu pregunta puede procesarse con un proveedor de IA.",
-      examples: [
-        "¿Cómo funciona FluentTube?",
-        "¿Qué hizo durante su pasantía en DTIC?",
-        "¿Qué credenciales de IA tiene publicadas?",
-      ],
-      empty: "No encuentro evidencia suficiente para confirmar eso.",
-      matches: "Estas son las fuentes publicadas más cercanas:",
-      quota:
-        "La IA alcanzó su límite temporal. Puedes consultar estas fuentes o reintentar en",
-      daily:
-        "Se agotó la cuota de IA de hoy. Puedes seguir consultando las fuentes.",
-      seconds: "s",
-      outage: "La IA no está disponible. Las fuentes siguen accesibles:",
-      wait: "Buscando evidencia…",
-      error: "No pude cargar el chat. Inténtalo otra vez o usa el buscador.",
-      source: "Ver fuente",
-      search: "Buscar en el portafolio",
-    }
-  : {
-      heading: "Ask about Cristian",
-      expand: "Expand panel",
-      retry: "Try again",
-      open: "Open portfolio chat",
-      close: "Close chat",
-      label: "Your question",
-      placeholder: "Ask about Cristian…",
-      send: "Send",
-      intro:
-        "I can help you explore Cristian’s published projects, skills, experience, credentials, and articles. I’m an AI assistant, not Cristian.",
-      privacy:
-        "Do not include personal data. An AI provider may process your question.",
-      examples: [
-        "How does FluentTube work?",
-        "What did he do during his DTIC internship?",
-        "Which AI credentials has he published?",
-      ],
-      empty: "I couldn’t find enough evidence to confirm that.",
-      matches: "Here are the closest sources from this portfolio:",
-      quota:
-        "AI is temporarily rate limited. Check the sources or try again in",
-      daily:
-        "The daily AI quota is exhausted. You can still browse the sources.",
-      seconds: "s",
-      outage: "AI is unavailable right now. You can still use the sources:",
-      wait: "Looking for evidence…",
-      error: "I couldn’t load the chat. Try again or use portfolio search.",
-      source: "View source",
-      search: "Search the portfolio",
-    };
+const c = chatByLang[lang];
 ---
 
 <section
@@ -119,6 +59,29 @@ const c = es
           <p class="text-xs text-base-content/75">{c.heading}</p>
         </div>
         <div class="flex items-center gap-1">
+          <button
+            type="button"
+            class="btn btn-ghost btn-circle btn-sm"
+            data-chat-clear
+            aria-label={c.clear}
+            title={c.clear}
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+              <path d="M3 3v5h5"></path>
+            </svg>
+          </button>
           <button
             type="button"
             class="btn btn-ghost btn-circle btn-sm"

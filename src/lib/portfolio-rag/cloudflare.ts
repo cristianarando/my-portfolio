@@ -1,4 +1,5 @@
 import {
+  claimResponseJsonSchema,
   evidencePayload,
   groundingInstruction,
   ProviderDailyQuota,
@@ -10,17 +11,20 @@ import type { Vector } from "./retrieve.ts";
 
 export const cloudflareEmbeddingModel = "@cf/baai/bge-m3";
 export const defaultCloudflareModel = "@cf/google/gemma-4-26b-a4b-it";
+
 export function isCloudflareModel(model: string) {
   // Hosted models only. Never route this token to third-party provider URLs.
   return /^@(?:cf|hf)\/[a-z0-9][a-z0-9._-]{0,63}\/[a-z0-9][a-z0-9._-]{0,95}$/i.test(
     model,
   );
 }
+
 export function nextUtcMidnight(now: number) {
   const next = new Date(now);
   next.setUTCHours(24, 0, 0, 0);
   return next.getTime();
 }
+
 function readVector(raw: unknown): Vector {
   if (
     !Array.isArray(raw) ||
@@ -28,8 +32,9 @@ function readVector(raw: unknown): Vector {
     raw.length > 4096 ||
     !raw.every((n) => typeof n === "number" && Number.isFinite(n)) ||
     !raw.some((n) => n !== 0)
-  )
+  ) {
     throw new Error("Invalid Workers AI vector");
+  }
   return raw as number[];
 }
 
@@ -42,9 +47,11 @@ export function cloudflareProvider(
     now = Date.now,
   }: { fetcher?: typeof fetch; now?: () => number } = {},
 ): RagProvider {
-  if (!/^[a-f0-9]{32}$/i.test(account) || !token || !isCloudflareModel(model))
+  if (!/^[a-f0-9]{32}$/i.test(account) || !token || !isCloudflareModel(model)) {
     throw new Error("Invalid Workers AI configuration");
+  }
   const base = `https://api.cloudflare.com/client/v4/accounts/${account}/ai/v1`;
+
   async function post(
     path: "/embeddings" | "/chat/completions",
     body: object,
@@ -77,14 +84,16 @@ export function cloudflareProvider(
     if (!response.ok) throw new Error("Workers AI unavailable");
     return response.json();
   }
+
   async function embeddings(input: string[], signal: AbortSignal) {
     const payload = (await post(
       "/embeddings",
       { model: cloudflareEmbeddingModel, input },
       signal,
     )) as { data?: { index?: number; embedding?: unknown }[] };
-    if (!Array.isArray(payload.data) || payload.data.length !== input.length)
+    if (!Array.isArray(payload.data) || payload.data.length !== input.length) {
       throw new Error("Workers AI embedding count mismatch");
+    }
     const byIndex = new Map<number, Vector>();
     for (const row of payload.data) {
       if (
@@ -94,44 +103,59 @@ export function cloudflareProvider(
         row.index < 0 ||
         row.index >= input.length ||
         byIndex.has(row.index)
-      )
+      ) {
         throw new Error("Workers AI invalid embedding index");
+      }
       byIndex.set(row.index, readVector(row.embedding));
     }
     const vectors = input.map((_, index) => byIndex.get(index)!);
-    if (vectors.some((vector) => vector.length !== vectors[0].length))
+    if (vectors.some((vector) => vector.length !== vectors[0].length)) {
       throw new Error("Workers AI inconsistent embeddings");
+    }
     return vectors;
   }
+
   return {
+    embeddingModelId: cloudflareEmbeddingModel,
     async embedDocuments(corpus, signal) {
-      const vectors: Vector[] = [];
-      for (let i = 0; i < corpus.length; i += 32)
-        vectors.push(
-          ...(await embeddings(
-            corpus
-              .slice(i, i + 32)
-              .map(
-                ({ title, section, text }) => `${title} · ${section}\n${text}`,
-              ),
-            signal,
-          )),
+      const batches: string[][] = [];
+      for (let i = 0; i < corpus.length; i += 32) {
+        batches.push(
+          corpus
+            .slice(i, i + 32)
+            .map(
+              ({ title, section, text }) => `${title} · ${section}\n${text}`,
+            ),
         );
+      }
+      const vectors: Vector[] = [];
+      for (let i = 0; i < batches.length; i += 2) {
+        const pair = batches.slice(i, i + 2);
+        const results = await Promise.all(
+          pair.map((batch) => embeddings(batch, signal)),
+        );
+        for (const chunk of results) vectors.push(...chunk);
+      }
       return vectors;
     },
     async embedQuery(question, signal) {
       return (await embeddings([question], signal))[0];
     },
-    async generate(question, locale, evidence, signal) {
+    async generate(question, locale, evidence, signal, history) {
       const payload = (await post(
         "/chat/completions",
         {
           model,
           stream: false,
           temperature: 0,
-          max_tokens: 700,
+          max_tokens: 1500,
           ...(model === defaultCloudflareModel
-            ? { response_format: { type: "json_object" } }
+            ? {
+                response_format: {
+                  type: "json_schema",
+                  json_schema: claimResponseJsonSchema,
+                },
+              }
             : {}),
           messages: [
             {
@@ -140,7 +164,10 @@ export function cloudflareProvider(
                 groundingInstruction(locale) +
                 ' Return only a JSON object shaped exactly like {"status":"answered","claims":[{"text":"...","sourceId":"...","quote":"..."}]}. For insufficient evidence, return {"status":"insufficient_evidence","claims":[]}. Never use Markdown around the JSON.',
             },
-            { role: "user", content: evidencePayload(question, evidence) },
+            {
+              role: "user",
+              content: evidencePayload(question, evidence, history),
+            },
           ],
         },
         signal,
@@ -153,8 +180,9 @@ export function cloudflareProvider(
         first?.finish_reason !== "stop" ||
         typeof value !== "string" ||
         value.length > 10000
-      )
+      ) {
         throw new Error("Incomplete Workers AI response");
+      }
       // Tolerate only a single surrounding JSON fence, not additional prose.
       const json = value
         .trim()

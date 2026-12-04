@@ -1,10 +1,4 @@
 import type { Vector } from "./retrieve.ts";
-
-export const embeddingModel = "gemini-embedding-001";
-export const defaultAnswerModel = "gemini-3.1-flash-lite";
-export const dimensions = 256;
-const endpoint = "https://generativelanguage.googleapis.com/v1beta/models/";
-
 import {
   evidencePayload,
   groundingInstruction,
@@ -13,6 +7,12 @@ import {
   type RagProvider,
 } from "./provider.ts";
 export { ProviderRateLimit, retryAfter, type RagProvider } from "./provider.ts";
+
+export const embeddingModel = "gemini-embedding-001";
+export const defaultAnswerModel = "gemini-3.1-flash-lite";
+export const dimensions = 256;
+const endpoint = "https://generativelanguage.googleapis.com/v1beta/models/";
+
 type Transport = typeof fetch;
 
 export function geminiProvider(
@@ -20,8 +20,9 @@ export function geminiProvider(
   model = defaultAnswerModel,
   fetcher: Transport = fetch,
 ): RagProvider {
-  if (!/^gemini-[a-z0-9.-]{1,60}$/.test(model))
+  if (!/^gemini-[a-z0-9.-]{1,60}$/.test(model)) {
     throw new Error("Invalid model config");
+  }
   async function post(
     modelId: string,
     action: string,
@@ -35,10 +36,11 @@ export function geminiProvider(
       signal,
       body: JSON.stringify(body),
     });
-    if (response.status === 429)
+    if (response.status === 429) {
       throw new ProviderRateLimit(
         retryAfter(response.headers.get("Retry-After")),
       );
+    }
     if (!response.ok) throw new Error("Model provider unavailable");
     return await response.json();
   }
@@ -59,11 +61,13 @@ export function geminiProvider(
       x.length !== dimensions ||
       !x.every((n) => typeof n === "number" && Number.isFinite(n)) ||
       !x.some((n) => n !== 0)
-    )
+    ) {
       throw new Error("Invalid embedding shape");
+    }
     return x;
   };
   return {
+    embeddingModelId: embeddingModel,
     async embedDocuments(corpus, signal) {
       const batches: Vector[] = [];
       for (let i = 0; i < corpus.length; i += 40) {
@@ -85,8 +89,9 @@ export function geminiProvider(
         if (
           !Array.isArray(payload.embeddings) ||
           payload.embeddings.length !== requests.length
-        )
+        ) {
           throw new Error("Index length mismatch");
+        }
         batches.push(
           ...payload.embeddings.map((v: { values: unknown }) =>
             vector(v.values),
@@ -104,31 +109,23 @@ export function geminiProvider(
       );
       return vector(payload.embedding?.values);
     },
-    async generate(question, locale, evidence, signal) {
+    async generate(question, locale, evidence, signal, history) {
       const payload = await post(
         model,
         "generateContent",
         {
           systemInstruction: {
-            parts: [
-              {
-                text: groundingInstruction(locale),
-              },
-            ],
+            parts: [{ text: groundingInstruction(locale) }],
           },
           contents: [
             {
               role: "user",
-              parts: [
-                {
-                  text: evidencePayload(question, evidence),
-                },
-              ],
+              parts: [{ text: evidencePayload(question, evidence, history) }],
             },
           ],
           generationConfig: {
             temperature: 0,
-            maxOutputTokens: 900,
+            maxOutputTokens: 1200,
             responseMimeType: "application/json",
             responseJsonSchema: {
               type: "object",
@@ -158,14 +155,16 @@ export function geminiProvider(
         signal,
       );
       const candidate = payload.candidates?.[0];
-      if (candidate?.finishReason !== "STOP")
+      if (candidate?.finishReason !== "STOP") {
         throw new Error("Incomplete response");
+      }
       const text = candidate.content?.parts
         ?.filter((p: { thought?: boolean }) => !p.thought)
         .map((p: { text?: string }) => p.text ?? "")
         .join("");
-      if (typeof text !== "string" || text.length > 10000)
+      if (typeof text !== "string" || text.length > 10000) {
         throw new Error("Invalid response");
+      }
       return JSON.parse(text) as unknown;
     },
   };

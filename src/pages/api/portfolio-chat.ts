@@ -1,10 +1,22 @@
 import type { APIRoute } from "astro";
 import { getCollection } from "astro:content";
-import { articlePassages, corpusFor } from "../../lib/portfolio-rag/corpus";
 import { getSecret } from "astro:env/server";
+import rawVectorSnapshot from "../../data/portfolio-rag-vectors.json";
+import {
+  articlePassages,
+  corpusFor,
+  ragLocales,
+  type Locale,
+  type Passage,
+} from "../../lib/portfolio-rag/corpus";
 import { configureProvider } from "../../lib/portfolio-rag/config";
+import { createRateLimiter, makePost } from "../../lib/portfolio-rag/http";
+import {
+  buildLexicalIndex,
+  type LexicalIndex,
+} from "../../lib/portfolio-rag/retrieve";
 import { makeAssistant } from "../../lib/portfolio-rag/service";
-import { makePost, slidingWindow } from "../../lib/portfolio-rag/http";
+import type { VectorSnapshot } from "../../lib/portfolio-rag/vectors";
 
 export const prerender = false;
 let handle: Promise<ReturnType<typeof makePost>> | undefined;
@@ -16,14 +28,29 @@ async function initialize() {
     body,
   }));
   const buildAt = new Date(import.meta.env.PORTFOLIO_BUILD_AT ?? Date.now());
-  const forLocale = (locale: "en" | "es") => [
-    ...corpusFor(locale),
-    ...articlePassages(posts, locale, buildAt),
-  ];
-  const corpora = { en: forLocale("en"), es: forLocale("es") };
-  const getCorpus = (locale: keyof typeof corpora) => corpora[locale];
+
+  const corpora = {} as Record<Locale, Passage[]>;
+  const lexicalIndices = {} as Record<Locale, LexicalIndex>;
+  for (const locale of ragLocales) {
+    const passages = [
+      ...corpusFor(locale),
+      ...articlePassages(posts, locale, buildAt),
+    ];
+    corpora[locale] = passages;
+    lexicalIndices[locale] = buildLexicalIndex(passages, locale);
+  }
+
   return makePost(
-    makeAssistant(provider, { reserve: slidingWindow(5), getCorpus }),
+    makeAssistant(provider, {
+      reserve: createRateLimiter({
+        perIpLimit: 6,
+        globalLimit:
+          provider?.embeddingModelId === "gemini-embedding-001" ? 5 : 45,
+      }),
+      getCorpus: (locale) => corpora[locale],
+      getLexicalIndex: (locale) => lexicalIndices[locale],
+      vectorSnapshot: rawVectorSnapshot as VectorSnapshot,
+    }),
   );
 }
 
@@ -34,6 +61,7 @@ export const POST: APIRoute = async ({ request }) => {
   });
   return (await handle)(request);
 };
+
 export const ALL: APIRoute = () =>
   Response.json(
     { error: "method" },
