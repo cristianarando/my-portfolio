@@ -1,6 +1,7 @@
 import { corpusFor, type Locale } from "../src/lib/portfolio-rag/corpus.ts";
 import {
   fuse,
+  evidenceScope,
   lexicalRank,
   semanticRank,
   pickEvidence,
@@ -35,6 +36,7 @@ const rows: Result[] = [];
 for (const entry of cases) {
   const selected = corpus[entry.locale];
   const lexical = lexicalRank(selected, entry.question);
+  const scope = evidenceScope(selected, entry.question);
   const rank: Record<string, Candidate[]> = { lexical };
   if (provider) {
     const query = await provider.embedQuery(
@@ -55,7 +57,15 @@ for (const entry of cases) {
     results: Object.fromEntries(
       Object.entries(rank).map(([k, v]) => [
         k,
-        [...new Set(pickEvidence(v, entry.question, 5).map((p) => p.entity))],
+        [
+          ...new Set(
+            pickEvidence(
+              v.filter(({ passage }) => scope(passage)),
+              entry.question,
+              5,
+            ).map((p) => p.entity),
+          ),
+        ],
       ]),
     ),
   });

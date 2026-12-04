@@ -6,6 +6,8 @@ import {
 } from "./corpus.ts";
 import {
   fuse,
+  evidenceScope,
+  isPrivateProfileQuestion,
   lexicalRank,
   mentionedProjects,
   pickEvidence,
@@ -103,21 +105,27 @@ export function makeAssistant(
       void _event;
     },
     signalTimeout = 9500,
+    getCorpus = corpusFor,
   } = {},
 ) {
-  const cache = new Map<Locale, Promise<Vector[]>>();
-  const index = (locale: Locale, corpus: Passage[], signal: AbortSignal) => {
+  const cache = new Map<Locale, { version: string; task: Promise<Vector[]> }>();
+  const index = (
+    locale: Locale,
+    version: string,
+    corpus: Passage[],
+    signal: AbortSignal,
+  ) => {
     const existing = cache.get(locale);
-    if (existing) return existing;
+    if (existing?.version === version) return existing.task;
     if (!provider) return Promise.reject(new Error("Provider disabled"));
     // Independent of a visitor disconnect so another request can reuse a cold index.
     const task = provider
       .embedDocuments(corpus, AbortSignal.timeout(5500))
       .catch((reason: unknown) => {
-        cache.delete(locale);
+        if (cache.get(locale)?.task === task) cache.delete(locale);
         throw reason;
       });
-    cache.set(locale, task);
+    cache.set(locale, { version, task });
     if (signal.aborted) {
       void task.catch(() => {});
       throw signal.reason;
@@ -129,11 +137,15 @@ export function makeAssistant(
     locale: Locale,
     requestSignal?: AbortSignal,
   ): Promise<RagResult> => {
-    const corpus = corpusFor(locale);
+    const corpus = getCorpus(locale);
     const version = corpusVersion(corpus);
     const lexical = lexicalRank(corpus, question);
+    const scope = evidenceScope(corpus, question);
     const fallback = (
-      selected = pickEvidence(lexical, question),
+      selected = pickEvidence(
+        lexical.filter(({ passage }) => scope(passage)),
+        question,
+      ),
     ): RagResult => ({
       mode: "evidence",
       status: selected.length ? "matches" : "insufficient_evidence",
@@ -141,6 +153,7 @@ export function makeAssistant(
       claims: [],
       sources: cards(selected),
     });
+    if (isPrivateProfileQuestion(question)) return fallback([]);
     if (!provider || !tokens(question).length) return fallback();
     const cooldown = reserve();
     if (cooldown > 0)
@@ -155,12 +168,16 @@ export function makeAssistant(
     try {
       signal.throwIfAborted();
       const [vectors, q] = await Promise.all([
-        index(locale, corpus, signal),
+        index(locale, version, corpus, signal),
         provider.embedQuery(question, signal),
       ]);
       signal.throwIfAborted();
       const selected = pickEvidence(
-        fuse([lexical, semanticRank(corpus, vectors, q)]),
+        fuse(
+          [lexical, semanticRank(corpus, vectors, q)].map((list) =>
+            list.filter(({ passage }) => scope(passage)),
+          ),
+        ),
         question,
       );
       if (!selected.length) return fallback([]);

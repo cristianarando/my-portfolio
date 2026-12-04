@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  articlePassages,
   corpusFor,
   corpusVersion,
   type Passage,
@@ -48,7 +49,7 @@ function fake(overrides: Partial<RagProvider> = {}): RagProvider {
     ...overrides,
   };
 }
-test("approved corpus is bilingual and contains only stable public project or experience URLs", () => {
+test("public corpus is bilingual and contains only safe portfolio URLs", () => {
   assert.equal(es.length, en.length);
   assert.equal(
     new Set([...es, ...en].map((p) => p.id)).size,
@@ -59,7 +60,7 @@ test("approved corpus is bilingual and contains only stable public project or ex
   for (const p of [...es, ...en]) {
     assert.match(
       p.href,
-      /^\/(en|es)\/(?:projects\/[a-z0-9-]+\/|#experience-[a-z0-9-]+)$/,
+      /^\/(en|es)\/(?:projects\/(?:[a-z0-9-]+\/)?|uses\/|#(?:about|experience|skills|credentials)|#(?:experience|skills|academic|credentials?|language)-[a-z0-9-]+)$/,
     );
     assert.ok(p.href.startsWith(`/${p.locale}/`));
   }
@@ -254,4 +255,128 @@ test("Gemini adapter uses the correct retrieval task types and forwards no key i
   assert.equal(calls[1].body.taskType, "RETRIEVAL_QUERY");
   assert.equal(retryAfter("17"), 17);
   assert.equal(retryAfter(null), 60);
+});
+
+test("all public projects, credentials and profile records have evidence in both languages", async () => {
+  const { projectCatalog } = await import("../src/data/projects.ts");
+  const { certifications } =
+    await import("../src/i18n/locales/en/certifications.ts");
+  const { skills } = await import("../src/i18n/locales/en/skills.ts");
+  for (const corpus of [en, es]) {
+    for (const item of projectCatalog)
+      assert.equal(
+        corpus.filter((p) => p.entity === item.id).length >= 3,
+        true,
+        item.id,
+      );
+    for (const group of certifications)
+      for (const item of group.items)
+        assert.ok(
+          corpus.find(
+            (p) =>
+              p.entity === item.id && p.href.endsWith(`#credential-${item.id}`),
+          ),
+          item.id,
+        );
+    for (const item of skills)
+      assert.ok(corpus.find((p) => p.entity === `skill-${item.id}`));
+    for (const id of [
+      "dtic",
+      "independent-systems-engineer",
+      "umss-lic",
+      "umss-dip",
+      "cambridge",
+      "language-en",
+      "language-es",
+      "about",
+      "uses-hardware",
+    ])
+      assert.ok(
+        corpus.some((p) => p.entity === id),
+        id,
+      );
+  }
+});
+
+test("article evidence respects locale, publication dates and draft status", async () => {
+  const article = {
+    slug: "evidence-ledger",
+    title: "Evidence Ledger",
+    description: "A reproducible evaluation of citations.",
+    lang: "en",
+    draft: false,
+    tags: ["science"],
+    date: new Date("2026-04-01"),
+    faq: [
+      {
+        question: "Does it support open data?",
+        answer: "Yes, it uses a documented public corpus.",
+      },
+    ],
+  };
+  const articles = articlePassages(
+    [
+      article,
+      { ...article, slug: "unpublished", draft: true },
+      { ...article, slug: "future", date: new Date("2099-01-01") },
+      { ...article, slug: "other-language", lang: "es" },
+    ],
+    "en",
+    new Date("2026-04-12"),
+  );
+  assert.equal(articles.length, 2);
+  assert.ok(articles.every((p) => p.href === "/en/blog/evidence-ledger/"));
+  const ask = makeAssistant(undefined, {
+    getCorpus: () => [...en, ...articles],
+  });
+  assert.equal(
+    (await ask("Which article describes the Evidence Ledger?", "en")).sources[0]
+      ?.entity,
+    "article-evidence-ledger",
+  );
+});
+
+test("profile questions find relevant citations, not unrelated projects or credentials", async () => {
+  const ask = makeAssistant();
+  const questions = [
+    ["es", "¿Cómo funciona FluentTube?", "fluenttube", true],
+    ["es", "¿Qué proyectos tiene Cristian?", "project-catalog", false],
+    ["en", "What does OneLink SaaS do?", "onelink-saas", true],
+    ["en", "Which backend skills does Cristian list?", "skill-backend", false],
+    ["es", "¿Qué hizo en su pasantía en DTIC?", "dtic", false],
+    [
+      "es",
+      "¿Qué hacía Cristian como freelance?",
+      "independent-systems-engineer",
+      false,
+    ],
+    ["en", "Which AI credentials has he published?", "credentials-ai", false],
+    ["es", "¿Tiene certificaciones?", "credential-catalog", false],
+    ["es", "¿Qué estudió en la universidad?", "umss-lic", false],
+    ["en", "What is his English level?", "language-en", false],
+    ["es", "¿Qué laptop usa?", "uses-hardware", false],
+  ] as const;
+  for (const [locale, question, expected, strict] of questions) {
+    const { sources } = await ask(question, locale);
+    if (strict)
+      assert.deepEqual(
+        sources.map((p) => p.entity),
+        [expected],
+        question,
+      );
+    else
+      assert.ok(
+        sources.some((p) => p.entity === expected),
+        question,
+      );
+  }
+  const gated = makeAssistant(
+    fake({
+      embedQuery: async () =>
+        assert.fail("No provider call for private profile requests"),
+    }),
+  );
+  const refused = await gated("¿Cuál es tu tarifa por hora?", "es");
+  assert.equal(refused.status, "insufficient_evidence");
+  assert.deepEqual(refused.sources, []);
 });

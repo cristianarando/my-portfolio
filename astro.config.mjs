@@ -64,6 +64,11 @@ export default defineConfig({
   vite: {
     // External scripts allow a CSP without unsafe-inline while retaining ClientRouter.
     build: { assetsInlineLimit: 0 },
+    define: {
+      "import.meta.env.PORTFOLIO_BUILD_AT": JSON.stringify(
+        new Date().toISOString(),
+      ),
+    },
     plugins: [tailwindcss()],
   },
   i18n: {
