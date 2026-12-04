@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "preview": "astro preview",
+    "preview": "node scripts/preview-secure.mjs",
     "preview:secure": "node scripts/preview-secure.mjs",
     "astro": "astro",
     "check": "astro check",

@@ -176,11 +176,11 @@ The site will be available at `http://localhost:4321`.
 | Command                | Action                                                                     |
 | ---------------------- | -------------------------------------------------------------------------- |
 | `pnpm dev`             | Start local dev server at `localhost:4321`                                 |
-| `pnpm build`           | Build production site to `./dist/`                                         |
+| `pnpm build`           | Build Vercel output to `./.vercel/output/`                                 |
 | `pnpm test`            | Run content and list interaction regression tests                          |
 | `pnpm check:build`     | Validate generated HTML/XML after a build                                  |
 | `pnpm preview:secure`  | Preview at localhost:4354 with production security headers                 |
-| `pnpm preview`         | Preview the production build locally                                       |
+| `pnpm preview`         | Preview static output locally (chat API requires dev or Preview)           |
 | `pnpm check`           | Run Astro type-check and diagnostics                                       |
 | `pnpm check:i18n`      | Validate all locale files are in sync with the English source of truth     |
 | `pnpm format:check`    | Check code formatting with Prettier                                        |
@@ -383,3 +383,7 @@ This project is licensed under the **MIT License** — see the [LICENSE](LICENSE
 Built with ❤️ and [Astro](https://astro.build)
 
 </div>
+
+## Digital Twin
+
+See the [architecture, protected preview setup and evaluation guide](docs/portfolio-rag.md).
