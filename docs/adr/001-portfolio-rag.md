@@ -4,9 +4,8 @@
 
 **Context.** The existing Astro site is static, with five supported
 locales and with public evidence in project descriptions, cases and experience. Its
-normal search works for names but can miss natural questions. The reference project
-[Akash Twin](https://github.com/akashpersetti/twin) uses managed AWS inference and a
-larger conversation stack. This repository does not need to inherit it.
+normal search works for names but can miss natural questions. The assistant must serve
+portfolio evidence without turning a static site into a persistent application.
 
 **Decision.** Keep the current Astro pages static and put one endpoint on Vercel.
 Use a positive allowlist, weighted lexical comparison baseline, Gemini embeddings and
