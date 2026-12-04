@@ -636,3 +636,40 @@ test("profile questions find relevant citations across locales", async () => {
   assert.equal(refused.status, "insufficient_evidence");
   assert.deepEqual(refused.sources, []);
 });
+
+test("fallback cards deduplicate repeated source URLs such as bookshelf themes", async () => {
+  const bookshelfCorpus: Passage[] = [
+    ...en,
+    {
+      id: "en:book:notes",
+      locale: "en",
+      kind: "book",
+      entity: "book-philosophy",
+      title: "Bookshelf",
+      section: "Philosophy",
+      href: "/en/bookshelf/",
+      aliases: ["bookshelf", "books"],
+      text: "Books read in philosophy including Notes from Underground.",
+    },
+    {
+      id: "en:book:fic",
+      locale: "en",
+      kind: "book",
+      entity: "book-fiction",
+      title: "Bookshelf",
+      section: "Fiction",
+      href: "/en/bookshelf/",
+      aliases: ["bookshelf", "books"],
+      text: "Books read in fiction on the bookshelf.",
+    },
+  ];
+  const ask = makeAssistant(undefined, { getCorpus: () => bookshelfCorpus });
+  const result = await ask(
+    "Which books are in the philosophy bookshelf?",
+    "en",
+  );
+  assert.equal(result.mode, "evidence");
+  const hrefs = result.sources.map((source) => source.href);
+  assert.ok(hrefs.includes("/en/bookshelf/"));
+  assert.equal(new Set(hrefs).size, hrefs.length);
+});

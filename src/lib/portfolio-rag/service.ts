@@ -60,11 +60,17 @@ function toEvidence(p: Passage): Evidence {
 }
 
 function cards(evidence: Passage[]): Evidence[] {
-  const firstByEntity = new Map<string, Passage>();
+  const seenEntities = new Set<string>();
+  const seenHrefs = new Set<string>();
+  const picked: Passage[] = [];
   for (const p of evidence) {
-    if (!firstByEntity.has(p.entity)) firstByEntity.set(p.entity, p);
+    if (seenEntities.has(p.entity) || seenHrefs.has(p.href)) continue;
+    seenEntities.add(p.entity);
+    seenHrefs.add(p.href);
+    picked.push(p);
+    if (picked.length >= 3) break;
   }
-  return [...firstByEntity.values()].slice(0, 3).map(toEvidence);
+  return picked.map(toEvidence);
 }
 
 function normalizeCharForQuote(rawChar: string): string {

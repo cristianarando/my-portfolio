@@ -1,6 +1,16 @@
 import type { RagResult } from "../lib/portfolio-rag/service";
 import { onPageLoad } from "./page-lifecycle";
 
+type EvidenceItem = RagResult["sources"][number];
+type StoredEntry =
+  | { role: "user"; text: string }
+  | { role: "assistant"; result: RagResult };
+type StoredTurn = { question: string; entities: string[] };
+type StoredChatState = { entries: StoredEntry[]; turns: StoredTurn[] };
+
+const STORAGE_KEY = "portfolio-chat-state-v1";
+const MAX_ENTRIES = 24;
+
 type Copy = Record<
   | "empty"
   | "matches"
@@ -40,6 +50,164 @@ function safeExternalHref(raw?: string): boolean {
     );
   } catch {
     return false;
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isNonEmptyString(value: unknown): value is string {
+  return typeof value === "string" && value.trim().length > 0;
+}
+
+function isValidEvidence(value: unknown): value is EvidenceItem {
+  if (!isRecord(value)) return false;
+  if (
+    !isNonEmptyString(value.id) ||
+    !isNonEmptyString(value.entity) ||
+    !isNonEmptyString(value.title) ||
+    typeof value.href !== "string" ||
+    !ownHref(value.href) ||
+    !isNonEmptyString(value.section) ||
+    typeof value.quote !== "string"
+  ) {
+    return false;
+  }
+  if (value.links !== undefined) {
+    if (!isRecord(value.links)) return false;
+    if (
+      value.links.github !== undefined &&
+      (typeof value.links.github !== "string" ||
+        !safeExternalHref(value.links.github))
+    ) {
+      return false;
+    }
+    if (
+      value.links.live !== undefined &&
+      (typeof value.links.live !== "string" ||
+        !safeExternalHref(value.links.live))
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function isValidNotice(value: unknown): value is RagResult["notice"] {
+  if (value === undefined) return true;
+  if (!isRecord(value)) return false;
+  if (value.kind === "rate_limited") {
+    return (
+      typeof value.retryAfterSeconds === "number" &&
+      Number.isFinite(value.retryAfterSeconds)
+    );
+  }
+  if (value.kind === "provider_unavailable") return true;
+  if (value.kind === "daily_quota") return typeof value.resetAt === "string";
+  return false;
+}
+
+function isValidResult(value: unknown): value is RagResult {
+  if (!isRecord(value)) return false;
+  if (value.mode !== "hybrid-rag" && value.mode !== "evidence") return false;
+  if (
+    value.status !== "answered" &&
+    value.status !== "matches" &&
+    value.status !== "insufficient_evidence"
+  ) {
+    return false;
+  }
+  if (
+    typeof value.corpus !== "string" ||
+    !Array.isArray(value.claims) ||
+    !Array.isArray(value.sources) ||
+    !isValidNotice(value.notice)
+  ) {
+    return false;
+  }
+  const claimsValid = value.claims.every(
+    (claim) =>
+      isRecord(claim) &&
+      typeof claim.text === "string" &&
+      isNonEmptyString(claim.sourceId) &&
+      typeof claim.quote === "string",
+  );
+  return claimsValid && value.sources.every(isValidEvidence);
+}
+
+function loadState(): StoredChatState {
+  try {
+    const raw = window.sessionStorage.getItem(STORAGE_KEY);
+    if (!raw) return { entries: [], turns: [] };
+    const parsed: unknown = JSON.parse(raw);
+    if (!isRecord(parsed)) return { entries: [], turns: [] };
+
+    const entries: StoredEntry[] = [];
+    if (Array.isArray(parsed.entries)) {
+      for (const item of parsed.entries) {
+        if (!isRecord(item)) continue;
+        if (
+          item.role === "user" &&
+          isNonEmptyString(item.text) &&
+          item.text.length <= 400
+        ) {
+          entries.push({ role: "user", text: item.text });
+        } else if (item.role === "assistant" && isValidResult(item.result)) {
+          entries.push({ role: "assistant", result: item.result });
+        }
+      }
+    }
+
+    const turns: StoredTurn[] = [];
+    if (Array.isArray(parsed.turns)) {
+      for (const item of parsed.turns) {
+        if (
+          isRecord(item) &&
+          isNonEmptyString(item.question) &&
+          item.question.length <= 400 &&
+          Array.isArray(item.entities) &&
+          item.entities.every(
+            (entity) =>
+              typeof entity === "string" && /^[a-z0-9-]+$/i.test(entity),
+          )
+        ) {
+          turns.push({
+            question: item.question,
+            entities: item.entities.slice(0, 5),
+          });
+        }
+      }
+    }
+
+    return {
+      entries: entries.slice(-MAX_ENTRIES),
+      turns: turns.slice(-3),
+    };
+  } catch {
+    return { entries: [], turns: [] };
+  }
+}
+
+function saveState(state: StoredChatState) {
+  try {
+    window.sessionStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        entries: state.entries.slice(-MAX_ENTRIES),
+        turns: state.turns.slice(-3),
+      }),
+    );
+  } catch {
+    // Ignore storage quota or restricted-session failures cleanly.
+  }
+}
+
+function clearState() {
+  try {
+    window.sessionStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Ignore restricted-session failures cleanly.
   }
 }
 
@@ -83,11 +251,13 @@ export function initPortfolioChat() {
     );
 
     const c = JSON.parse(root.dataset.chatCopy ?? "{}") as Copy;
+    const saved = loadState();
     let active: AbortController | undefined;
     let timer: number | undefined;
     let retryAt = 0;
     let lastAttempt = "";
-    let turns: { question: string; entities: string[] }[] = [];
+    let entries: StoredEntry[] = saved.entries;
+    let turns: StoredTurn[] = saved.turns;
 
     const setBusy = (busy: boolean) => {
       send.disabled = busy;
@@ -99,7 +269,9 @@ export function initPortfolioChat() {
       () => {
         active?.abort();
         active = undefined;
+        entries = [];
         turns = [];
+        clearState();
         lastAttempt = "";
         retryAt = 0;
         if (timer !== undefined) {
@@ -122,6 +294,9 @@ export function initPortfolioChat() {
         if (dialog.open) return;
         dialog.showModal();
         launch.setAttribute("aria-expanded", "true");
+        if (messages.childElementCount > 0) {
+          history.scrollTop = history.scrollHeight;
+        }
         // Keep mobile keyboards closed until the visitor chooses to type.
         close.focus();
       },
@@ -205,18 +380,43 @@ export function initPortfolioChat() {
         const citedSources: {
           index: number;
           source: RagResult["sources"][number];
+          sections: string[];
+          github?: string;
+          live?: string;
         }[] = [];
         const quoteItems: { index: number; quote: string }[] = [];
+        const seenQuotes = new Set<string>();
 
         for (const claim of result.claims) {
           const source = result.sources.find((p) => p.id === claim.sourceId);
           if (!source || !ownHref(source.href)) continue;
 
-          let idx = citedIndex.get(source.id);
+          let idx = citedIndex.get(source.href);
           if (idx === undefined) {
             idx = citedSources.length + 1;
-            citedIndex.set(source.id, idx);
-            citedSources.push({ index: idx, source });
+            citedIndex.set(source.href, idx);
+            citedSources.push({
+              index: idx,
+              source,
+              sections: source.section ? [source.section] : [],
+              ...(safeExternalHref(source.links?.github)
+                ? { github: source.links!.github }
+                : {}),
+              ...(safeExternalHref(source.links?.live)
+                ? { live: source.links!.live }
+                : {}),
+            });
+          } else {
+            const existing = citedSources[idx - 1];
+            if (source.section && !existing.sections.includes(source.section)) {
+              existing.sections.push(source.section);
+            }
+            if (!existing.github && safeExternalHref(source.links?.github)) {
+              existing.github = source.links!.github;
+            }
+            if (!existing.live && safeExternalHref(source.links?.live)) {
+              existing.live = source.links!.live;
+            }
           }
 
           const p = document.createElement("p");
@@ -230,27 +430,36 @@ export function initPortfolioChat() {
           chip.setAttribute("aria-label", `${c.source}: ${source.title}`);
           p.append(chip);
           bubble.append(p);
-          quoteItems.push({ index: idx, quote: claim.quote });
+
+          const quoteKey = `${idx}\0${claim.quote}`;
+          if (!seenQuotes.has(quoteKey)) {
+            seenQuotes.add(quoteKey);
+            quoteItems.push({ index: idx, quote: claim.quote });
+          }
         }
 
         if (citedSources.length) {
           const sourcesBar = document.createElement("div");
           sourcesBar.className =
             "flex flex-wrap items-center gap-x-3 gap-y-1.5 mt-3 pt-2 border-t border-base-content/10 text-xs";
-          for (const { index, source } of citedSources) {
+          for (const {
+            index,
+            source,
+            sections,
+            github,
+            live,
+          } of citedSources) {
             const item = document.createElement("span");
             item.className = "inline-flex flex-wrap items-center gap-1.5";
-            item.append(
-              internalLink(
-                source,
-                `[${index}] ${source.title} · ${source.section}`,
-              ),
-            );
-            if (safeExternalHref(source.links?.github)) {
-              item.append(externalLink(source.links!.github!, c.repoLink));
+            const label = sections.length
+              ? `[${index}] ${source.title} · ${sections.join(", ")}`
+              : `[${index}] ${source.title}`;
+            item.append(internalLink(source, label));
+            if (github) {
+              item.append(externalLink(github, c.repoLink));
             }
-            if (safeExternalHref(source.links?.live)) {
-              item.append(externalLink(source.links!.live!, c.liveLink));
+            if (live) {
+              item.append(externalLink(live, c.liveLink));
             }
             sourcesBar.append(item);
           }
@@ -275,8 +484,10 @@ export function initPortfolioChat() {
           bubble.append(details);
         }
       } else {
+        const seenHrefs = new Set<string>();
         for (const source of result.sources) {
-          if (!ownHref(source.href)) continue;
+          if (!ownHref(source.href) || seenHrefs.has(source.href)) continue;
+          seenHrefs.add(source.href);
           const row = document.createElement("div");
           row.className = "mt-2 space-y-1";
           const header = document.createElement("div");
@@ -301,6 +512,14 @@ export function initPortfolioChat() {
         }
       }
       messages.append(bubble);
+    }
+
+    for (const entry of entries) {
+      if (entry.role === "user") {
+        messages.append(speech(entry.text, true));
+      } else {
+        draw(entry.result);
+      }
     }
 
     function cool(seconds: number) {
@@ -337,9 +556,14 @@ export function initPortfolioChat() {
       input.value = "";
       send.textContent = sendLabel;
       messages.append(speech(question, true));
-      while (messages.childElementCount > 23) {
+      entries.push({ role: "user", text: question });
+      if (entries.length > MAX_ENTRIES) {
+        entries = entries.slice(-MAX_ENTRIES);
+      }
+      while (messages.childElementCount > MAX_ENTRIES) {
         messages.firstElementChild?.remove();
       }
+      saveState({ entries, turns });
       history.scrollTop = history.scrollHeight;
       setBusy(true);
       try {
@@ -361,6 +585,13 @@ export function initPortfolioChat() {
         const result = (await response.json()) as RagResult;
         if (active !== pending) return;
         draw(result);
+        entries.push({ role: "assistant", result });
+        if (entries.length > MAX_ENTRIES) {
+          entries = entries.slice(-MAX_ENTRIES);
+        }
+        while (messages.childElementCount > MAX_ENTRIES) {
+          messages.firstElementChild?.remove();
+        }
         const entities = [
           ...new Set(result.sources.map((s) => s.entity)),
         ].slice(0, 5);
@@ -368,6 +599,7 @@ export function initPortfolioChat() {
           turns.push({ question, entities });
           if (turns.length > 3) turns = turns.slice(-3);
         }
+        saveState({ entries, turns });
         if (result.notice?.kind === "rate_limited") {
           cool(result.notice.retryAfterSeconds);
         } else {

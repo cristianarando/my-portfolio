@@ -1,0 +1,448 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { JSDOM } from "jsdom";
+import { readFileSync } from "node:fs";
+import ts from "typescript";
+import { chat as enChat } from "../src/i18n/locales/en/chat.ts";
+
+const CHAT_SCRIPT_SOURCE = ts
+  .transpileModule(readFileSync("src/scripts/portfolio-chat.ts", "utf8"), {
+    compilerOptions: {
+      module: ts.ModuleKind.ESNext,
+      target: ts.ScriptTarget.ES2022,
+    },
+  })
+  .outputText.replace(/^import[\s\S]*?from ["'][^"']+["'];\s*/gm, "")
+  .replace(
+    /export function initPortfolioChat\(/,
+    "function initPortfolioChat(",
+  );
+
+function createMemoryStorage() {
+  const map = new Map();
+  return {
+    getItem(key) {
+      return map.has(key) ? map.get(key) : null;
+    },
+    setItem(key, value) {
+      map.set(key, String(value));
+    },
+    removeItem(key) {
+      map.delete(key);
+    },
+    clear() {
+      map.clear();
+    },
+  };
+}
+
+function mountChat({
+  locale = "en",
+  storage = createMemoryStorage(),
+  fetchImpl = async () => {
+    throw new Error("Unexpected fetch");
+  },
+} = {}) {
+  const dom = new JSDOM(
+    `<!doctype html><html><body>
+      <section data-portfolio-chat data-locale="${locale}" data-chat-copy="">
+        <button type="button" data-chat-open aria-expanded="false">Open</button>
+        <dialog data-chat-dialog>
+          <button type="button" data-chat-clear>Clear</button>
+          <button type="button" data-chat-expand aria-pressed="false">Expand</button>
+          <button type="button" data-chat-close>Close</button>
+          <div data-chat-history>
+            <div data-chat-examples>
+              <button type="button" data-chat-example="How does FluentTube work?">Example</button>
+            </div>
+            <div data-chat-messages></div>
+          </div>
+          <p data-chat-status></p>
+          <p data-chat-timer></p>
+          <form data-chat-form>
+            <input data-chat-input type="text" />
+            <button type="submit" data-chat-send>Send</button>
+          </form>
+        </dialog>
+      </section>
+    </body></html>`,
+    {
+      url: "https://portfolio.test/en/",
+      runScripts: "outside-only",
+      pretendToBeVisual: true,
+    },
+  );
+
+  const w = dom.window;
+  const root = w.document.querySelector("[data-portfolio-chat]");
+  root.dataset.chatCopy = JSON.stringify(enChat);
+
+  const dialog = w.document.querySelector("[data-chat-dialog]");
+  dialog.open = false;
+  dialog.showModal = function () {
+    this.open = true;
+  };
+  dialog.close = function () {
+    if (!this.open) return;
+    this.open = false;
+    this.dispatchEvent(new w.Event("close"));
+  };
+  for (const el of [
+    w.document.querySelector("[data-chat-close]"),
+    w.document.querySelector("[data-chat-input]"),
+    w.document.querySelector("[data-chat-open]"),
+  ]) {
+    el.focus = () => {};
+  }
+
+  let dispose = () => {};
+  Object.defineProperty(w, "sessionStorage", {
+    value: storage,
+    configurable: true,
+  });
+  w.AbortSignal.any = (signals) =>
+    signals.find((s) => s?.aborted) ??
+    signals[0] ??
+    new w.AbortController().signal;
+  w.AbortSignal.timeout = () => new w.AbortController().signal;
+  Object.assign(w, {
+    fetch: (url, init) => fetchImpl(url, { ...init, signal: undefined }),
+    onPageLoad(setup) {
+      const controller = new w.AbortController();
+      const cleanup = setup(controller.signal);
+      dispose = () => {
+        controller.abort();
+        cleanup?.();
+      };
+    },
+  });
+
+  w.eval(`${CHAT_SCRIPT_SOURCE}\ninitPortfolioChat();`);
+
+  return {
+    w,
+    doc: w.document,
+    dialog,
+    openButton: w.document.querySelector("[data-chat-open]"),
+    clearButton: w.document.querySelector("[data-chat-clear]"),
+    input: w.document.querySelector("[data-chat-input]"),
+    form: w.document.querySelector("[data-chat-form]"),
+    messages: w.document.querySelector("[data-chat-messages]"),
+    cleanup() {
+      dispose();
+      w.close();
+    },
+  };
+}
+
+test("chat UI merges duplicate source URLs into a single numbered citation", async () => {
+  const payload = {
+    mode: "hybrid-rag",
+    status: "answered",
+    corpus: "en:v1",
+    claims: [
+      {
+        text: "FluentTube transcribes video locally.",
+        sourceId: "en:project:fluenttube:overview",
+        quote: "Local speech practice app.",
+      },
+      {
+        text: "Whisper WebGPU runs in the browser.",
+        sourceId: "en:project:fluenttube:architecture",
+        quote: "Runs Whisper locally with WebGPU.",
+      },
+      {
+        text: "He interned at DTIC in 2024.",
+        sourceId: "en:experience:dtic",
+        quote: "Full Stack Engineering Intern · DTIC.",
+      },
+    ],
+    sources: [
+      {
+        id: "en:project:fluenttube:overview",
+        entity: "fluenttube",
+        title: "FluentTube AI",
+        href: "/en/projects/fluenttube/",
+        section: "Overview",
+        links: { github: "https://github.com/cristianarando/fluenttube" },
+        quote: "Local speech practice app.",
+      },
+      {
+        id: "en:project:fluenttube:architecture",
+        entity: "fluenttube",
+        title: "FluentTube AI",
+        href: "/en/projects/fluenttube/",
+        section: "Architecture",
+        links: { github: "https://github.com/cristianarando/fluenttube" },
+        quote: "Runs Whisper locally with WebGPU.",
+      },
+      {
+        id: "en:experience:dtic",
+        entity: "dtic",
+        title: "Experience",
+        href: "/en/#experience-dtic",
+        section: "DTIC Internship",
+        quote: "Full Stack Engineering Intern · DTIC.",
+      },
+    ],
+  };
+
+  const view = mountChat({
+    fetchImpl: async () =>
+      new Response(JSON.stringify(payload), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }),
+  });
+
+  view.openButton.click();
+  view.input.value = "How does FluentTube work?";
+  view.form.dispatchEvent(
+    new view.w.Event("submit", { bubbles: true, cancelable: true }),
+  );
+  await new Promise((resolve) => setTimeout(resolve, 25));
+
+  const bubbles = view.messages.querySelectorAll(".portfolio-chat__bubble");
+  assert.equal(bubbles.length, 2);
+
+  const answerBubble = bubbles[1];
+  const claimChips = [...answerBubble.querySelectorAll("p > a.badge")].map(
+    (a) => a.textContent,
+  );
+  assert.deepEqual(claimChips, ["[1]", "[1]", "[2]"]);
+
+  const sourceItems = [...answerBubble.querySelectorAll("div.border-t > span")];
+  assert.equal(sourceItems.length, 2);
+  assert.match(
+    sourceItems[0].querySelector("a.link-primary").textContent,
+    /^\[1\] FluentTube AI · Overview, Architecture$/,
+  );
+  assert.equal(
+    sourceItems[0].querySelectorAll('a[target="_blank"]').length,
+    1,
+    "Repository external link renders only once per merged URL",
+  );
+  assert.match(
+    sourceItems[1].querySelector("a.link-primary").textContent,
+    /^\[2\] Experience · DTIC Internship$/,
+  );
+
+  const quotes = [...answerBubble.querySelectorAll("details blockquote")].map(
+    (q) => q.textContent,
+  );
+  assert.deepEqual(quotes, [
+    "[1] “Local speech practice app.”",
+    "[1] “Runs Whisper locally with WebGPU.”",
+    "[2] “Full Stack Engineering Intern · DTIC.”",
+  ]);
+
+  view.cleanup();
+});
+
+test("chat UI deduplicates identical hrefs in fallback mode", async () => {
+  const payload = {
+    mode: "evidence",
+    status: "matches",
+    corpus: "en:v1",
+    claims: [],
+    sources: [
+      {
+        id: "en:book:notes",
+        entity: "book-philosophy",
+        title: "Bookshelf",
+        href: "/en/bookshelf/",
+        section: "Philosophy",
+        quote: "Notes from Underground.",
+      },
+      {
+        id: "en:book:fic",
+        entity: "book-fiction",
+        title: "Bookshelf",
+        href: "/en/bookshelf/",
+        section: "Fiction",
+        quote: "Crime and Punishment.",
+      },
+      {
+        id: "en:blog:shelf",
+        entity: "article-shelf",
+        title: "My Bookshelf",
+        href: "/en/blog/my-bookshelf/",
+        section: "Essay",
+        quote: "Why I keep a public reading list.",
+      },
+    ],
+  };
+
+  const view = mountChat({
+    fetchImpl: async () =>
+      new Response(JSON.stringify(payload), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }),
+  });
+
+  view.openButton.click();
+  view.input.value = "books";
+  view.form.dispatchEvent(
+    new view.w.Event("submit", { bubbles: true, cancelable: true }),
+  );
+  await new Promise((resolve) => setTimeout(resolve, 25));
+
+  const links = [...view.messages.querySelectorAll("a.link-primary")].map((a) =>
+    a.getAttribute("href"),
+  );
+  assert.deepEqual(links, ["/en/bookshelf/", "/en/blog/my-bookshelf/"]);
+  view.cleanup();
+});
+
+test("chat UI persists conversation and 3-turn context across page navigations and clears cleanly", async () => {
+  const storage = createMemoryStorage();
+  const requests = [];
+  const makeFetch = () => async (_url, init) => {
+    const body = JSON.parse(String(init.body));
+    requests.push(body);
+    return new Response(
+      JSON.stringify({
+        mode: "hybrid-rag",
+        status: "answered",
+        corpus: "en:v1",
+        claims: [
+          {
+            text: "FluentTube is open source.",
+            sourceId: "en:project:fluenttube:overview",
+            quote: "MIT licensed open source project.",
+          },
+        ],
+        sources: [
+          {
+            id: "en:project:fluenttube:overview",
+            entity: "fluenttube",
+            title: "FluentTube AI",
+            href: "/en/projects/fluenttube/",
+            section: "Overview",
+            links: { github: "https://github.com/cristianarando/fluenttube" },
+            quote: "MIT licensed open source project.",
+          },
+        ],
+      }),
+      { status: 200, headers: { "content-type": "application/json" } },
+    );
+  };
+
+  const page1 = mountChat({ storage, fetchImpl: makeFetch() });
+  page1.openButton.click();
+  page1.input.value = "How does FluentTube work?";
+  page1.form.dispatchEvent(
+    new page1.w.Event("submit", { bubbles: true, cancelable: true }),
+  );
+  await new Promise((resolve) => setTimeout(resolve, 25));
+
+  const citationLink = page1.messages.querySelector("a.link-primary");
+  citationLink.addEventListener("click", (e) => e.preventDefault());
+  citationLink.dispatchEvent(
+    new page1.w.MouseEvent("click", {
+      bubbles: true,
+      cancelable: true,
+      button: 0,
+    }),
+  );
+  assert.equal(
+    page1.dialog.open,
+    false,
+    "clicking citation closes dialog for reading",
+  );
+  page1.cleanup();
+
+  // Simulate navigating to the project page with fresh DOM and shared sessionStorage.
+  const page2 = mountChat({ storage, fetchImpl: makeFetch() });
+  assert.equal(
+    page2.messages.querySelectorAll(".portfolio-chat__bubble").length,
+    2,
+    "conversation restores automatically after navigation",
+  );
+  page2.openButton.click();
+  page2.input.value = "Is it open source?";
+  page2.form.dispatchEvent(
+    new page2.w.Event("submit", { bubbles: true, cancelable: true }),
+  );
+  await new Promise((resolve) => setTimeout(resolve, 25));
+
+  assert.equal(requests.length, 2);
+  assert.deepEqual(requests[1].history, [
+    { question: "How does FluentTube work?", entities: ["fluenttube"] },
+  ]);
+  assert.equal(
+    page2.messages.querySelectorAll(".portfolio-chat__bubble").length,
+    4,
+  );
+
+  page2.clearButton.click();
+  assert.equal(page2.messages.childElementCount, 0);
+  assert.equal(storage.getItem("portfolio-chat-state-v1"), null);
+
+  page2.input.value = "Another topic";
+  page2.form.dispatchEvent(
+    new page2.w.Event("submit", { bubbles: true, cancelable: true }),
+  );
+  await new Promise((resolve) => setTimeout(resolve, 25));
+  assert.equal(requests[2].history, undefined);
+  page2.cleanup();
+});
+
+test("chat UI ignores corrupt/unsafe stored entries and survives throwing sessionStorage", () => {
+  const storage = createMemoryStorage();
+  storage.setItem(
+    "portfolio-chat-state-v1",
+    JSON.stringify({
+      entries: [
+        { role: "user", text: "Valid question" },
+        {
+          role: "assistant",
+          result: {
+            mode: "evidence",
+            status: "matches",
+            corpus: "en:v1",
+            claims: [],
+            sources: [
+              {
+                id: "bad",
+                entity: "bad",
+                title: "Bad",
+                href: "javascript:alert(1)",
+                section: "Bad",
+                quote: "xss",
+              },
+            ],
+          },
+        },
+        "corrupt-entry",
+      ],
+      turns: [{ question: "Bad turn", entities: ["../bad"] }],
+    }),
+  );
+
+  const view1 = mountChat({ storage });
+  assert.equal(
+    view1.messages.querySelectorAll('a[href^="javascript:"]').length,
+    0,
+  );
+  assert.equal(view1.messages.childElementCount, 1);
+  view1.cleanup();
+
+  const brokenStorage = {
+    getItem() {
+      throw new Error("SecurityError");
+    },
+    setItem() {
+      throw new Error("QuotaExceededError");
+    },
+    removeItem() {
+      throw new Error("SecurityError");
+    },
+  };
+  const view2 = mountChat({ storage: brokenStorage });
+  assert.equal(view2.messages.childElementCount, 0);
+  view2.openButton.click();
+  view2.clearButton.click();
+  view2.cleanup();
+});
