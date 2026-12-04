@@ -354,7 +354,7 @@ export function initPortfolioChat() {
           signal: AbortSignal.any([
             signal,
             pending.signal,
-            AbortSignal.timeout(12500),
+            AbortSignal.timeout(18000),
           ]),
         });
         if (!response.ok) throw new Error("unavailable");

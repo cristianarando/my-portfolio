@@ -232,7 +232,7 @@ export function makeAssistant(
     onEvent = (_event: string) => {
       void _event;
     },
-    signalTimeout = 9500,
+    signalTimeout = 14500,
     getCorpus = corpusFor,
     getLexicalIndex,
     vectorSnapshot,

@@ -589,6 +589,7 @@ test("profile questions find relevant citations across locales", async () => {
   const ask = makeAssistant();
   const questions = [
     ["es", "¿Cómo funciona FluentTube?", "fluenttube", true],
+    ["en", "how does fluentube work?", "fluenttube", true],
     ["es", "¿Qué proyectos tiene Cristian?", "project-catalog", false],
     ["en", "What does OneLink SaaS do?", "onelink-saas", true],
     ["en", "Which backend skills does Cristian list?", "skill-backend", false],

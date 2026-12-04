@@ -18,7 +18,7 @@ flowchart LR
     BGE --> Semantic
     Keywords --> Fused["Reciprocal rank fusion + follow-up resolution"]
     Semantic --> Fused
-    Fused --> LLM["Gemma 4 generation (strict json_schema)"]
+    Fused --> LLM["Gemma 4 generation (non-thinking json_object)"]
     LLM --> Check["Canonical quote verification per claim"]
     Check --> Chat
     Keywords -->|"No provider or unavailable"| Chat
@@ -55,7 +55,7 @@ The index excludes private files, drafts, unpublished articles, external reposit
 - **Precomputed vector snapshot:** Static corpus passages are keyed by SHA-256 (`passageHash`) and stored as Int8-quantized embeddings (`@cf/baai/bge-m3`) in `src/data/portfolio-rag-vectors.json`. When populated via `pnpm rag:index`, Vercel cold starts perform **zero** document embedding calls and only embed missing deltas in parallel batches if new content was pushed without re-running the indexer.
 - **Multilingual retrieval:** `Intl.Segmenter` tokenizes Latin scripts (`en`, `es`, `de`), Cyrillic (`ru`), and Japanese (`ja`) while preserving kana dakuten. Precomputed BM25 indices per locale use soft intent boosting (`intentKinds`) instead of hard boolean exclusion so cross-domain queries (such as FastAPI experience across projects and skills) still find all relevant evidence.
 - **Bounded conversational continuity:** The dialog sends up to 3 previous turns (`{ question, entities }[]`) so follow-up questions (_"Is it open source?"_, _"What stack did he use there?"_) preserve the referenced project without changing third-person voice or bypassing private-question guards.
-- **Strict schema & resilient quote verification:** Workers AI runs Gemma 4 26B A4B with `max_tokens: 1500` and `response_format: { type: "json_schema", json_schema: claimResponseJsonSchema }`. `verifyClaims` validates each claim independently and maps minor typographical variations (curly quotes, dashes, spacing) back to the exact canonical substring inside `passage.text`.
+- **Low-latency JSON grounding & resilient quote verification:** Workers AI runs Gemma 4 26B A4B with `chat_template_kwargs: { enable_thinking: false }`, `max_tokens: 900`, and `response_format: { type: "json_object" }` (avoiding Cloudflare's guided `json_schema` stall and default chain-of-thought latency, keeping generation around ~4.7 s and ~14 Neurons per reply). `verifyClaims` validates each claim independently and maps minor typographical variations (curly quotes, dashes, spacing) back to the exact canonical substring inside `passage.text`.
 
 ## Provider routing and rate limits
 

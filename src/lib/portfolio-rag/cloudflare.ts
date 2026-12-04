@@ -1,5 +1,4 @@
 import {
-  claimResponseJsonSchema,
   evidencePayload,
   groundingInstruction,
   ProviderDailyQuota,
@@ -148,13 +147,11 @@ export function cloudflareProvider(
           model,
           stream: false,
           temperature: 0,
-          max_tokens: 1500,
+          max_tokens: 900,
           ...(model === defaultCloudflareModel
             ? {
-                response_format: {
-                  type: "json_schema",
-                  json_schema: claimResponseJsonSchema,
-                },
+                response_format: { type: "json_object" },
+                chat_template_kwargs: { enable_thinking: false },
               }
             : {}),
           messages: [

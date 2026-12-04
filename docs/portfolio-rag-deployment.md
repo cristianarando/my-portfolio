@@ -6,7 +6,7 @@ This guide covers [My Portfolio PR #5](https://github.com/cristianarando/my-port
 
 1. Open [Cloudflare Workers AI](https://dash.cloudflare.com/?to=/:account/workers-ai). Verify that the selected account is on **Workers Free** and follow the [REST API setup](https://developers.cloudflare.com/workers-ai/get-started/rest-api/). Do not upgrade the plan, attach a paid inference route, or enable AI Gateway billing for this setup.
 2. From **Use REST API**, copy the **Account ID** and create a **Workers AI API Token**. Scope the token to this account; use the template, not a Global API Key. Cloudflare documents `Workers AI - Read` and `Workers AI - Edit` for a manually created token.
-3. The current default is [Gemma 4 26B A4B](https://developers.cloudflare.com/workers-ai/models/gemma-4-26b-a4b-it/) (`@cf/google/gemma-4-26b-a4b-it`) with structured JSON Schema output for text and [BGE-M3](https://developers.cloudflare.com/workers-ai/models/bge-m3/) (`@cf/baai/bge-m3`) for multilingual embeddings.
+3. The current default is [Gemma 4 26B A4B](https://developers.cloudflare.com/workers-ai/models/gemma-4-26b-a4b-it/) (`@cf/google/gemma-4-26b-a4b-it`) with non-thinking JSON output (`enable_thinking: false`, `json_object`) for text and [BGE-M3](https://developers.cloudflare.com/workers-ai/models/bge-m3/) (`@cf/baai/bge-m3`) for multilingual embeddings.
 4. Workers Free currently includes **10,000 Neurons per day** across the account, resetting at **00:00 UTC**. On Workers Free, excess requests fail (`3036`) rather than creating a bill.
 
 ## 2. Precompute the Int8 vector snapshot (Recommended)

@@ -14,8 +14,7 @@ Cloudflare Workers AI generation on a dedicated Free account, `@cf/baai/bge-m3`
 embeddings stored offline as an Int8-quantized SHA-256 snapshot (with parallel
 delta fallback for unindexed passages), `Intl.Segmenter`-based multilingual BM25
 with soft intent boosting, and reciprocal rank fusion. The default text model is
-`@cf/google/gemma-4-26b-a4b-it` using strict `json_schema` structured outputs
-and a 1,500-token completion budget to accommodate reasoning tokens. Apply a
+`@cf/google/gemma-4-26b-a4b-it` with `chat_template_kwargs: { enable_thinking: false }`, `response_format: { type: "json_object" }`, and a 900-token completion limit (because default thinking mode and Cloudflare's `json_schema` compiler stall past 15s on Workers AI). Apply a
 dual-tier rate limiter (per hashed IP + provider-aware global burst ceiling).
 Cloudflare's account quota (`3036`) enforces the hard no-overage cap until
 `00:00 UTC`. Keep Gemini optional for local development or a protected Preview

@@ -19,12 +19,12 @@ export type LexicalIndex = {
 
 const stops = new Set(
   (
-    "a al an and are as at be by can did do does for from had has have he his how i in is it its list lists me my of on or our she that the their them there they this to use used uses was were what when where which who why will with you your " +
-    "como cual cuales cuando de del dia donde el en entre es esa ese eso esta este fue hace hacen hacer hay la las lista lo los mas me mi o para pero por que se si sin sobre su sus te tiene tienen tu un una unas uno unos usa usar y ya " +
-    "aber als am an auch auf aus bei bin bis das dass dein dem den der des die dies doch du ein eine einem einen einer eines er es euer fur gibt hat habe haben ich ihr ihre im in ist liste mit nach nicht noch nur oder seid sein seine sich sie sind so uber um und uns unter von vor war was weise welche welcher welches wenn wer wie wir wird zu zum zur nutzt nutzen " +
-    "без бы в во вы да для до его ее если есть еще же за и из или имеет им их к как какие какой какую каких ко кто ли либо меня мне может мы на над не нет ни но о об однако он она они оно от по под при про с со список так также такой там те тем то того тоже только ты у уже хотя что чтобы эта эти это этот я использует " +
-    "これ それ あれ この その あの どれ ここ そこ あそこ です ます した する いる ある なる できる こと もの ため について として から まで より など どの どこ だれ なに なん いつ なぜ どう 一覧 リスト あります " +
-    "cristian arando funciona works published publicado publicada publicados publicadas construir construyo diferencia diferencias comparar compare"
+    "a al an and are as at be by can did do does for from had has have he his how i in is it its list lists me my of on or our she that the their them there they this to use used uses was were what when where which who why will with work worked working works you your " +
+    "como cual cuales cuando de del dia donde el en entre es esa ese eso esta este fue funciona funcionan funcionar hace hacen hacer hay la las lista lo los mas me mi o para pero por que se si sin sobre su sus te tiene tienen tu un una unas uno unos usa usar y ya " +
+    "aber als am an auch auf aus bei bin bis das dass dein dem den der des die dies doch du ein eine einem einen einer eines er es euer fur funktioniert funktionieren gibt hat habe haben ich ihr ihre im in ist liste mit nach nicht noch nur oder seid sein seine sich sie sind so uber um und uns unter von vor war was weise welche welcher welches wenn wer wie wir wird zu zum zur nutzt nutzen " +
+    "без бы в во вы да для до его ее если есть еще же за и из или имеет им их к как какие какой какую каких ко кто ли либо меня мне может мы на над не нет ни но о об однако он она они оно от по под при про работает работают с со список так также такой там те тем то того тоже только ты у уже хотя что чтобы эта эти это этот я использует " +
+    "これ それ あれ この その あの どれ ここ そこ あそこ です ます した する いる ある なる できる こと もの ため について として から まで より など どの どこ だれ なに なん いつ なぜ どう 動く 動きます 一覧 リスト あります " +
+    "cristian arando published publicado publicada publicados publicadas construir construyo diferencia diferencias comparar compare"
   ).split(" "),
 );
 
@@ -169,7 +169,18 @@ export function lexicalRank(
   const effectiveLocale = locale ?? idx.locale;
   const original = [...new Set(tokens(question, effectiveLocale))];
   const specific = original.filter((word) => !categoryFilterTokens.test(word));
-  const query = specific.length ? specific : original;
+  const querySet = new Set(specific.length ? specific : original);
+  const mentioned = mentionedProjects(
+    idx.rows.map((row) => row.passage),
+    question,
+  );
+  for (const id of mentioned) {
+    const primary = projectNameAliases[id]?.[0] ?? id.replaceAll("-", " ");
+    for (const part of primary.split(/\s+/)) {
+      if (part.length >= 2) querySet.add(part);
+    }
+  }
+  const query = [...querySet];
   if (!query.length) return [];
 
   const { kinds, isCatalogQuery } = intentKinds(question);
@@ -297,28 +308,64 @@ export function isPrivateProfileQuestion(question: string) {
 }
 
 const projectNameAliases: Record<string, string[]> = {
-  "kerr-spacetime-workstation": ["kerr"],
-  "crowdsafe-physics": ["crowdsafe"],
+  "kerr-spacetime-workstation": ["kerr", "kerr spacetime"],
+  "crowdsafe-physics": ["crowdsafe", "crowd safe"],
   "reservation-microsystem": ["reservation microsystem", "reservas app"],
   "inside-link": ["inside link", "insidelink"],
-  fluenttube: ["fluenttube"],
-  microstore: ["microstore", "blueshift"],
-  "onelink-saas": ["onelink saas", "onelink"],
+  fluenttube: ["fluenttube", "fluentube", "fluent tube"],
+  microstore: ["microstore", "micro store", "blueshift"],
+  "onelink-saas": ["onelink saas", "onelink", "one link"],
   "explora-bolivia": ["explora bolivia"],
   "maxi-basquet": ["maxi basquet", "maxibasquet"],
   "long-old-live": ["long old live", "longoldlive"],
 };
 
+function withinOneEdit(a: string, b: string): boolean {
+  if (a === b) return true;
+  if (Math.abs(a.length - b.length) > 1) return false;
+  if (a.length === b.length) {
+    let diffs = 0;
+    for (let i = 0; i < a.length; i++) {
+      if (a[i] !== b[i] && ++diffs > 1) return false;
+    }
+    return true;
+  }
+  const [short, long] = a.length < b.length ? [a, b] : [b, a];
+  let i = 0;
+  let j = 0;
+  let skipped = false;
+  while (i < short.length && j < long.length) {
+    if (short[i] === long[j]) {
+      i++;
+      j++;
+    } else if (skipped) {
+      return false;
+    } else {
+      skipped = true;
+      j++;
+    }
+  }
+  return true;
+}
+
 export function mentionedProjects(corpus: Passage[], question: string) {
-  const normalized =
-    " " + (normalizeLatin(question).match(/[a-z0-9]+/g) ?? []).join(" ") + " ";
+  const latinTokens = normalizeLatin(question).match(/[a-z0-9]+/g) ?? [];
+  const normalized = " " + latinTokens.join(" ") + " ";
   return new Set(
     corpus
       .filter((p) => p.kind === "project" && p.entity !== "project-catalog")
       .map((p) => p.entity)
       .filter((id) => {
         const aliases = projectNameAliases[id] ?? [id.replaceAll("-", " ")];
-        return aliases.some((name) => normalized.includes(" " + name + " "));
+        return aliases.some(
+          (name) =>
+            normalized.includes(" " + name + " ") ||
+            (!name.includes(" ") &&
+              name.length >= 7 &&
+              latinTokens.some(
+                (tok) => tok.length >= 7 && withinOneEdit(tok, name),
+              )),
+        );
       }),
   );
 }

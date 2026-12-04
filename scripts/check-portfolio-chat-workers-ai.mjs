@@ -39,8 +39,9 @@ globalThis.fetch = async (input, init) => {
   }
   modelCalls++;
   assert.ok(url.pathname.endsWith("/chat/completions"));
-  assert.equal(body.max_tokens, 1500);
-  assert.equal(body.response_format?.type, "json_schema");
+  assert.equal(body.max_tokens, 900);
+  assert.equal(body.response_format?.type, "json_object");
+  assert.deepEqual(body.chat_template_kwargs, { enable_thinking: false });
   const { evidence } = JSON.parse(body.messages[1].content);
   const sys = body.messages[0].content;
   const cited = evidence.find((source) => source.id.includes(":fluenttube:"));
@@ -155,7 +156,7 @@ try {
   assert.equal(anyCalls, before);
   assert.equal(modelCalls, 13);
   console.log(
-    "Production function: 5-locale cited replies, json_schema, follow-ups, per-IP limits, and daily-quota fallback verified with mocked Workers AI; Gemini did not receive requests.",
+    "Production function: 5-locale cited replies, non-thinking JSON mode, follow-ups, per-IP limits, and daily-quota fallback verified with mocked Workers AI; Gemini did not receive requests.",
   );
 } finally {
   globalThis.fetch = ORIGINAL_FETCH;

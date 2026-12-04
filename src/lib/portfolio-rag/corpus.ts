@@ -224,6 +224,7 @@ const localeBundles = {
 
 const projectAliases: Record<ProjectId, string[]> = {
   fluenttube: [
+    "fluentube",
     "british english",
     "inglés británico",
     "britisches englisch",
