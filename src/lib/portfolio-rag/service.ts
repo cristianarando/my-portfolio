@@ -7,7 +7,9 @@ import {
 } from "./corpus.ts";
 import {
   fuse,
+  intentKinds,
   isPrivateProfileQuestion,
+  isSmallTalkOrMeta,
   lexicalRank,
   mentionedProjects,
   normalizeLatin,
@@ -233,12 +235,12 @@ export function verifyClaims(
   return accepted.length > 0 ? accepted : null;
 }
 
-function sanitizeReply(raw: unknown): string | undefined {
+function sanitizeReply(raw: unknown, maxLength = 650): string | undefined {
   if (typeof raw !== "string") return undefined;
   const trimmed = raw.trim();
   if (
     !trimmed ||
-    trimmed.length > 650 ||
+    trimmed.length > maxLength ||
     /https?:|\bwww\.|<[^>]+>/i.test(trimmed)
   ) {
     return undefined;
@@ -247,9 +249,30 @@ function sanitizeReply(raw: unknown): string | undefined {
 }
 
 type VerifiedOutput =
-  | { status: "answered"; claims: Claim[] }
+  | { status: "answered"; reply: string; claims: Claim[] }
   | { status: "conversational"; reply: string }
   | { status: "insufficient_evidence"; reply?: string };
+
+function verifyQuotes(rawQuotes: unknown, evidence: Passage[]): Claim[] {
+  if (!Array.isArray(rawQuotes)) return [];
+  const accepted: Claim[] = [];
+  const seen = new Set<string>();
+  for (const item of rawQuotes) {
+    if (!item || typeof item !== "object") continue;
+    const { sourceId, quote } = item as { sourceId?: unknown; quote?: unknown };
+    if (typeof sourceId !== "string" || typeof quote !== "string") continue;
+    const passage = evidence.find((p) => p.id === sourceId);
+    if (!passage) continue;
+    const canonicalQuote = matchQuoteInPassage(passage.text, quote);
+    if (!canonicalQuote) continue;
+    const key = `${sourceId}\0${canonicalQuote}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    accepted.push({ text: canonicalQuote, sourceId, quote: canonicalQuote });
+    if (accepted.length >= 3) break;
+  }
+  return accepted;
+}
 
 function verifyModelOutput(
   raw: unknown,
@@ -259,26 +282,83 @@ function verifyModelOutput(
   const output = raw as {
     status?: unknown;
     reply?: unknown;
+    quotes?: unknown;
     claims?: unknown;
   };
+  const hasQuotes = Array.isArray(output.quotes) && output.quotes.length > 0;
   const hasClaims = Array.isArray(output.claims) && output.claims.length > 0;
   if (output.status === "conversational") {
-    const reply = sanitizeReply(output.reply);
-    return !hasClaims && reply ? { status: "conversational", reply } : null;
+    const reply = sanitizeReply(output.reply, 1400);
+    return !hasQuotes && !hasClaims && reply
+      ? { status: "conversational", reply }
+      : null;
   }
   if (output.status === "insufficient_evidence") {
-    if (hasClaims) return null;
-    const reply = sanitizeReply(output.reply);
+    if (hasQuotes || hasClaims) return null;
+    const reply = sanitizeReply(output.reply, 1400);
     return {
       status: "insufficient_evidence",
       ...(reply ? { reply } : {}),
     };
   }
   if (output.status === "answered") {
+    const reply = sanitizeReply(output.reply, 1400);
+    if (reply && hasQuotes) {
+      const claims = verifyQuotes(output.quotes, evidence);
+      if (claims.length > 0) {
+        return { status: "answered", reply, claims };
+      }
+    }
     const claims = verifyClaims(raw, evidence);
-    return claims && claims.length > 0 ? { status: "answered", claims } : null;
+    if (claims && claims.length > 0) {
+      return {
+        status: "answered",
+        reply: reply ?? claims.map((c) => c.text).join("\n\n"),
+        claims,
+      };
+    }
+    return null;
   }
   return null;
+}
+
+const coreEntityOrder = [
+  "about",
+  "experience-catalog",
+  "umss-lic",
+  "umss-dip",
+  "language-en",
+  "language-es",
+  "project-catalog",
+] as const;
+
+function coreProfilePassages(corpus: Passage[]): Passage[] {
+  const picked: Passage[] = [];
+  const seen = new Set<string>();
+  for (const entity of coreEntityOrder) {
+    const match = corpus.find((p) => p.entity === entity);
+    if (match && !seen.has(match.id)) {
+      seen.add(match.id);
+      picked.push(match);
+    }
+  }
+  return picked.length ? picked : corpus.slice(0, 2);
+}
+
+function mergeContextPassages(
+  selected: Passage[],
+  core: Passage[],
+  limit = 9,
+): Passage[] {
+  const merged = [...selected];
+  const seen = new Set(merged.map((p) => p.id));
+  for (const passage of core) {
+    if (merged.length >= limit) break;
+    if (seen.has(passage.id)) continue;
+    seen.add(passage.id);
+    merged.push(passage);
+  }
+  return merged;
 }
 
 export function makeAssistant(
@@ -373,13 +453,14 @@ export function makeAssistant(
       return emptyInsufficient();
     }
 
-    const history = context?.history?.slice(-3) ?? [];
+    const history = context?.history?.slice(-6) ?? [];
     const { retrievalQuery, carriedEntities } = resolveFollowUp(
       question,
       history,
       corpus,
       locale,
     );
+    const coreProfile = coreProfilePassages(corpus);
     const lexical = lexicalRank(
       getLexicalIndex ? getLexicalIndex(locale) : corpus,
       retrievalQuery,
@@ -430,24 +511,33 @@ export function makeAssistant(
       : timeout;
     try {
       signal.throwIfAborted();
-      const [vectors, q] = await Promise.all([
-        index(locale, version, corpus, signal),
-        provider.embedQuery(retrievalQuery, signal),
-      ]);
-      signal.throwIfAborted();
-      const ranked = fuse(
-        [lexical, semanticRank(corpus, vectors, q)],
-        30,
-        retrievalQuery,
-      );
-      let selected = pickEvidence(ranked, retrievalQuery, 5, carriedEntities);
-      if (!selected.length) {
-        selected = ownerBio();
+      let selected: Passage[];
+      if (isSmallTalkOrMeta(question)) {
+        selected = coreProfile;
+      } else {
+        const [vectors, q] = await Promise.all([
+          index(locale, version, corpus, signal),
+          provider.embedQuery(retrievalQuery, signal),
+        ]);
+        signal.throwIfAborted();
+        const ranked = fuse(
+          [lexical, semanticRank(corpus, vectors, q)],
+          30,
+          retrievalQuery,
+        );
+        selected = pickEvidence(ranked, retrievalQuery, 5, carriedEntities);
       }
-      if (!selected.length) return emptyInsufficient();
+      const contextPassages = mergeContextPassages(selected, coreProfile);
+      if (!contextPassages.length) return emptyInsufficient();
       const verified = verifyModelOutput(
-        await provider.generate(question, locale, selected, signal, history),
-        selected,
+        await provider.generate(
+          question,
+          locale,
+          contextPassages,
+          signal,
+          history,
+        ),
+        contextPassages,
       );
       signal.throwIfAborted();
       if (!verified) {
@@ -481,11 +571,32 @@ export function makeAssistant(
       }
       const claims = verified.claims;
       const ids = new Set(claims.map((claim) => claim.sourceId));
-      const sources = selected.filter((p) => ids.has(p.id)).map(toEvidence);
+      const { kinds } = intentKinds(question);
+      const asksBlog =
+        kinds.has("article") ||
+        /\b(?:hello\s*world|blog|article|essay|articulo|ensayo)\b/i.test(
+          normalizeLatin(question),
+        );
+      let sources = contextPassages
+        .filter((p) => ids.has(p.id))
+        .map(toEvidence);
+      if (
+        !asksBlog &&
+        sources.some((s) => s.entity !== "article-hello-world")
+      ) {
+        sources = sources.filter((s) => s.entity !== "article-hello-world");
+      }
+      const dedupedSources: Evidence[] = [];
+      const seenSourceHrefs = new Set<string>();
+      for (const src of sources) {
+        if (seenSourceHrefs.has(src.href)) continue;
+        seenSourceHrefs.add(src.href);
+        dedupedSources.push(src);
+      }
       if (
         mentionedEntities.size > 1 &&
         [...mentionedEntities].some(
-          (id) => !sources.some((s) => s.entity === id),
+          (id) => !dedupedSources.some((s) => s.entity === id),
         )
       ) {
         onEvent("incomplete_comparison");
@@ -495,8 +606,9 @@ export function makeAssistant(
         mode: "hybrid-rag",
         status: "answered",
         corpus: version,
+        reply: verified.reply,
         claims,
-        sources,
+        sources: dedupedSources,
       };
     } catch (failure) {
       if (failure instanceof ProviderDailyQuota) {

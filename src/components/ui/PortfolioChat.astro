@@ -1,6 +1,8 @@
 ---
+import { getImage } from "astro:assets";
 import { chatByLang } from "../../i18n/chat";
 import type { Lang } from "../../i18n/utils";
+import twinAvatar from "../../assets/images/digital-twin-avatar.webp";
 
 interface Props {
   lang: Lang;
@@ -8,12 +10,19 @@ interface Props {
 }
 const { lang, article } = Astro.props;
 const c = chatByLang[lang];
+const avatar = await getImage({
+  src: twinAvatar,
+  width: 128,
+  height: 128,
+  format: "webp",
+});
 ---
 
 <section
   class:list={["portfolio-chat", { "portfolio-chat--article": article }]}
   data-portfolio-chat
   data-locale={lang}
+  data-avatar-src={avatar.src}
   data-chat-copy={JSON.stringify(c)}
 >
   <button
@@ -27,12 +36,12 @@ const c = chatByLang[lang];
   >
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      width="26"
-      height="26"
+      width="21"
+      height="21"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      stroke-width="1.9"
+      stroke-width="1.8"
       stroke-linecap="round"
       stroke-linejoin="round"
       class="shrink-0"
@@ -50,14 +59,29 @@ const c = chatByLang[lang];
   >
     <div class="portfolio-chat__grid">
       <header class="flex items-center justify-between gap-3 p-4 border-b border-base-content/10">
-        <div>
-          <h2
-            id="portfolio-chat-title"
-            class="text-base font-semibold tracking-tight"
-          >
-            Digital Twin
-          </h2>
-          <p class="text-xs text-base-content/75">{c.heading}</p>
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="relative shrink-0">
+            <img
+              src={avatar.src}
+              alt=""
+              width="38"
+              height="38"
+              class="portfolio-chat__avatar w-9 h-9 rounded-full object-cover ring-1 ring-primary/40"
+            />
+            <span
+              class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-success ring-2 ring-base-200"
+              aria-hidden="true"
+            ></span>
+          </div>
+          <div class="min-w-0">
+            <h2
+              id="portfolio-chat-title"
+              class="text-base font-semibold tracking-tight leading-tight"
+            >
+              Digital Twin
+            </h2>
+            <p class="text-xs text-base-content/75 truncate">{c.heading}</p>
+          </div>
         </div>
         <div class="flex items-center gap-1">
           <button
@@ -125,7 +149,16 @@ const c = chatByLang[lang];
         </div>
       </header>
       <div class="portfolio-chat__history px-4 py-3" data-chat-history>
-        <p class="portfolio-chat__bubble bg-base-100">{c.intro}</p>
+        <div class="portfolio-chat__row">
+          <img
+            src={avatar.src}
+            alt=""
+            width="28"
+            height="28"
+            class="portfolio-chat__row-avatar rounded-full object-cover ring-1 ring-primary/35 shrink-0"
+          />
+          <p class="portfolio-chat__bubble bg-base-100">{c.intro}</p>
+        </div>
         <div class="grid gap-2 mt-3" data-chat-examples>
           {c.examples.map((question) => (
             <button
@@ -199,8 +232,8 @@ const c = chatByLang[lang];
     right: var(--chat-gap);
     bottom: var(--chat-bottom);
     z-index: 38;
-    width: 3.35rem;
-    height: 3.35rem;
+    width: 3.1rem;
+    height: 3.1rem;
     padding: 0;
   }
   .portfolio-chat__dialog {
@@ -241,15 +274,72 @@ const c = chatByLang[lang];
     overflow: auto;
     overscroll-behavior: contain;
   }
+  .portfolio-chat :global(.portfolio-chat__row) {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.55rem;
+  }
+  .portfolio-chat :global(.portfolio-chat__row-avatar) {
+    width: 1.75rem;
+    height: 1.75rem;
+    flex-shrink: 0;
+  }
   .portfolio-chat :global(.portfolio-chat__bubble) {
-    border-radius: 0.9rem;
-    padding: 0.7rem 0.85rem;
+    border-radius: 0.95rem;
+    padding: 0.7rem 0.9rem;
     font-size: 0.875rem;
     overflow-wrap: anywhere;
   }
   .portfolio-chat :global(.portfolio-chat__mine) {
     justify-self: end;
-    max-width: 90%;
+    max-width: 86%;
+  }
+  .portfolio-chat :global(.portfolio-chat__chips) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem;
+    margin-top: 0.65rem;
+    padding-top: 0.55rem;
+    border-top: 1px solid
+      color-mix(in oklch, var(--color-base-content) 10%, transparent);
+  }
+  .portfolio-chat :global(.portfolio-chat__chip) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 0.72rem;
+    line-height: 1.2;
+    padding: 0.24rem 0.55rem;
+    border-radius: 9999px;
+    border: 1px solid color-mix(in oklch, var(--color-primary) 28%, transparent);
+    background: color-mix(in oklch, var(--color-primary) 8%, transparent);
+    color: var(--color-primary);
+    text-decoration: none;
+    transition:
+      background-color 0.15s ease,
+      border-color 0.15s ease;
+  }
+  .portfolio-chat :global(.portfolio-chat__chip:hover) {
+    background: color-mix(in oklch, var(--color-primary) 16%, transparent);
+    border-color: color-mix(in oklch, var(--color-primary) 48%, transparent);
+  }
+  .portfolio-chat :global(.portfolio-chat__chip--ext) {
+    border-color: color-mix(
+      in oklch,
+      var(--color-base-content) 20%,
+      transparent
+    );
+    background: transparent;
+    color: color-mix(in oklch, var(--color-base-content) 82%, transparent);
+  }
+  .portfolio-chat :global(.portfolio-chat__chip--ext:hover) {
+    background: color-mix(in oklch, var(--color-base-content) 10%, transparent);
+    border-color: color-mix(
+      in oklch,
+      var(--color-base-content) 38%,
+      transparent
+    );
   }
   @media (max-width: 30rem) {
     .portfolio-chat__dialog {

@@ -2,6 +2,7 @@ import type { Vector } from "./retrieve.ts";
 import {
   evidencePayload,
   groundingInstruction,
+  historyMessages,
   ProviderRateLimit,
   retryAfter,
   type RagProvider,
@@ -118,6 +119,10 @@ export function geminiProvider(
             parts: [{ text: groundingInstruction(locale) }],
           },
           contents: [
+            ...historyMessages(history).map((msg) => ({
+              role: msg.role === "assistant" ? "model" : "user",
+              parts: [{ text: msg.content }],
+            })),
             {
               role: "user",
               parts: [{ text: evidencePayload(question, evidence, history) }],
@@ -129,13 +134,25 @@ export function geminiProvider(
             responseMimeType: "application/json",
             responseJsonSchema: {
               type: "object",
-              required: ["status", "claims"],
+              required: ["status", "reply"],
               properties: {
                 status: {
                   type: "string",
                   enum: ["answered", "conversational", "insufficient_evidence"],
                 },
                 reply: { type: "string" },
+                quotes: {
+                  type: "array",
+                  maxItems: 3,
+                  items: {
+                    type: "object",
+                    required: ["sourceId", "quote"],
+                    properties: {
+                      sourceId: { type: "string" },
+                      quote: { type: "string" },
+                    },
+                  },
+                },
                 claims: {
                   type: "array",
                   maxItems: 3,

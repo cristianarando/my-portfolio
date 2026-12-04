@@ -5,11 +5,14 @@ type EvidenceItem = RagResult["sources"][number];
 type StoredEntry =
   | { role: "user"; text: string }
   | { role: "assistant"; result: RagResult };
-type StoredTurn = { question: string; entities: string[] };
+type StoredTurn = { question: string; answer?: string; entities?: string[] };
 type StoredChatState = { entries: StoredEntry[]; turns: StoredTurn[] };
 
-const STORAGE_KEY = "portfolio-chat-state-v1";
+const STORAGE_KEY = "portfolio-chat-state-v2";
 const MAX_ENTRIES = 24;
+const MAX_TURNS = 6;
+const MAX_REPLY_LENGTH = 1400;
+const MAX_TURN_ANSWER_LENGTH = 1400;
 
 type Copy = Record<
   | "empty"
@@ -121,7 +124,7 @@ function isValidResult(value: unknown): value is RagResult {
   }
   if (
     value.reply !== undefined &&
-    (typeof value.reply !== "string" || value.reply.length > 650)
+    (typeof value.reply !== "string" || value.reply.length > MAX_REPLY_LENGTH)
   ) {
     return false;
   }
@@ -173,26 +176,42 @@ function loadState(): StoredChatState {
     if (Array.isArray(parsed.turns)) {
       for (const item of parsed.turns) {
         if (
-          isRecord(item) &&
-          isNonEmptyString(item.question) &&
-          item.question.length <= 400 &&
-          Array.isArray(item.entities) &&
-          item.entities.every(
-            (entity) =>
-              typeof entity === "string" && /^[a-z0-9-]+$/i.test(entity),
-          )
+          !isRecord(item) ||
+          !isNonEmptyString(item.question) ||
+          item.question.length > 400
         ) {
-          turns.push({
-            question: item.question,
-            entities: item.entities.slice(0, 5),
-          });
+          continue;
         }
+        const answer =
+          typeof item.answer === "string" &&
+          item.answer.trim().length > 0 &&
+          item.answer.length <= MAX_TURN_ANSWER_LENGTH
+            ? item.answer.trim()
+            : undefined;
+        let entities: string[] | undefined;
+        if (item.entities !== undefined) {
+          if (
+            !Array.isArray(item.entities) ||
+            !item.entities.every(
+              (entity) =>
+                typeof entity === "string" && /^[a-z0-9-]+$/i.test(entity),
+            )
+          ) {
+            continue;
+          }
+          entities = item.entities.slice(0, 5);
+        }
+        turns.push({
+          question: item.question,
+          ...(answer ? { answer } : {}),
+          ...(entities?.length ? { entities } : {}),
+        });
       }
     }
 
     return {
       entries: entries.slice(-MAX_ENTRIES),
-      turns: turns.slice(-3),
+      turns: turns.slice(-MAX_TURNS),
     };
   } catch {
     return { entries: [], turns: [] };
@@ -205,7 +224,7 @@ function saveState(state: StoredChatState) {
       STORAGE_KEY,
       JSON.stringify({
         entries: state.entries.slice(-MAX_ENTRIES),
-        turns: state.turns.slice(-3),
+        turns: state.turns.slice(-MAX_TURNS),
       }),
     );
   } catch {
@@ -226,6 +245,11 @@ export function initPortfolioChat() {
     const root = document.querySelector<HTMLElement>("[data-portfolio-chat]");
     if (!root) return;
     const locale = root.dataset.locale;
+    const rawAvatar = root.dataset.avatarSrc;
+    const avatarSrc =
+      rawAvatar && rawAvatar.startsWith("/") && !rawAvatar.startsWith("//")
+        ? rawAvatar
+        : undefined;
     const required = <T extends HTMLElement>(name: string) =>
       root.querySelector<T>(`[data-chat-${name}]`)!;
     const dialog = required<HTMLDialogElement>("dialog");
@@ -362,14 +386,59 @@ export function initPortfolioChat() {
       return a;
     }
 
-    function externalLink(href: string, labelText: string) {
+    function assistantRow(bubble: HTMLElement) {
+      if (!avatarSrc) return bubble;
+      const row = document.createElement("div");
+      row.className = "portfolio-chat__row";
+      const avatar = document.createElement("img");
+      avatar.className =
+        "portfolio-chat__row-avatar rounded-full object-cover ring-1 ring-primary/35 shrink-0";
+      avatar.src = avatarSrc;
+      avatar.alt = "";
+      avatar.width = 28;
+      avatar.height = 28;
+      row.append(avatar, bubble);
+      return row;
+    }
+
+    function externalLink(
+      href: string,
+      labelText: string,
+      className = "portfolio-chat__chip portfolio-chat__chip--ext",
+    ) {
       const a = document.createElement("a");
-      a.className = "link link-hover opacity-80";
+      a.className = className;
       a.href = href;
       a.target = "_blank";
       a.rel = "noopener noreferrer";
       a.textContent = labelText;
       return a;
+    }
+
+    function appendChips(bubble: HTMLElement, sources: RagResult["sources"]) {
+      const unique: RagResult["sources"][number][] = [];
+      const seenHrefs = new Set<string>();
+      for (const source of sources) {
+        if (!ownHref(source.href) || seenHrefs.has(source.href)) continue;
+        seenHrefs.add(source.href);
+        unique.push(source);
+        if (unique.length >= 3) break;
+      }
+      if (!unique.length) return;
+      const bar = document.createElement("div");
+      bar.className = "portfolio-chat__chips";
+      for (const source of unique) {
+        const chip = internalLink(source, source.title, "portfolio-chat__chip");
+        chip.setAttribute("aria-label", `${c.source}: ${source.title}`);
+        bar.append(chip);
+        if (safeExternalHref(source.links?.github)) {
+          bar.append(externalLink(source.links!.github!, c.repoLink));
+        }
+        if (safeExternalHref(source.links?.live)) {
+          bar.append(externalLink(source.links!.live!, c.liveLink));
+        }
+      }
+      bubble.append(bar);
     }
 
     function draw(result: RagResult) {
@@ -388,142 +457,45 @@ export function initPortfolioChat() {
       );
 
       if (result.status === "answered") {
-        const citedIndex = new Map<string, number>();
-        const citedSources: {
-          index: number;
-          source: RagResult["sources"][number];
-          sections: string[];
-          github?: string;
-          live?: string;
-        }[] = [];
-        const quoteItems: { index: number; quote: string }[] = [];
-        const seenQuotes = new Set<string>();
-
-        for (const claim of result.claims) {
-          const source = result.sources.find((p) => p.id === claim.sourceId);
-          if (!source || !ownHref(source.href)) continue;
-
-          let idx = citedIndex.get(source.href);
-          if (idx === undefined) {
-            idx = citedSources.length + 1;
-            citedIndex.set(source.href, idx);
-            citedSources.push({
-              index: idx,
-              source,
-              sections: source.section ? [source.section] : [],
-              ...(safeExternalHref(source.links?.github)
-                ? { github: source.links!.github }
-                : {}),
-              ...(safeExternalHref(source.links?.live)
-                ? { live: source.links!.live }
-                : {}),
-            });
-          } else {
-            const existing = citedSources[idx - 1];
-            if (source.section && !existing.sections.includes(source.section)) {
-              existing.sections.push(source.section);
-            }
-            if (!existing.github && safeExternalHref(source.links?.github)) {
-              existing.github = source.links!.github;
-            }
-            if (!existing.live && safeExternalHref(source.links?.live)) {
-              existing.live = source.links!.live;
-            }
-          }
-
+        const prose =
+          result.reply?.trim() ||
+          result.claims.map((claim) => claim.text).join("\n\n");
+        for (const paragraph of prose.split(/\n{2,}/)) {
+          const text = paragraph.trim();
+          if (!text) continue;
           const p = document.createElement("p");
           p.className = "leading-relaxed mb-2 last:mb-0";
-          p.append(document.createTextNode(claim.text));
-          const chip = internalLink(
-            source,
-            `[${idx}]`,
-            "badge badge-xs badge-primary badge-outline ml-1.5 align-baseline no-underline",
-          );
-          chip.setAttribute("aria-label", `${c.source}: ${source.title}`);
-          p.append(chip);
+          p.textContent = text;
           bubble.append(p);
-
-          const quoteKey = `${idx}\0${claim.quote}`;
-          if (!seenQuotes.has(quoteKey)) {
-            seenQuotes.add(quoteKey);
-            quoteItems.push({ index: idx, quote: claim.quote });
-          }
         }
-
-        if (citedSources.length) {
-          const sourcesBar = document.createElement("div");
-          sourcesBar.className =
-            "flex flex-wrap items-center gap-x-3 gap-y-1.5 mt-3 pt-2 border-t border-base-content/10 text-xs";
-          for (const {
-            index,
-            source,
-            sections,
-            github,
-            live,
-          } of citedSources) {
-            const item = document.createElement("span");
-            item.className = "inline-flex flex-wrap items-center gap-1.5";
-            const label = sections.length
-              ? `[${index}] ${source.title} · ${sections.join(", ")}`
-              : `[${index}] ${source.title}`;
-            item.append(internalLink(source, label));
-            if (github) {
-              item.append(externalLink(github, c.repoLink));
-            }
-            if (live) {
-              item.append(externalLink(live, c.liveLink));
-            }
-            sourcesBar.append(item);
-          }
-          bubble.append(sourcesBar);
-        }
-
-        if (quoteItems.length) {
-          const details = document.createElement("details");
-          details.className = "mt-2 text-xs";
-          const summary = document.createElement("summary");
-          summary.className =
-            "cursor-pointer opacity-80 hover:opacity-100 select-none";
-          summary.textContent = c.quoteToggle;
-          details.append(summary);
-          for (const { index, quote } of quoteItems) {
-            const block = document.createElement("blockquote");
-            block.className =
-              "mt-1.5 border-l-2 border-primary/50 pl-2 opacity-85";
-            block.textContent = `[${index}] “${quote}”`;
-            details.append(block);
-          }
-          bubble.append(details);
-        }
+        appendChips(bubble, result.sources);
       } else if (result.status === "matches") {
         const seenHrefs = new Set<string>();
         for (const source of result.sources) {
           if (!ownHref(source.href) || seenHrefs.has(source.href)) continue;
           seenHrefs.add(source.href);
-          const row = document.createElement("div");
-          row.className = "mt-2 space-y-1";
-          const header = document.createElement("div");
-          header.className = "flex flex-wrap items-center gap-2 text-xs";
-          header.append(
-            internalLink(
-              source,
-              `${c.source}: ${source.title} · ${source.section}`,
-            ),
-          );
-          if (safeExternalHref(source.links?.github)) {
-            header.append(externalLink(source.links!.github!, c.repoLink));
-          }
-          if (safeExternalHref(source.links?.live)) {
-            header.append(externalLink(source.links!.live!, c.liveLink));
-          }
           const excerpt = document.createElement("p");
-          excerpt.className = "text-xs opacity-85";
-          excerpt.textContent = source.quote;
-          row.append(header, excerpt);
-          bubble.append(row);
+          excerpt.className = "text-xs opacity-85 mt-2";
+          excerpt.textContent = `${source.title}: ${source.quote}`;
+          bubble.append(excerpt);
         }
+        appendChips(bubble, result.sources);
       }
-      messages.append(bubble);
+      messages.append(assistantRow(bubble));
+    }
+
+    function extractAssistantText(result: RagResult): string {
+      if (result.reply?.trim()) return result.reply.trim();
+      if (result.status === "answered" && result.claims.length) {
+        return result.claims.map((claim) => claim.text).join(" ");
+      }
+      if (result.status === "matches") {
+        return [
+          c.matches,
+          ...result.sources.map((s) => `${s.title}: ${s.quote}`),
+        ].join(" ");
+      }
+      return c.empty;
     }
 
     for (const entry of entries) {
@@ -585,7 +557,7 @@ export function initPortfolioChat() {
           body: JSON.stringify({
             question,
             locale,
-            ...(turns.length ? { history: turns.slice(-3) } : {}),
+            ...(turns.length ? { history: turns.slice(-MAX_TURNS) } : {}),
           }),
           signal: AbortSignal.any([
             signal,
@@ -607,10 +579,16 @@ export function initPortfolioChat() {
         const entities = [
           ...new Set(result.sources.map((s) => s.entity)),
         ].slice(0, 5);
-        if (entities.length) {
-          turns.push({ question, entities });
-          if (turns.length > 3) turns = turns.slice(-3);
-        }
+        const answer = extractAssistantText(result).slice(
+          0,
+          MAX_TURN_ANSWER_LENGTH,
+        );
+        turns.push({
+          question,
+          ...(answer ? { answer } : {}),
+          ...(entities.length ? { entities } : {}),
+        });
+        if (turns.length > MAX_TURNS) turns = turns.slice(-MAX_TURNS);
         saveState({ entries, turns });
         if (result.notice?.kind === "rate_limited") {
           cool(result.notice.retryAfterSeconds);
@@ -618,6 +596,13 @@ export function initPortfolioChat() {
           status.textContent = "";
         }
         history.scrollTop = history.scrollHeight;
+        if (
+          dialog.open &&
+          typeof window.matchMedia === "function" &&
+          window.matchMedia("(pointer: fine)").matches
+        ) {
+          input.focus({ preventScroll: true });
+        }
       } catch {
         if (!signal.aborted && active === pending) {
           status.textContent = c.error;

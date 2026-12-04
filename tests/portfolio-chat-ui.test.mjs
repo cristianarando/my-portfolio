@@ -38,6 +38,7 @@ function createMemoryStorage() {
 
 function mountChat({
   locale = "en",
+  avatarSrc = "/_astro/twin.webp",
   storage = createMemoryStorage(),
   fetchImpl = async () => {
     throw new Error("Unexpected fetch");
@@ -45,7 +46,7 @@ function mountChat({
 } = {}) {
   const dom = new JSDOM(
     `<!doctype html><html><body>
-      <section data-portfolio-chat data-locale="${locale}" data-chat-copy="">
+      <section data-portfolio-chat data-locale="${locale}" data-avatar-src="${avatarSrc}" data-chat-copy="">
         <button type="button" data-chat-open aria-expanded="false">Open</button>
         <dialog data-chat-dialog>
           <button type="button" data-chat-clear>Clear</button>
@@ -135,24 +136,26 @@ function mountChat({
   };
 }
 
-test("chat UI merges duplicate source URLs into a single numbered citation", async () => {
+test("chat UI renders clean prose, twin avatar, and discreet deduplicated chips without [1]/[2] markers", async () => {
   const payload = {
     mode: "hybrid-rag",
     status: "answered",
     corpus: "en:v1",
+    reply:
+      "I built FluentTube to make local-first English practice easy.\n\nEarlier I also completed a Full Stack internship at DTIC.",
     claims: [
       {
-        text: "FluentTube transcribes video locally.",
+        text: "Local speech practice app.",
         sourceId: "en:project:fluenttube:overview",
         quote: "Local speech practice app.",
       },
       {
-        text: "Whisper WebGPU runs in the browser.",
+        text: "Runs Whisper locally with WebGPU.",
         sourceId: "en:project:fluenttube:architecture",
         quote: "Runs Whisper locally with WebGPU.",
       },
       {
-        text: "He interned at DTIC in 2024.",
+        text: "Full Stack Engineering Intern · DTIC.",
         sourceId: "en:experience:dtic",
         quote: "Full Stack Engineering Intern · DTIC.",
       },
@@ -205,36 +208,38 @@ test("chat UI merges duplicate source URLs into a single numbered citation", asy
   const bubbles = view.messages.querySelectorAll(".portfolio-chat__bubble");
   assert.equal(bubbles.length, 2);
 
-  const answerBubble = bubbles[1];
-  const claimChips = [...answerBubble.querySelectorAll("p > a.badge")].map(
-    (a) => a.textContent,
+  const assistantImg = view.messages.querySelector(
+    ".portfolio-chat__row > img.portfolio-chat__row-avatar",
   );
-  assert.deepEqual(claimChips, ["[1]", "[1]", "[2]"]);
+  assert.ok(assistantImg);
+  assert.equal(assistantImg.getAttribute("src"), "/_astro/twin.webp");
+  assert.equal(assistantImg.getAttribute("alt"), "");
 
-  const sourceItems = [...answerBubble.querySelectorAll("div.border-t > span")];
-  assert.equal(sourceItems.length, 2);
-  assert.match(
-    sourceItems[0].querySelector("a.link-primary").textContent,
-    /^\[1\] FluentTube AI · Overview, Architecture$/,
+  const answerBubble = bubbles[1];
+  assert.equal(answerBubble.querySelectorAll("p > a.badge").length, 0);
+  assert.equal(answerBubble.querySelector("details"), null);
+  assert.match(answerBubble.textContent, /local-first English practice/i);
+
+  const internalChips = [
+    ...answerBubble.querySelectorAll(
+      "a.portfolio-chat__chip:not(.portfolio-chat__chip--ext)",
+    ),
+  ];
+  assert.deepEqual(
+    internalChips.map((a) => ({
+      text: a.textContent,
+      href: a.getAttribute("href"),
+    })),
+    [
+      { text: "FluentTube AI", href: "/en/projects/fluenttube/" },
+      { text: "Experience", href: "/en/#experience-dtic" },
+    ],
   );
   assert.equal(
-    sourceItems[0].querySelectorAll('a[target="_blank"]').length,
+    answerBubble.querySelectorAll('a[target="_blank"]').length,
     1,
-    "Repository external link renders only once per merged URL",
+    "Repository external chip renders once per unique project URL",
   );
-  assert.match(
-    sourceItems[1].querySelector("a.link-primary").textContent,
-    /^\[2\] Experience · DTIC Internship$/,
-  );
-
-  const quotes = [...answerBubble.querySelectorAll("details blockquote")].map(
-    (q) => q.textContent,
-  );
-  assert.deepEqual(quotes, [
-    "[1] “Local speech practice app.”",
-    "[1] “Runs Whisper locally with WebGPU.”",
-    "[2] “Full Stack Engineering Intern · DTIC.”",
-  ]);
 
   view.cleanup();
 });
@@ -288,14 +293,14 @@ test("chat UI deduplicates identical hrefs in fallback mode", async () => {
   );
   await new Promise((resolve) => setTimeout(resolve, 25));
 
-  const links = [...view.messages.querySelectorAll("a.link-primary")].map((a) =>
-    a.getAttribute("href"),
-  );
+  const links = [
+    ...view.messages.querySelectorAll("a.portfolio-chat__chip"),
+  ].map((a) => a.getAttribute("href"));
   assert.deepEqual(links, ["/en/bookshelf/", "/en/blog/my-bookshelf/"]);
   view.cleanup();
 });
 
-test("chat UI persists conversation and 3-turn context across page navigations and clears cleanly", async () => {
+test("chat UI persists conversation and assistant replies across page navigations and clears cleanly", async () => {
   const storage = createMemoryStorage();
   const requests = [];
   const makeFetch = () => async (_url, init) => {
@@ -306,6 +311,7 @@ test("chat UI persists conversation and 3-turn context across page navigations a
         mode: "hybrid-rag",
         status: "answered",
         corpus: "en:v1",
+        reply: "FluentTube is open source under the MIT license.",
         claims: [
           {
             text: "FluentTube is open source.",
@@ -337,7 +343,7 @@ test("chat UI persists conversation and 3-turn context across page navigations a
   );
   await new Promise((resolve) => setTimeout(resolve, 25));
 
-  const citationLink = page1.messages.querySelector("a.link-primary");
+  const citationLink = page1.messages.querySelector("a.portfolio-chat__chip");
   citationLink.addEventListener("click", (e) => e.preventDefault());
   citationLink.dispatchEvent(
     new page1.w.MouseEvent("click", {
@@ -369,7 +375,11 @@ test("chat UI persists conversation and 3-turn context across page navigations a
 
   assert.equal(requests.length, 2);
   assert.deepEqual(requests[1].history, [
-    { question: "How does FluentTube work?", entities: ["fluenttube"] },
+    {
+      question: "How does FluentTube work?",
+      answer: "FluentTube is open source under the MIT license.",
+      entities: ["fluenttube"],
+    },
   ]);
   assert.equal(
     page2.messages.querySelectorAll(".portfolio-chat__bubble").length,
@@ -378,7 +388,7 @@ test("chat UI persists conversation and 3-turn context across page navigations a
 
   page2.clearButton.click();
   assert.equal(page2.messages.childElementCount, 0);
-  assert.equal(storage.getItem("portfolio-chat-state-v1"), null);
+  assert.equal(storage.getItem("portfolio-chat-state-v2"), null);
 
   page2.input.value = "Another topic";
   page2.form.dispatchEvent(
@@ -392,7 +402,7 @@ test("chat UI persists conversation and 3-turn context across page navigations a
 test("chat UI ignores corrupt/unsafe stored entries and survives throwing sessionStorage", () => {
   const storage = createMemoryStorage();
   storage.setItem(
-    "portfolio-chat-state-v1",
+    "portfolio-chat-state-v2",
     JSON.stringify({
       entries: [
         { role: "user", text: "Valid question" },

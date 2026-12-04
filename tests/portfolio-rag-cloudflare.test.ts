@@ -191,3 +191,59 @@ test("Cloudflare is selectable in production, while Gemini stays private and is 
   settings.RAG_CLOUDFLARE_MODEL = "https://not-a-hosted-model.invalid";
   assert.equal(configureProvider(get, false), undefined);
 });
+
+test("Workers AI forwards multi-turn user/assistant history and validates silent quotes", async () => {
+  let capturedMessages: { role: string; content: string }[] = [];
+  const adapter = cloudflareProvider(account, token, undefined, {
+    fetcher: async (url, options) => {
+      const parsed = new URL(String(url));
+      const body = JSON.parse(String(options?.body));
+      if (parsed.pathname.endsWith("/embeddings")) {
+        return Response.json({ data: [{ index: 0, embedding: vec(0) }] });
+      }
+      capturedMessages = body.messages;
+      const evidence = JSON.parse(
+        body.messages[body.messages.length - 1].content,
+      ).evidence;
+      return Response.json({
+        choices: [
+          {
+            finish_reason: "stop",
+            message: {
+              content: JSON.stringify({
+                status: "answered",
+                reply:
+                  "I built FluentTube to turn your local videos into interactive speaking and dictation practice.",
+                quotes: [
+                  {
+                    sourceId: evidence[0].id,
+                    quote: evidence[0].text.slice(0, 68),
+                  },
+                ],
+              }),
+            },
+          },
+        ],
+      });
+    },
+  });
+
+  const ask = makeAssistant(adapter, { getCorpus: () => [fluenttube] });
+  const reply = await ask("How does FluentTube work?", "en", undefined, {
+    history: [
+      { question: "hola", answer: "¡Hola! Soy el gemelo digital de Cristian." },
+    ],
+  });
+  assert.equal(reply.status, "answered");
+  assert.match(reply.reply ?? "", /FluentTube/);
+  assert.equal(reply.sources[0].href, "/en/projects/fluenttube/");
+  assert.deepEqual(
+    capturedMessages.map((m) => m.role),
+    ["system", "user", "assistant", "user"],
+  );
+  assert.equal(capturedMessages[1].content, "hola");
+  assert.equal(
+    capturedMessages[2].content,
+    "¡Hola! Soy el gemelo digital de Cristian.",
+  );
+});

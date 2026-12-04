@@ -467,15 +467,32 @@ test("handler validates 5 locales, bounded history, origin, and payload size", a
           question: "X",
           locale: "es",
           history: [
-            { question: "1" },
+            { question: "1", answer: "a1" },
             { question: "2" },
             { question: "3" },
             { question: "4" },
+            { question: "5" },
+            { question: "6" },
+            { question: "7" },
           ],
         }),
       )
     ).status,
     400,
+  );
+  assert.equal(
+    (
+      await post(
+        req({
+          question: "FluentTube",
+          locale: "en",
+          history: [
+            { question: "hola", answer: "¡Hola! Soy el gemelo digital." },
+          ],
+        }),
+      )
+    ).status,
+    200,
   );
 
   for (const locale of ragLocales) {
@@ -763,7 +780,7 @@ test("greetings and meta-questions reach the provider, reply conversationally, a
     "Cristian hasn’t shared his favorite food in his portfolio.",
   );
 
-  const unsafeAbstain = makeAssistant(
+  const unsafeReply = await makeAssistant(
     fake({
       generate: async () => ({
         status: "insufficient_evidence",
@@ -771,8 +788,67 @@ test("greetings and meta-questions reach the provider, reply conversationally, a
         claims: [],
       }),
     }),
+  )("What is his favorite food?", "en");
+  assert.equal(unsafeReply.status, "insufficient_evidence");
+  assert.equal(unsafeReply.reply, undefined);
+});
+
+test("silent quotes format prefers canonical profile sources over hello-world on background queries", async () => {
+  const helloWorld: Passage = {
+    id: "en:article:hello-world:coords",
+    locale: "en",
+    kind: "article",
+    entity: "article-hello-world",
+    title: "Hello World",
+    section: "Current Coordinates",
+    href: "/en/blog/hello-world/",
+    aliases: ["hello world", "coordinates"],
+    text: "B.Sc. in Systems Engineering at UMSS and security studies.",
+  };
+  const corpus = [helloWorld, ...en];
+
+  // Canonical profile outranks hello-world when asking about background
+  const ranked = lexicalRank(corpus, "his background?", "en");
+  const aboutIdx = ranked.findIndex((c) => c.passage.kind !== "article");
+  assert.ok(aboutIdx >= 0 && aboutIdx <= 2);
+
+  let seenHistoryLen = 0;
+  const ask = makeAssistant(
+    fake({
+      embedDocuments: async (passages) =>
+        passages.map((p) =>
+          p.entity === "about" || p.entity === "article-hello-world"
+            ? vector(1)
+            : vector(2),
+        ),
+      embedQuery: async () => vector(1),
+      generate: async (_q, _l, evidence, _s, history) => {
+        seenHistoryLen = history?.length ?? 0;
+        const bio = evidence.find((p) => p.entity === "about")!;
+        const essay = evidence.find((p) => p.entity === "article-hello-world")!;
+        return {
+          status: "answered",
+          reply:
+            "I’m Cristian’s AI digital twin. I design modular full-stack web systems and studied Systems Engineering at UMSS.",
+          quotes: [
+            { sourceId: bio.id, quote: bio.text.slice(0, 48) },
+            { sourceId: essay.id, quote: essay.text.slice(0, 36) },
+          ],
+        };
+      },
+    }),
+    { getCorpus: () => corpus },
   );
-  const sanitized = await unsafeAbstain("What is his favorite food?", "en");
-  assert.equal(sanitized.status, "insufficient_evidence");
-  assert.equal(sanitized.reply, undefined);
+
+  const reply = await ask("his background?", "en", undefined, {
+    history: [{ question: "hola", answer: "¡Hola! Soy el gemelo digital." }],
+  });
+  assert.equal(seenHistoryLen, 1);
+  assert.equal(reply.status, "answered");
+  assert.match(reply.reply ?? "", /Systems Engineering/);
+  assert.ok(reply.sources.some((s) => s.href === "/en/#about"));
+  assert.ok(
+    !reply.sources.some((s) => s.entity === "article-hello-world"),
+    "drops hello-world chip when canonical profile sources are present",
+  );
 });

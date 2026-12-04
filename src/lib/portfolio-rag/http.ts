@@ -5,8 +5,9 @@ import type { RagResult } from "./service.ts";
 
 const headers = { "cache-control": "no-store", "x-robots-tag": "noindex" };
 export const maxQuestionLength = 400;
-const maxPayloadBytes = 4200;
-const maxHistoryTurns = 3;
+const maxAnswerLength = 1400;
+const maxPayloadBytes = 14000;
+const maxHistoryTurns = 6;
 
 export function slidingWindow(limit = 5, period = 60000, now = Date.now) {
   const starts: number[] = [];
@@ -106,7 +107,11 @@ function parseHistory(raw: unknown): ConversationTurn[] | null {
     if (!entry || typeof entry !== "object" || Array.isArray(entry))
       return null;
     const obj = entry as Record<string, unknown>;
-    if (Object.keys(obj).some((k) => k !== "question" && k !== "entities")) {
+    if (
+      Object.keys(obj).some(
+        (k) => k !== "question" && k !== "answer" && k !== "entities",
+      )
+    ) {
       return null;
     }
     if (
@@ -115,6 +120,17 @@ function parseHistory(raw: unknown): ConversationTurn[] | null {
       !obj.question.trim()
     ) {
       return null;
+    }
+    let answer: string | undefined;
+    if (obj.answer !== undefined) {
+      if (
+        typeof obj.answer !== "string" ||
+        obj.answer.length > maxAnswerLength ||
+        !obj.answer.trim()
+      ) {
+        return null;
+      }
+      answer = obj.answer.trim();
     }
     let entities: string[] | undefined;
     if (obj.entities !== undefined) {
@@ -131,6 +147,7 @@ function parseHistory(raw: unknown): ConversationTurn[] | null {
     }
     turns.push({
       question: obj.question.trim(),
+      ...(answer ? { answer } : {}),
       ...(entities ? { entities } : {}),
     });
   }

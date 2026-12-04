@@ -1,6 +1,7 @@
 import {
   evidencePayload,
   groundingInstruction,
+  historyMessages,
   ProviderDailyQuota,
   ProviderRateLimit,
   retryAfter,
@@ -159,8 +160,9 @@ export function cloudflareProvider(
               role: "system",
               content:
                 groundingInstruction(locale) +
-                ' Return only a raw JSON object (no Markdown fences) in one of these shapes: 1) {"status":"answered","claims":[{"text":"...","sourceId":"...","quote":"..."}]} for grounded facts from evidence; 2) {"status":"conversational","reply":"...","claims":[]} for greetings, small talk, thanks, or questions about yourself; 3) {"status":"insufficient_evidence","reply":"...","claims":[]} when factual evidence is missing.',
+                ' Return only a raw JSON object (no Markdown fences) in one of these shapes: 1) {"status":"answered","reply":"...","quotes":[{"sourceId":"...","quote":"..."}]} for factual answers grounded in the evidence; 2) {"status":"conversational","reply":"...","quotes":[]} for greetings, thanks, memory/meta questions, or light off-topic redirections; 3) {"status":"insufficient_evidence","reply":"...","quotes":[]} when factual evidence is missing.',
             },
+            ...historyMessages(history),
             {
               role: "user",
               content: evidencePayload(question, evidence, history),

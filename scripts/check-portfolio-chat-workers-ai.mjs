@@ -42,7 +42,9 @@ globalThis.fetch = async (input, init) => {
   assert.equal(body.max_tokens, 900);
   assert.equal(body.response_format?.type, "json_object");
   assert.deepEqual(body.chat_template_kwargs, { enable_thinking: false });
-  const { evidence } = JSON.parse(body.messages[1].content);
+  const { evidence } = JSON.parse(
+    body.messages[body.messages.length - 1].content,
+  );
   const sys = body.messages[0].content;
   const cited = evidence.find((source) => source.id.includes(":fluenttube:"));
   assert.ok(cited);

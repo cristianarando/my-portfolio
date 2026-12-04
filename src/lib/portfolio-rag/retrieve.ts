@@ -2,7 +2,11 @@ import type { Kind, Locale, Passage } from "./corpus.ts";
 
 export type Vector = readonly number[];
 export type Candidate = { passage: Passage; score: number };
-export type ConversationTurn = { question: string; entities?: string[] };
+export type ConversationTurn = {
+  question: string;
+  answer?: string;
+  entities?: string[];
+};
 
 export type IndexedRow = {
   passage: Passage;
@@ -133,6 +137,10 @@ const intentRules: readonly [Kind, RegExp][] = [
     "uses",
     /(?:\b(?:workspace|hardware|laptop|setup|portatil|computadora|arbeitsplatz|rechner|werkzeuge)\b|ноутбук|оборудован|инструмент|使用ツール|開発環境|パソコン|ノートPC)/i,
   ],
+  [
+    "about",
+    /(?:\b(?:background|bio|biography|about\s+(?:him|cristian)|who\s+is\s+(?:he|cristian)|profile|trayectoria|biografia|perfil|quien\s+es|sobre\s+(?:el|cristian)|werdegang|uber\s+(?:ihn|cristian)|wer\s+ist)\b|о\s+себе|биографи|кто\s+он|кто\s+такой|経歴|プロフィール)/i,
+  ],
 ];
 
 const catalogPattern =
@@ -215,6 +223,17 @@ export function lexicalRank(
       }
       let multiplier = 1;
       if (kinds.has(passage.kind)) multiplier *= 1.45;
+      if (kinds.has("about") && !kinds.has("article")) {
+        if (
+          passage.kind === "about" ||
+          passage.kind === "experience" ||
+          passage.kind === "education"
+        ) {
+          multiplier *= 1.25;
+        } else if (passage.kind === "article") {
+          multiplier *= 0.72;
+        }
+      }
       if (
         isCatalogQuery &&
         kinds.has(passage.kind) &&
@@ -274,6 +293,17 @@ export function fuse(
       seen.add(passage.id);
       let boost = 1;
       if (kinds.has(passage.kind)) boost *= 1.15;
+      if (kinds.has("about") && !kinds.has("article")) {
+        if (
+          passage.kind === "about" ||
+          passage.kind === "experience" ||
+          passage.kind === "education"
+        ) {
+          boost *= 1.25;
+        } else if (passage.kind === "article") {
+          boost *= 0.72;
+        }
+      }
       if (
         isCatalogQuery &&
         (passage.entity.endsWith("-catalog") || passage.entity === "bookshelf")
@@ -375,6 +405,9 @@ const smallTalkLatin =
 const smallTalkNonLatin =
   /(?:привет|здравствуй|как\s+дела|кто\s+ты|что\s+ты\s+умеешь|спасибо|пока|こんにちは|こんばんは|おはよう|ありがとう|あなたは誰|何ができますか|元気ですか)/i;
 
+const memoryRecallPattern =
+  /(?:\b(?:do you remember|remember what|what did you (?:say|reply)|first message|earlier message|last message|recuerdas|te acuerdas|primer mensaje|que me respondiste|erinnerst|erste nachricht)\b|помнишь|первое сообщение|覚えて|最初のメッセージ)/i;
+
 export function isSmallTalkOrMeta(question: string): boolean {
   const { kinds } = intentKinds(question);
   if (kinds.size > 0) return false;
@@ -383,6 +416,12 @@ export function isSmallTalkOrMeta(question: string): boolean {
     .replace(/\s+/g, " ")
     .trim();
   const words = plain ? plain.split(/\s+/) : [];
+  if (
+    words.length <= 18 &&
+    (memoryRecallPattern.test(plain) || memoryRecallPattern.test(question))
+  ) {
+    return true;
+  }
   if (words.length > 8) return false;
   if (
     /(?:\bcristian\b|\barando\b|кристиан|クリスティアン)/i.test(
