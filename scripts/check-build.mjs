@@ -3,7 +3,7 @@ import path from "node:path";
 import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
 
-const root = path.resolve("dist");
+const root = path.resolve(".vercel/output/static");
 const origin = "https://cristianarando.dev";
 async function files(directory) {
   const entries = await readdir(directory, { withFileTypes: true });

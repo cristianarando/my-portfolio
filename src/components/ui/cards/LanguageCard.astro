@@ -1,12 +1,10 @@
 ---
 import { Image } from "astro:assets";
 
+import type { LanguageItem } from "../../../types";
+
 interface Props {
-  item: {
-    logo: string;
-    name: string;
-    description: string;
-  };
+  item: LanguageItem;
 }
 
 const { item } = Astro.props;
@@ -19,6 +17,7 @@ const imageImport = images[item.logo]!;
 ---
 
 <div
+  id={`language-${item.id}`}
   data-spotlight="true"
   class="group relative overflow-hidden card bg-base-200/90 md:bg-base-200/55 md:backdrop-blur-md border border-base-content/10 hover:border-base-content/30 p-6 text-center items-center transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_15px_30px_-10px_rgba(0,0,0,0.35)] rounded-2xl"
 >

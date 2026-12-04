@@ -3,11 +3,13 @@ import { defineConfig } from "astro/config";
 import { SITE } from "./src/config/site";
 import tailwindcss from "@tailwindcss/vite";
 import mdx from "@astrojs/mdx";
+import vercel from "@astrojs/vercel";
 import sitemap, { ChangeFreqEnum } from "@astrojs/sitemap";
 import { locales, SITEMAP_LOCALES } from "./src/i18n/ui";
 
 // https://astro.build/config
 export default defineConfig({
+  adapter: vercel(),
   site: SITE.url,
   trailingSlash: "always",
   integrations: [
@@ -62,6 +64,11 @@ export default defineConfig({
   vite: {
     // External scripts allow a CSP without unsafe-inline while retaining ClientRouter.
     build: { assetsInlineLimit: 0 },
+    define: {
+      "import.meta.env.PORTFOLIO_BUILD_AT": JSON.stringify(
+        new Date().toISOString(),
+      ),
+    },
     plugins: [tailwindcss()],
   },
   i18n: {

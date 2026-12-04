@@ -1,8 +1,8 @@
-import { fluenttube as en } from "./locales/en/fluenttube";
-import { fluenttube as es } from "./locales/es/fluenttube";
-import { fluenttube as de } from "./locales/de/fluenttube";
-import { fluenttube as ru } from "./locales/ru/fluenttube";
-import { fluenttube as ja } from "./locales/ja/fluenttube";
+import { fluenttube as en } from "./locales/en/fluenttube.ts";
+import { fluenttube as es } from "./locales/es/fluenttube.ts";
+import { fluenttube as de } from "./locales/de/fluenttube.ts";
+import { fluenttube as ru } from "./locales/ru/fluenttube.ts";
+import { fluenttube as ja } from "./locales/ja/fluenttube.ts";
 import type { Lang } from "./utils";
 import type { CaseStudyData } from "../data/case-studies";
 

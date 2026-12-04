@@ -41,8 +41,16 @@ jobs:
       - name: Regression tests
         run: pnpm test
 
+      - name: Evaluate offline RAG retrieval
+        run: pnpm run rag:eval
+
       - name: Verify generated pages, links, feeds and metadata
         run: pnpm check:build
+
+      - name: Verify compiled Digital Twin endpoint (offline and mocked Workers AI)
+        run: |
+          node scripts/check-portfolio-chat.mjs
+          node scripts/check-portfolio-chat-workers-ai.mjs
 
       - name: Dependency security check
         run: pnpm audit --audit-level=high

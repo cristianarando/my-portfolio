@@ -1,0 +1,32 @@
+export const chat = {
+  heading: "Ask about Cristian",
+  expand: "Expand panel",
+  clear: "Clear conversation",
+  retry: "Try again",
+  open: "Open portfolio chat",
+  close: "Close chat",
+  label: "Your question",
+  placeholder: "Ask about Cristian…",
+  send: "Send",
+  intro:
+    "Hey! I can help you get to know more about Cristian — ask me about his projects, experience, skills, or writings.",
+  examples: [
+    "How does FluentTube work?",
+    "What did he do during his DTIC internship?",
+    "Which AI credentials has he published?",
+  ],
+  empty:
+    "I don’t have details on that in Cristian’s public portfolio, so I’d rather not guess. Feel free to ask about his projects, experience, skills, or writings!",
+  matches: "Here are the closest sources from this portfolio:",
+  quota: "AI is temporarily rate limited. Check the sources or try again in",
+  daily: "The daily AI quota is exhausted. You can still browse the sources.",
+  seconds: "s",
+  outage: "AI is unavailable right now. You can still use the sources:",
+  wait: "Looking for evidence…",
+  error: "I couldn’t load the chat. Try again or use portfolio search.",
+  source: "View source",
+  quoteToggle: "Inspect verified excerpts",
+  repoLink: "Repository",
+  liveLink: "Live demo",
+  search: "Search the portfolio",
+} as const;

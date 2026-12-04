@@ -31,3 +31,6 @@ pnpm-debug.log*
 .agent/skills/impeccable/
 PRODUCT.md
 DESIGN.md
+
+# Vercel build output and local configuration
+.vercel/

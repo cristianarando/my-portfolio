@@ -3,7 +3,7 @@ import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 
-const root = path.resolve("dist");
+const root = path.resolve(".vercel/output/static");
 const config = JSON.parse(await readFile("vercel.json", "utf8"));
 const headers = Object.fromEntries(
   config.headers[0].headers.map(({ key, value }) => [key, value]),
