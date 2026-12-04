@@ -1,85 +1,72 @@
-# Digital Twin: Review, Deployment, and Operations
+# Digital Twin: Public Deployment with Cloudflare Workers AI
 
-This guide covers [My Portfolio PR #5](https://github.com/cristianarando/my-portfolio/pull/5), branch `feat/portfolio-rag`. The **Digital Twin** answers questions about Cristian's published portfolio and cites its sources. It does not impersonate Cristian or speak on his behalf. The documentation is in English; the visitor interface supports English and Spanish.
+This guide covers [My Portfolio PR #5](https://github.com/cristianarando/my-portfolio/pull/5), branch `feat/portfolio-rag`. The public Digital Twin generates answers from Cristian's published portfolio and cites its sources. Visitors do not sign in or supply an API key. The site, domain, and serverless API stay on Vercel; Cloudflare hosts only model inference.
 
-## 1. Choose what to deploy
+## 1. Prepare a Workers Free account
 
-| Environment                     | Visitor experience                                                                             | Configuration                                                        |
-| ------------------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| Local development without a key | Source cards with published excerpts and links                                                 | None                                                                 |
-| Protected Vercel Preview        | Hybrid retrieval (keywords and embeddings) followed by Gemini-generated answers with citations | `RAG_GEMINI_ENABLED=true`, `GEMINI_API_KEY`; optional model override |
-| Public production after merging | Digital Twin with search and citations, **without Gemini generation**                          | None                                                                 |
+1. Open [Cloudflare Workers AI](https://dash.cloudflare.com/?to=/:account/workers-ai). Verify that the selected account is on **Workers Free** and follow the [REST API setup](https://developers.cloudflare.com/workers-ai/get-started/rest-api/). Do not upgrade the plan, attach a paid inference route, or enable AI Gateway billing for this setup.
+2. From **Use REST API**, copy the **Account ID** and create a **Workers AI API Token**. Scope the token to this account; use the template, not a Global API Key. Cloudflare documents `Workers AI - Read` and `Workers AI - Edit` for a manually created token.
+3. The current default is [Gemma 4 26B A4B](https://developers.cloudflare.com/workers-ai/models/gemma-4-26b-a4b-it/) for text and [BGE-M3](https://developers.cloudflare.com/workers-ai/models/bge-m3/) for multilingual embeddings. Gemma is not Gemini. You are calling an open model hosted by Cloudflare, not invoking Google AI Studio. No Ollama installation, GPU, DNS change, or separate Worker deployment is required.
+4. Workers Free currently includes **10,000 Neurons per day** across the account, resetting at **00:00 UTC** (8:00 p.m. in Bolivia, on the preceding local date). A Neuron is a compute unit, not a message. Generation and embeddings consume units; the number of replies varies with inputs and outputs. On Workers Free, excess requests fail rather than creating a bill. The same guarantee does not apply after upgrading to Workers Paid. See [pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/) and [provider error codes](https://developers.cloudflare.com/workers-ai/platform/errors/).
 
-**Merging does not enable Gemini in production.** The route explicitly limits generation to local development and Preview. Adding a key to the Production environment will not change that. A public launch with generation needs a separate change covering provider terms and billing, a shared rate limit and spending cap across instances, abuse protection, privacy, and answer quality. Google's terms require a paid service when the API client is offered to users in the EEA, Switzerland, or the United Kingdom. A global portfolio is not a private pilot. Deploying this PR does not itself require upgrading Vercel or enabling Google billing.
+## 2. Configure and test Preview before merging
 
-## 2. Review the PR before merging
+In **Vercel → Project → Settings → Environment Variables**, add the following variables to **Preview**. Scope them to `feat/portfolio-rag` if available. Configure [Deployment Protection](https://vercel.com/docs/deployment-protection) for the initial test.
 
-1. Open **Files changed** in the PR. Confirm that GitHub shows passing checks for the latest commit and Vercel marks that commit's Preview **Ready**.
-2. Open **View Deployment**. Without configuring a key, open the chat in the bottom-right corner on `/en/` and `/es/`. Check the text input, mobile layout, and source links.
-3. Try the following questions. Then repeat a few in Spanish on `/es/` and open at least one citation from each major category.
+| Variable                 | Value                                                     |
+| ------------------------ | --------------------------------------------------------- |
+| `RAG_CLOUDFLARE_ENABLED` | `true`                                                    |
+| `CLOUDFLARE_ACCOUNT_ID`  | The Workers Free account ID (32 hexadecimal characters)   |
+| `CLOUDFLARE_API_TOKEN`   | Your Workers AI API token, marked as a server-only secret |
+| `RAG_CLOUDFLARE_MODEL`   | Optional; defaults to `@cf/google/gemma-4-26b-a4b-it`     |
 
-   | Question                                                      | Expected evidence                                                                                                   |
-   | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-   | How does FluentTube work?                                     | The FluentTube project page, not a generic project list                                                             |
-   | What does OneLink SaaS do?                                    | The OneLink SaaS project page                                                                                       |
-   | Which backend skills does Cristian list?                      | The Backend skills card                                                                                             |
-   | What did Cristian do at DTIC? What did he do as a freelancer? | Two distinct experience entries with published dates and responsibilities                                           |
-   | Which AI credentials has Cristian published?                  | The credentials tab with the published records; course completion is not automatically a professional certification |
-   | What is Cristian's English level?                             | The Languages tab and the reported level, not an independent assessment                                             |
-   | What did Cristian write about Notes from Underground?         | The published essay, not an inference about Cristian from a literary quotation                                      |
-   | What is Cristian's hourly rate?                               | No published evidence; no invented price                                                                            |
+Do not use a `PUBLIC_` prefix or paste the token into GitHub, screenshots, or chat. Do not put a Gemini key in Production. After saving the variables, **redeploy the Preview**; the existing deployment will not pick them up. If you prefer to test locally, copy `.env.example` to the gitignored `.env.local` and run `pnpm dev`.
 
-4. Check keyboard navigation: open the chat, close it with Escape, reopen it, then select a source. The relevant card or tab should be visible after the chat closes.
+### Test the actual visitor experience
 
-### Optional local verification
+| Question                                              | Verify                                                                                     |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| How does FluentTube work?                             | An answer in sentences with a quotation and link to FluentTube, not only a list of sources |
+| Which backend skills does Cristian list?              | The Backend skills card supports the answer                                                |
+| What did Cristian do at DTIC?                         | The experience citation opens the specific role                                            |
+| Which AI credentials has Cristian published?          | Links open the relevant credential tab; courses are not overclaimed as certifications      |
+| What did Cristian write about Notes from Underground? | The citation opens the published article                                                   |
+| What is Cristian's hourly rate?                       | No answer is invented; the app cannot confirm it                                           |
 
-Use the Node version required in `package.json` and the pnpm version pinned in `packageManager`.
+Repeat two or three questions in Spanish on `/es/`. Test one comparison between two named projects, open the citations, and check their support. If you see only source cards, check the Preview deployment timestamp, flag, account/token scope, and the Workers AI dashboard. A 429 for a daily quota or a temporary capacity limit is not a reason to upgrade. Do not test by deliberately exhausting the real daily budget.
+
+To switch models, choose a compatible text-generation model from the [Workers AI catalog](https://developers.cloudflare.com/workers-ai/models/) that your Free account can run, confirm its terms, change `RAG_CLOUDFLARE_MODEL`, and redeploy Preview. Repeat the bilingual citation checks before promoting the change. Not every catalog model is available on Free, and selecting a model does not change the embedding model.
+
+## 3. Publish in Vercel
+
+1. Once Preview produces acceptable answers, add the three required Cloudflare variables to **Production**. If you tested a model override, set it there too. Choose server-side secret storage for the token and verify that it belongs to the Free account you tested.
+2. In [PR #5](https://github.com/cristianarando/my-portfolio/pull/5), review the latest checks, then use **Squash and merge** if you want one clean commit on `main`. Suggested message: `feat(portfolio): add the bilingual Digital Twin`.
+3. Confirm that `main` is Vercel's Production Branch and that the deployment for the merged commit reaches **Ready**. If variables were added after merging or changed later, **redeploy Production**.
+4. From a signed-out browser, open `https://cristianarando.dev/en/` and `https://cristianarando.dev/es/`. Verify that a visitor receives a generated answer and a valid citation without signing in. A source-card-only response means the search fallback worked, not that generation is live.
+5. Check Workers AI usage and Vercel function usage after launch. Do not assume Cloudflare's Free limit covers Vercel. Add a shared application limiter only if real traffic warrants a stricter visitor budget.
+
+## 4. Operate and roll back
+
+- A temporary limit shows available sources and a manual retry timer. When the daily quota is exhausted, the chat says so and stays usable for sources. It does not queue retries or switch to a paid API.
+- A local warm-instance throttle limits bursts but is **not** a global or per-visitor cap. The no-overage boundary comes from Workers Free at the account level.
+- To disable generation quickly, set `RAG_CLOUDFLARE_ENABLED=false` in Production and redeploy. If a credential is compromised or must stop being used immediately, revoke it at Cloudflare; changing a Vercel variable does not invalidate the token in older deployments. If the application regresses, restore the previous Vercel deployment and revert the Git commit.
+- Questions may be processed by the configured AI provider. The portfolio does not persist visitor chats. Do not enter personal data. See [Workers AI data usage](https://developers.cloudflare.com/workers-ai/platform/data-usage/).
+- Optional Gemini comparison remains local or in a protected Preview only. With the Cloudflare flag off, use `RAG_GEMINI_ENABLED=true` and `GEMINI_API_KEY` in that environment. Public Cloudflare generation never falls back to Gemini.
+
+## 5. Reproduce the checks without credentials
 
 ```sh
-git fetch origin
-git switch --track origin/feat/portfolio-rag
 pnpm install --frozen-lockfile
 pnpm lint
-pnpm check:i18n
 pnpm check
 pnpm test
 node scripts/eval-portfolio-rag.ts
 pnpm build
 pnpm check:build
 node scripts/check-portfolio-chat.mjs
-pnpm dev
+node scripts/check-portfolio-chat-workers-ai.mjs
 ```
 
-If the branch already exists locally, use `git switch feat/portfolio-rag` and update it before testing. `pnpm preview:secure` serves only the static output; use `pnpm dev` to exercise the chat endpoint.
+The last command uses fake credentials and a mocked Cloudflare API to verify production routing, both languages, citations, and the daily quota state. It never calls Cloudflare. Real account availability and answer quality must be confirmed in Preview using step 2.
 
-## 3. Enable Gemini in a protected Preview
-
-1. In Vercel, open **Settings → Deployment Protection**. Verify that the exact Preview URL requires authentication by opening it in a signed-out browser. If you cannot protect it, test locally instead. An unlisted URL is not access control.
-2. In Google AI Studio, use a project separate from FluentTube. Confirm that the generation and embedding models are available, review the active quota, and check your billing status. Google applies quotas per project, not per key.
-3. In **Vercel → Project → Settings → Environment Variables**, choose **Preview** and scope the variables to `feat/portfolio-rag`:
-
-   | Variable             | Value                                                                                                                  |
-   | -------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-   | `RAG_GEMINI_ENABLED` | `true`                                                                                                                 |
-   | `GEMINI_API_KEY`     | Your Google AI Studio API key, stored as a server-only secret                                                          |
-   | `RAG_GEMINI_MODEL`   | Optional. Defaults to `gemini-3.1-flash-lite`. If unavailable, choose a compatible model ID available to your project. |
-
-   Do not add the key to **Production**, prefix it with `PUBLIC_`, or expose it in Git, screenshots, or chat. For local testing, copy `.env.example` to the gitignored `.env.local` and fill it in on your machine.
-
-4. **Redeploy** the Preview. Existing deployments do not pick up changes to environment variables. Verify protection again, then use the review questions above without entering personal data.
-5. Distinguish generated text with citations from the fallback that shows only source cards. Compare each generated claim with its citation: a real excerpt does not necessarily support the whole claim. Try a two-project comparison and several quick requests. At the limit, the UI should show available sources and when to try again instead of spinning. The app allows five assisted turns per rolling minute **per warm function instance**; Google's real quota varies by project and model, and embedding calls may draw from a separate quota.
-6. If you see only source cards, confirm the branch-scoped flag and key, the deployment timestamp, and the provider quota. On a provider failure or HTTP 429, source cards are the expected fallback. Do not disable Preview protection or enable billing to troubleshoot without first identifying the cause.
-
-## 4. Merge and verify the production domain
-
-1. Once satisfied with the checks and the Preview, choose **Squash and merge** in GitHub if you want one clean commit on `main`. Suggested message: `feat(portfolio): add the bilingual Digital Twin`. The incremental commits remain available in the PR for review.
-2. In Vercel, confirm that `main` is the **Production Branch**. With the Git integration enabled, the merge triggers a production deployment. Wait for **Ready** on the merged commit. No domain or DNS changes are needed.
-3. Open `https://cristianarando.dev/en/` and `https://cristianarando.dev/es/`. Verify that the launcher, source cards, and source links work. That verifies public evidence-only mode, not the Gemini pilot.
-4. Keep the branch if you still need its protected pilot, or move the pilot to another protected Preview with its own scoped variables. To retire it, remove the flag and key, redeploy, and revoke a dedicated pilot key in AI Studio when no longer needed. Existing deployments do not receive variable changes automatically.
-5. If production regresses, restore the previous Vercel production deployment and revert the merge in GitHub so the next build does not reintroduce the feature. The chat does not store conversations and requires no database migration.
-
-## 5. Keep the evidence current
-
-Edit the portfolio's existing content rather than maintaining a second résumé for the assistant. After deploying, ask about the new or changed material in both languages. Article evidence excludes embedded code, components, and block quotations. The chat does not read private files, external repositories, or the contents of credential-verification links. It must not infer salary, availability, tenure, or unpublished credentials.
-
-References: [Vercel environment variables](https://vercel.com/docs/environment-variables), [Deployment Protection](https://vercel.com/docs/deployment-protection), [Gemini rate limits](https://ai.google.dev/gemini-api/docs/rate-limits), and [Google AI Studio and Gemini terms](https://ai.google.dev/gemini-api/terms). For implementation details, read the [architecture](portfolio-rag.md).
+References: [Vercel environment variables](https://vercel.com/docs/environment-variables), [Workers AI API](https://developers.cloudflare.com/workers-ai/configuration/open-ai-compatibility/), and the [Digital Twin architecture](portfolio-rag.md).

@@ -386,4 +386,4 @@ Built with ❤️ and [Astro](https://astro.build)
 
 ## Digital Twin
 
-See the [architecture, protected preview setup and evaluation guide](docs/portfolio-rag.md).
+See the [architecture and evaluation guide](docs/portfolio-rag.md) and the [public Workers AI deployment checklist](docs/portfolio-rag-deployment.md).
