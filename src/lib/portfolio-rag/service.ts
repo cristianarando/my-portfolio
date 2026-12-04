@@ -15,7 +15,11 @@ import {
   tokens,
   type Vector,
 } from "./retrieve.ts";
-import { ProviderRateLimit, type RagProvider } from "./gemini.ts";
+import {
+  ProviderDailyQuota,
+  ProviderRateLimit,
+  type RagProvider,
+} from "./provider.ts";
 
 export type Evidence = Pick<
   Passage,
@@ -30,7 +34,8 @@ export type RagResult = {
   sources: Evidence[];
   notice?:
     | { kind: "rate_limited"; retryAfterSeconds: number }
-    | { kind: "provider_unavailable" };
+    | { kind: "provider_unavailable" }
+    | { kind: "daily_quota"; resetAt: string };
 };
 function toEvidence(p: Passage): Evidence {
   return {
@@ -106,8 +111,10 @@ export function makeAssistant(
     },
     signalTimeout = 9500,
     getCorpus = corpusFor,
+    now = Date.now,
   } = {},
 ) {
+  let dailyReset = 0;
   const cache = new Map<Locale, { version: string; task: Promise<Vector[]> }>();
   const index = (
     locale: Locale,
@@ -155,6 +162,14 @@ export function makeAssistant(
     });
     if (isPrivateProfileQuestion(question)) return fallback([]);
     if (!provider || !tokens(question).length) return fallback();
+    if (dailyReset > now())
+      return {
+        ...fallback(),
+        notice: {
+          kind: "daily_quota",
+          resetAt: new Date(dailyReset).toISOString(),
+        },
+      };
     const cooldown = reserve();
     if (cooldown > 0)
       return {
@@ -212,6 +227,17 @@ export function makeAssistant(
         sources,
       };
     } catch (failure) {
+      if (failure instanceof ProviderDailyQuota) {
+        dailyReset = failure.resetAt;
+        onEvent("provider_daily_quota");
+        return {
+          ...fallback(),
+          notice: {
+            kind: "daily_quota",
+            resetAt: new Date(dailyReset).toISOString(),
+          },
+        };
+      }
       if (failure instanceof ProviderRateLimit) {
         onEvent("provider_rate_limited");
         return {

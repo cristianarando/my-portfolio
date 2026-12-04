@@ -5,6 +5,7 @@ type Copy = Record<
   | "empty"
   | "matches"
   | "quota"
+  | "daily"
   | "seconds"
   | "retry"
   | "outage"
@@ -96,13 +97,15 @@ export function initPortfolioChat() {
     }
     function draw(result: RagResult) {
       const bubble = speech(
-        result.status === "insufficient_evidence"
-          ? c.empty
-          : result.status === "matches"
-            ? result.notice?.kind === "provider_unavailable"
-              ? c.outage
-              : c.matches
-            : "",
+        result.notice?.kind === "daily_quota"
+          ? c.daily
+          : result.status === "insufficient_evidence"
+            ? c.empty
+            : result.status === "matches"
+              ? result.notice?.kind === "provider_unavailable"
+                ? c.outage
+                : c.matches
+              : "",
       );
       const link = (source: RagResult["sources"][number]) => {
         const a = document.createElement("a");

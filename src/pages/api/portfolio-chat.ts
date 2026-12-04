@@ -2,7 +2,7 @@ import type { APIRoute } from "astro";
 import { getCollection } from "astro:content";
 import { articlePassages, corpusFor } from "../../lib/portfolio-rag/corpus";
 import { getSecret } from "astro:env/server";
-import { geminiProvider } from "../../lib/portfolio-rag/gemini";
+import { configureProvider } from "../../lib/portfolio-rag/config";
 import { makeAssistant } from "../../lib/portfolio-rag/service";
 import { makePost, slidingWindow } from "../../lib/portfolio-rag/http";
 
@@ -10,16 +10,7 @@ export const prerender = false;
 let handle: Promise<ReturnType<typeof makePost>> | undefined;
 
 async function initialize() {
-  const preview = import.meta.env.DEV || getSecret("VERCEL_ENV") === "preview";
-  const key =
-    preview && getSecret("RAG_GEMINI_ENABLED") === "true"
-      ? getSecret("GEMINI_API_KEY")
-      : undefined;
-  const model = getSecret("RAG_GEMINI_MODEL")?.trim() || undefined;
-  const provider =
-    key && (!model || /^gemini-[a-z0-9.-]{1,60}$/.test(model))
-      ? geminiProvider(key, model)
-      : undefined;
+  const provider = configureProvider(getSecret, import.meta.env.DEV);
   const posts = (await getCollection("blog")).map(({ data, body }) => ({
     ...data,
     body,
