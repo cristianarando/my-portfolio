@@ -53,7 +53,7 @@ const localizedLanguages = getLanguagesForLang(lang);
     <div class="tab-content bg-base-200/85 md:bg-base-200/35 md:backdrop-blur-md border border-base-content/10 rounded-b-2xl p-6 space-y-6 mt-4 relative overflow-hidden">
       <!-- Category Filter Pills -->
       <div
-        id="cert-category-filters"
+        id="credentials"
         class="flex flex-wrap gap-2 pb-2"
         role="group"
         aria-label={t("education.tabCerts")}
@@ -79,7 +79,11 @@ const localizedLanguages = getLanguagesForLang(lang);
       </div>
 
       {certifications.map((category) => (
-        <section data-cert-category={category.id} class="space-y-4">
+        <section
+          id={`credentials-${category.id}`}
+          data-cert-category={category.id}
+          class="space-y-4"
+        >
           <h3 class="font-bold text-xs uppercase tracking-wider border-b border-base-content/10 pb-2 inline-flex items-center gap-2 w-full">
             <span class="w-1.5 h-1.5 rounded-full bg-base-content/70"></span>
             <span>{category.name}</span>
@@ -113,8 +117,31 @@ const localizedLanguages = getLanguagesForLang(lang);
 <script>
   import { onPageLoad } from "../../scripts/page-lifecycle";
   onPageLoad((signal) => {
+    const revealCitation = () => {
+      const target = document.getElementById(location.hash.slice(1));
+      if (!target || !target.closest("#education")) return;
+      const slot = /^credentials?(?:-|$)/.test(target.id)
+        ? 1
+        : target.id.startsWith("language-")
+          ? 2
+          : target.id.startsWith("academic-")
+            ? 0
+            : -1;
+      const tab = document.querySelectorAll<HTMLInputElement>(
+        "#education input[name=edu_tabs]",
+      )[slot];
+      if (!tab) return;
+      tab.checked = true;
+      if (slot === 1)
+        document
+          .querySelector<HTMLButtonElement>("#credentials [data-category=all]")
+          ?.click();
+      requestAnimationFrame(() => target.scrollIntoView({ block: "start" }));
+    };
+    window.addEventListener("hashchange", revealCitation, { signal });
+    queueMicrotask(revealCitation);
     const buttons = document.querySelectorAll<HTMLButtonElement>(
-      "#cert-category-filters .cert-cat-btn",
+      "#credentials .cert-cat-btn",
     );
     const groups = document.querySelectorAll<HTMLElement>(
       "[data-cert-category]",

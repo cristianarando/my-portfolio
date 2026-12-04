@@ -14,7 +14,7 @@ type Copy = Record<
   string
 >;
 function ownHref(href: string) {
-  return /^\/(en|es)\/(?:projects\/[a-z0-9-]+\/|#experience-[a-z0-9-]+)$/.test(
+  return /^\/(en|es)\/(?:(?:projects|blog)\/[a-z0-9-]+\/|projects\/|uses\/|#(?:about|credentials|experience|skills)|#(?:experience|skills|academic|credentials?|language)-[a-z0-9-]+)$/.test(
     href,
   );
 }
@@ -108,6 +108,22 @@ export function initPortfolioChat() {
         const a = document.createElement("a");
         a.className = "link link-primary font-medium";
         a.href = source.href;
+        // Native fragment navigation dispatches hashchange for tab-backed citations.
+        if (source.href.includes("#")) a.dataset.astroReload = "";
+        a.addEventListener(
+          "click",
+          (event) => {
+            if (
+              event.button === 0 &&
+              !event.ctrlKey &&
+              !event.metaKey &&
+              !event.altKey &&
+              !event.shiftKey
+            )
+              dialog.close();
+          },
+          { signal },
+        );
         a.textContent = `${c.source}: ${source.title} · ${source.section}`;
         return a;
       };
