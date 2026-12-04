@@ -16,7 +16,6 @@ export type ChatCopy = {
   placeholder: string;
   send: string;
   intro: string;
-  privacy: string;
   examples: readonly string[];
   empty: string;
   matches: string;

@@ -446,3 +446,41 @@ test("chat UI ignores corrupt/unsafe stored entries and survives throwing sessio
   view2.clearButton.click();
   view2.cleanup();
 });
+
+test("chat UI omits source cards when status is insufficient_evidence", async () => {
+  const view = mountChat({
+    fetchImpl: async () =>
+      new Response(
+        JSON.stringify({
+          mode: "hybrid-rag",
+          status: "insufficient_evidence",
+          corpus: "en:v1",
+          claims: [],
+          sources: [
+            {
+              id: "en:about:0",
+              entity: "about",
+              title: "Hello World",
+              href: "/en/blog/hello-world/",
+              section: "Intro",
+              quote: "Unrelated excerpt.",
+            },
+          ],
+        }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      ),
+  });
+
+  view.openButton.click();
+  view.input.value = "hey, how are you?";
+  view.form.dispatchEvent(
+    new view.w.Event("submit", { bubbles: true, cancelable: true }),
+  );
+  await new Promise((resolve) => setTimeout(resolve, 25));
+
+  const bubbles = view.messages.querySelectorAll(".portfolio-chat__bubble");
+  assert.equal(bubbles.length, 2);
+  assert.equal(bubbles[1].textContent, enChat.empty);
+  assert.equal(bubbles[1].querySelectorAll("a").length, 0);
+  view.cleanup();
+});

@@ -9,9 +9,7 @@ export const chat = {
   placeholder: "Frage zu Cristian…",
   send: "Senden",
   intro:
-    "Ich helfe dir beim Erkunden von Cristians Projekten, Fähigkeiten, Erfahrung, Zertifikaten, Büchern und Artikeln. Ich bin ein KI-Assistent, nicht Cristian.",
-  privacy:
-    "Gib keine personenbezogenen Daten ein. Ein KI-Anbieter kann deine Frage verarbeiten.",
+    "Hey! Ich kann dir helfen, mehr über Cristian zu erfahren — frag mich nach seinen Projekten, Erfahrungen, Skills oder Artikeln.",
   examples: [
     "Wie funktioniert FluentTube?",
     "Was hat er in seinem DTIC-Praktikum gemacht?",

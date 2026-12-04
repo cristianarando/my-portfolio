@@ -17,7 +17,7 @@ const c = chatByLang[lang];
   data-chat-copy={JSON.stringify(c)}
 >
   <button
-    class="portfolio-chat__launcher btn bg-base-200 border-primary/40 text-primary hover:bg-primary hover:text-primary-content rounded-2xl shadow-xl"
+    class="portfolio-chat__launcher btn btn-square p-0 bg-base-200 border-primary/40 text-primary hover:bg-primary hover:text-primary-content rounded-2xl shadow-xl"
     type="button"
     aria-label={c.open}
     aria-haspopup="dialog"
@@ -27,14 +27,15 @@ const c = chatByLang[lang];
   >
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      width="23"
-      height="23"
+      width="26"
+      height="26"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      stroke-width="1.8"
+      stroke-width="1.9"
       stroke-linecap="round"
       stroke-linejoin="round"
+      class="shrink-0"
       aria-hidden="true"
     >
       <path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H3l2.3-4.3a8.5 8.5 0 1 1 15.7-4.2Z"></path>
@@ -146,18 +147,12 @@ const c = chatByLang[lang];
       </div>
       <footer class="px-4 py-3 border-t border-base-content/10">
         <p
-          class="text-xs text-base-content/80 mb-2"
-          id="portfolio-chat-privacy"
-        >
-          {c.privacy}
-        </p>
-        <p
-          class="text-xs text-base-content/90 my-2"
+          class="text-xs text-base-content/90 mb-2 empty:hidden"
           role="status"
           data-chat-status
         ></p>
         <p
-          class="text-xs text-base-content/75"
+          class="text-xs text-base-content/75 mb-2 empty:hidden"
           data-chat-timer
           aria-hidden="true"
         ></p>
@@ -167,13 +162,12 @@ const c = chatByLang[lang];
           </label>
           <input
             id="portfolio-chat-question"
-            class="input input-bordered min-w-0 flex-1 min-h-11"
+            class="portfolio-chat__input input input-bordered min-w-0 flex-1 min-h-11"
             type="text"
             maxlength="400"
             autocomplete="off"
             required
             placeholder={c.placeholder}
-            aria-describedby="portfolio-chat-privacy"
             data-chat-input
           />
           <button type="submit" class="btn btn-primary" data-chat-send>
@@ -205,16 +199,17 @@ const c = chatByLang[lang];
     right: var(--chat-gap);
     bottom: var(--chat-bottom);
     z-index: 38;
-    width: 3rem;
-    height: 3rem;
+    width: 3.35rem;
+    height: 3.35rem;
+    padding: 0;
   }
   .portfolio-chat__dialog {
     position: fixed;
-    inset: auto var(--chat-gap) calc(var(--chat-bottom) + 3.65rem) auto;
+    inset: auto var(--chat-gap) calc(var(--chat-bottom) + 4.1rem) auto;
     margin: 0;
     padding: 0;
-    width: min(27rem, calc(100vw - 2 * var(--chat-gap)));
-    max-height: calc(100dvh - var(--chat-bottom) - 4.1rem);
+    width: min(29rem, calc(100vw - 2 * var(--chat-gap)));
+    max-height: calc(100dvh - var(--chat-bottom) - 4.8rem);
     overflow: hidden;
   }
   .portfolio-chat__dialog::backdrop {
@@ -223,17 +218,24 @@ const c = chatByLang[lang];
   .portfolio-chat__grid {
     display: grid;
     grid-template-rows: auto minmax(0, 1fr) auto;
-    height: min(30rem, calc(100dvh - var(--chat-bottom) - 4.1rem));
+    height: min(39rem, calc(100dvh - var(--chat-bottom) - 4.8rem));
     min-height: 0;
   }
   .portfolio-chat__dialog.is-expanded {
     inset: 0;
     margin: auto;
     width: min(46rem, calc(100vw - 1.5rem));
-    max-height: calc(100dvh - 1.5rem);
+    max-height: calc(100dvh - 2rem);
   }
   .portfolio-chat__dialog.is-expanded .portfolio-chat__grid {
-    height: min(44rem, calc(100dvh - 1.5rem));
+    height: min(48rem, calc(100dvh - 2rem));
+  }
+  .portfolio-chat__input:focus,
+  .portfolio-chat__input:focus-visible {
+    outline: none;
+    outline-offset: 0;
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 1px var(--color-primary);
   }
   .portfolio-chat__history {
     overflow: auto;

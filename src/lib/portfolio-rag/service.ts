@@ -378,7 +378,7 @@ export function makeAssistant(
         return fallback(selected);
       }
       if (claims.length === 0) {
-        return { ...fallback(selected), status: "insufficient_evidence" };
+        return { ...fallback([]), status: "insufficient_evidence" };
       }
       const mentionedEntities = mentionedProjects(corpus, question);
       const ids = new Set(claims.map((claim) => claim.sourceId));
@@ -390,7 +390,7 @@ export function makeAssistant(
         )
       ) {
         onEvent("incomplete_comparison");
-        return { ...fallback(selected), status: "insufficient_evidence" };
+        return { ...fallback(selected), status: "matches" };
       }
       return {
         mode: "hybrid-rag",

@@ -673,3 +673,14 @@ test("fallback cards deduplicate repeated source URLs such as bookshelf themes",
   assert.ok(hrefs.includes("/en/bookshelf/"));
   assert.equal(new Set(hrefs).size, hrefs.length);
 });
+
+test("model abstention on small talk returns insufficient_evidence with empty sources", async () => {
+  const ask = makeAssistant(
+    fake({
+      generate: async () => ({ status: "insufficient_evidence", claims: [] }),
+    }),
+  );
+  const reply = await ask("hey, how are you?", "en");
+  assert.equal(reply.status, "insufficient_evidence");
+  assert.deepEqual(reply.sources, []);
+});

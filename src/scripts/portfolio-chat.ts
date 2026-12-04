@@ -483,7 +483,7 @@ export function initPortfolioChat() {
           }
           bubble.append(details);
         }
-      } else {
+      } else if (result.status === "matches") {
         const seenHrefs = new Set<string>();
         for (const source of result.sources) {
           if (!ownHref(source.href) || seenHrefs.has(source.href)) continue;
