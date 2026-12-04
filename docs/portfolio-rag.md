@@ -35,12 +35,23 @@ flowchart LR
 | Function entry point                                         | `src/pages/api/portfolio-chat.ts`                                        |
 | Bilingual mobile/desktop dialog                              | `src/components/ui/PortfolioChat.astro`, `src/scripts/portfolio-chat.ts` |
 
-The public corpus allowlist selects six project pages and DTIC experience from already
-published portfolio modules. Each project has overview, architecture, and trade-offs /
-lessons passages. An ID is stable across builds for the same passage; the fingerprint
-changes if the localized text or metadata changes. No GitHub crawler, blog scraper,
-private material, screenshots, or conversational data is indexed. Add blog sections as
-reviewed public passages in a follow-up, not by indexing whole articles indiscriminately.
+The corpus is drawn from explicit source types in the portfolio itself:
+
+| Included           | Evidence                                                                                                                                                                    |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Projects           | The complete public catalog, individual descriptions, stack, architecture and trade-offs, plus FluentTube features                                                          |
+| Work               | Freelance and DTIC, with published dates, responsibilities and technologies                                                                                                 |
+| Profile            | About, technical and interpersonal skills, education, reported language levels, and workspace/tools                                                                         |
+| Credentials        | All published entries, with issuer, date, description and a link to the exact portfolio card; a record may be training, a badge or a certification, depending on the source |
+| Blog and bookshelf | Deployed ES/EN articles, descriptions, FAQs and bounded prose chunks; reading checklists preserve read vs. planned                                                          |
+
+Excluded: unpublished or other-language material, private information, arbitrary repositories,
+external credential documents, HTML/MDX components, embedded code and block quotations.
+The Markdown prose passed to the model is normalized; a supporting quotation is exact relative
+to the normalized chunk. Article chunk IDs are local to a corpus version, while project and
+profile IDs remain stable across ordinary edits. Updating the portfolio data and redeploying
+also updates the corpus. The chat cannot guarantee every answer or an exhaustive list in a
+single reply; the source links take visitors to the complete portfolio section.
 
 The lexical baseline works without credentials. It ranks weighted title and alias terms
 alongside the passage. In the enabled preview, Gemini Embedding 001 supplies 256-dimensional
@@ -51,8 +62,7 @@ project. The first instance request per locale builds an index with a bounded ba
 warm instances reuse it. A failed batch is not cached. This is not a durable cross-instance
 cache; if cold batching drives latency or consumes quota, generate the approved public
 vector artifact in a controlled build, version it by corpus fingerprint and model, and
-move cache management outside the handler. No approximate nearest-neighbor database is
-required for 19 passages per locale.
+move cache management outside the handler. An exact in-memory search fits this corpus; an approximate nearest-neighbor database is not required.
 
 The model receives **one question** and **up to five passages**, not conversation
 history. It emits structured text, passage IDs and supporting excerpts. The server verifies
@@ -125,12 +135,12 @@ authentication; preview access control is required.
 
 ## Evaluation and release gates
 
-- `node scripts/eval-portfolio-rag.ts` runs 20 fixed bilingual queries offline.
+- `node scripts/eval-portfolio-rag.ts` runs 20 fixed bilingual queries on the structured profile corpus (article content is supplied by Astro and covered separately in route tests).
   Sixteen have expected entities and four intentionally have no answer. Entity
   recall@5 checks **entity** coverage in retrieved passages, not factual faithfulness.
   No-candidate counts are retrieval diagnostics; they are not model refusal accuracy.
-- **Observed in the initial offline run:** lexical baseline retrieved every tagged
-  entity for 16/16 answerable cases and returned no candidate for 3/4 out-of-corpus
+- **Observed on the expanded structured profile:** the lexical baseline retrieved every tagged
+  entity for 16/16 answerable cases and returned no candidate for 4/4 out-of-corpus
   questions. This small in-repo set helped tune the baseline; it is not an independent
   benchmark and does not prove a hybrid improvement.
 - To compare retrieval modes after provision, run
@@ -145,4 +155,4 @@ authentication; preview access control is required.
   fallback rate, and cost based on the provider dashboard. Measure a ranking change
   before adding reranking, a durable index or an agent.
 
-See [ADR 001](adr/001-portfolio-rag.md) for the system decisions.
+See [ADR 001](adr/001-portfolio-rag.md) for the decision record and the [deployment guide](portfolio-rag-deployment.md) for the owner checklist.
