@@ -1,0 +1,295 @@
+---
+interface Props {
+  lang: "es" | "en";
+  article: boolean;
+}
+const { lang, article } = Astro.props;
+const es = lang === "es";
+const c = es
+  ? {
+      heading: "Pregunta sobre Cristian",
+      expand: "Ampliar panel",
+      retry: "Reintentar",
+      open: "Abrir chat del portafolio",
+      close: "Cerrar chat",
+      label: "Tu pregunta",
+      placeholder: "Pregunta sobre un proyecto…",
+      send: "Enviar",
+      intro:
+        "Puedo ayudarte a explorar los proyectos y la experiencia publicados por Cristian. Soy un asistente de IA, no Cristian.",
+      privacy:
+        "No incluyas datos personales. En el piloto, la pregunta puede procesarse con Gemini.",
+      examples: [
+        "¿Cómo funciona FluentTube?",
+        "¿En qué se diferencian CrowdSafe y Kerr?",
+      ],
+      empty: "No encuentro evidencia suficiente para confirmar eso.",
+      matches: "Estas son las fuentes publicadas más cercanas:",
+      quota:
+        "La IA alcanzó su límite temporal. Puedes consultar estas fuentes o reintentar en",
+      seconds: "s",
+      outage: "La IA no está disponible. Las fuentes siguen accesibles:",
+      wait: "Buscando evidencia…",
+      error: "No pude cargar el chat. Inténtalo otra vez o usa el buscador.",
+      source: "Ver fuente",
+      search: "Buscar en el portafolio",
+    }
+  : {
+      heading: "Ask about Cristian",
+      expand: "Expand panel",
+      retry: "Try again",
+      open: "Open portfolio chat",
+      close: "Close chat",
+      label: "Your question",
+      placeholder: "Ask about a project…",
+      send: "Send",
+      intro:
+        "I can help you explore Cristian’s published projects and experience. I’m an AI assistant, not Cristian.",
+      privacy:
+        "Do not include personal data. During the pilot, Gemini may process your question.",
+      examples: [
+        "How does FluentTube work?",
+        "How do CrowdSafe and Kerr differ?",
+      ],
+      empty: "I couldn’t find enough evidence to confirm that.",
+      matches: "Here are the closest sources from this portfolio:",
+      quota:
+        "AI is temporarily rate limited. Check the sources or try again in",
+      seconds: "s",
+      outage: "AI is unavailable right now. You can still use the sources:",
+      wait: "Looking for evidence…",
+      error: "I couldn’t load the chat. Try again or use portfolio search.",
+      source: "View source",
+      search: "Search the portfolio",
+    };
+---
+
+<section
+  class:list={["portfolio-chat", { "portfolio-chat--article": article }]}
+  data-portfolio-chat
+  data-locale={lang}
+  data-chat-copy={JSON.stringify(c)}
+>
+  <button
+    class="portfolio-chat__launcher btn bg-base-200 border-primary/40 text-primary hover:bg-primary hover:text-primary-content rounded-2xl shadow-xl"
+    type="button"
+    aria-label={c.open}
+    aria-haspopup="dialog"
+    aria-controls="portfolio-chat-dialog"
+    aria-expanded="false"
+    data-chat-open
+  >
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width="23"
+      height="23"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.8"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H3l2.3-4.3a8.5 8.5 0 1 1 15.7-4.2Z"></path>
+      <path d="M8 11.5h.01m4 0h.01m4 0h.01"></path>
+    </svg>
+  </button>
+  <dialog
+    id="portfolio-chat-dialog"
+    class="portfolio-chat__dialog border border-base-content/15 bg-base-200 text-base-content shadow-2xl rounded-2xl"
+    aria-labelledby="portfolio-chat-title"
+    data-chat-dialog
+  >
+    <div class="portfolio-chat__grid">
+      <header class="flex items-center justify-between gap-3 p-4 border-b border-base-content/10">
+        <div>
+          <h2
+            id="portfolio-chat-title"
+            class="text-base font-semibold tracking-tight"
+          >
+            Digital Twin
+          </h2>
+          <p class="text-xs text-base-content/75">{c.heading}</p>
+        </div>
+        <div class="flex items-center gap-1">
+          <button
+            type="button"
+            class="btn btn-ghost btn-circle btn-sm"
+            data-chat-expand
+            aria-label={c.expand}
+            aria-pressed="false"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="17"
+              height="17"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              aria-hidden="true"
+            >
+              <path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"></path>
+            </svg>
+          </button>
+          <button
+            type="button"
+            class="btn btn-ghost btn-circle btn-sm"
+            data-chat-close
+            aria-label={c.close}
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="19"
+              height="19"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+            >
+              <path d="m6 6 12 12M18 6 6 18"></path>
+            </svg>
+          </button>
+        </div>
+      </header>
+      <div class="portfolio-chat__history px-4 py-3" data-chat-history>
+        <p class="portfolio-chat__bubble bg-base-100">{c.intro}</p>
+        <div class="grid gap-2 mt-3" data-chat-examples>
+          {c.examples.map((question) => (
+            <button
+              class="btn btn-outline btn-xs h-auto min-h-10 w-full justify-start whitespace-normal text-left px-3 py-2"
+              type="button"
+              data-chat-example={question}
+            >
+              {question}
+            </button>
+          ))}
+        </div>
+        <div
+          class="grid gap-3 mt-4"
+          role="log"
+          aria-live="polite"
+          aria-relevant="additions"
+          data-chat-messages
+        ></div>
+      </div>
+      <footer class="px-4 py-3 border-t border-base-content/10">
+        <p
+          class="text-xs text-base-content/80 mb-2"
+          id="portfolio-chat-privacy"
+        >
+          {c.privacy}
+        </p>
+        <p
+          class="text-xs text-base-content/90 my-2"
+          role="status"
+          data-chat-status
+        ></p>
+        <p
+          class="text-xs text-base-content/75"
+          data-chat-timer
+          aria-hidden="true"
+        ></p>
+        <form class="flex items-stretch gap-2" data-chat-form>
+          <label for="portfolio-chat-question" class="sr-only">
+            {c.label}
+          </label>
+          <input
+            id="portfolio-chat-question"
+            class="input input-bordered min-w-0 flex-1 min-h-11"
+            type="text"
+            maxlength="400"
+            autocomplete="off"
+            required
+            placeholder={c.placeholder}
+            aria-describedby="portfolio-chat-privacy"
+            data-chat-input
+          />
+          <button type="submit" class="btn btn-primary" data-chat-send>
+            {c.send}
+          </button>
+        </form>
+        <a
+          class="link link-hover inline-block text-xs mt-2"
+          href={`/${lang}/search/`}
+        >
+          {c.search}
+        </a>
+      </footer>
+    </div>
+  </dialog>
+</section>
+<style>
+  .portfolio-chat {
+    --chat-gap: max(1rem, env(safe-area-inset-right, 0px));
+    --chat-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  }
+  @media (max-width: 63.99rem) {
+    .portfolio-chat--article {
+      --chat-bottom: calc(5.2rem + env(safe-area-inset-bottom, 0px));
+    }
+  }
+  .portfolio-chat__launcher {
+    position: fixed;
+    right: var(--chat-gap);
+    bottom: var(--chat-bottom);
+    z-index: 38;
+    width: 3rem;
+    height: 3rem;
+  }
+  .portfolio-chat__dialog {
+    position: fixed;
+    inset: auto var(--chat-gap) calc(var(--chat-bottom) + 3.65rem) auto;
+    margin: 0;
+    padding: 0;
+    width: min(27rem, calc(100vw - 2 * var(--chat-gap)));
+    max-height: calc(100dvh - var(--chat-bottom) - 4.1rem);
+    overflow: hidden;
+  }
+  .portfolio-chat__dialog::backdrop {
+    background: rgb(0 0 0 / 12%);
+  }
+  .portfolio-chat__grid {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    height: min(30rem, calc(100dvh - var(--chat-bottom) - 4.1rem));
+    min-height: 0;
+  }
+  .portfolio-chat__dialog.is-expanded {
+    inset: 0;
+    margin: auto;
+    width: min(46rem, calc(100vw - 1.5rem));
+    max-height: calc(100dvh - 1.5rem);
+  }
+  .portfolio-chat__dialog.is-expanded .portfolio-chat__grid {
+    height: min(44rem, calc(100dvh - 1.5rem));
+  }
+  .portfolio-chat__history {
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .portfolio-chat :global(.portfolio-chat__bubble) {
+    border-radius: 0.9rem;
+    padding: 0.7rem 0.85rem;
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+  }
+  .portfolio-chat :global(.portfolio-chat__mine) {
+    justify-self: end;
+    max-width: 90%;
+  }
+  @media (max-width: 30rem) {
+    .portfolio-chat__dialog {
+      bottom: max(0.35rem, env(safe-area-inset-bottom, 0px));
+    }
+    .portfolio-chat__grid {
+      height: min(35rem, calc(100dvh - 1rem));
+    }
+  }
+</style>
+<script>
+  import { initPortfolioChat } from "../../scripts/portfolio-chat";
+  initPortfolioChat();
+</script>
