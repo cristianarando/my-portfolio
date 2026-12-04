@@ -8,14 +8,21 @@ import {
   type Candidate,
   type Vector,
 } from "../src/lib/portfolio-rag/retrieve.ts";
-import { geminiProvider } from "../src/lib/portfolio-rag/gemini.ts";
+import { configureProvider } from "../src/lib/portfolio-rag/config.ts";
 import { cases } from "./rag-cases.ts";
 
 const live = process.argv.includes("--live-embeddings");
-const key = process.env.GEMINI_API_KEY;
-if (live && (process.env.RAG_EVAL_LIVE !== "1" || !key))
-  throw new Error("Live embeddings require RAG_EVAL_LIVE=1 and GEMINI_API_KEY");
-const provider = live && key ? geminiProvider(key) : undefined;
+if (live && process.env.RAG_EVAL_LIVE !== "1")
+  throw new Error(
+    "Live embeddings require RAG_EVAL_LIVE=1 and a configured provider",
+  );
+const provider = live
+  ? configureProvider((name) => process.env[name], true)
+  : undefined;
+if (live && !provider)
+  throw new Error(
+    "Set a provider flag and valid credentials for live embeddings",
+  );
 const corpus = { es: corpusFor("es"), en: corpusFor("en") };
 const vectors = new Map<Locale, Vector[]>();
 if (provider) {

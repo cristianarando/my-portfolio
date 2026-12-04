@@ -1,4 +1,8 @@
 import assert from "node:assert/strict";
+
+// Keep the evidence smoke test offline even on a configured development machine.
+process.env.RAG_CLOUDFLARE_ENABLED = "false";
+process.env.RAG_GEMINI_ENABLED = "false";
 const { default: entry } =
   await import("../.vercel/output/functions/_render.func/.vercel/output/server/entry.mjs");
 const examples = [
