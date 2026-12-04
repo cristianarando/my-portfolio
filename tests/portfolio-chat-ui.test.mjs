@@ -484,3 +484,66 @@ test("chat UI omits source cards when status is insufficient_evidence", async ()
   assert.equal(bubbles[1].querySelectorAll("a").length, 0);
   view.cleanup();
 });
+
+test("chat UI renders conversational replies and custom insufficient_evidence replies cleanly and persists them", async () => {
+  const storage = createMemoryStorage();
+  const responses = [
+    {
+      mode: "hybrid-rag",
+      status: "conversational",
+      corpus: "en:v1",
+      reply:
+        "Hey! I’m doing well, thanks. Ask me anything about Cristian’s work!",
+      claims: [],
+      sources: [],
+    },
+    {
+      mode: "hybrid-rag",
+      status: "insufficient_evidence",
+      corpus: "en:v1",
+      reply:
+        "Cristian hasn’t published his favorite movie, though you can ask about his books!",
+      claims: [],
+      sources: [],
+    },
+  ];
+  let idx = 0;
+
+  const view1 = mountChat({
+    storage,
+    fetchImpl: async () =>
+      new Response(JSON.stringify(responses[idx++]), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }),
+  });
+
+  view1.openButton.click();
+  view1.input.value = "hey, how are you?";
+  view1.form.dispatchEvent(
+    new view1.w.Event("submit", { bubbles: true, cancelable: true }),
+  );
+  await new Promise((resolve) => setTimeout(resolve, 25));
+
+  view1.input.value = "favorite movie?";
+  view1.form.dispatchEvent(
+    new view1.w.Event("submit", { bubbles: true, cancelable: true }),
+  );
+  await new Promise((resolve) => setTimeout(resolve, 25));
+
+  const bubbles1 = view1.messages.querySelectorAll(".portfolio-chat__bubble");
+  assert.equal(bubbles1.length, 4);
+  assert.equal(bubbles1[1].textContent, responses[0].reply);
+  assert.equal(bubbles1[1].querySelectorAll("a").length, 0);
+  assert.equal(bubbles1[3].textContent, responses[1].reply);
+  assert.equal(bubbles1[3].querySelectorAll("a").length, 0);
+  view1.cleanup();
+
+  // Simulated navigation restores conversational bubbles safely
+  const view2 = mountChat({ storage });
+  const bubbles2 = view2.messages.querySelectorAll(".portfolio-chat__bubble");
+  assert.equal(bubbles2.length, 4);
+  assert.equal(bubbles2[1].textContent, responses[0].reply);
+  assert.equal(bubbles2[3].textContent, responses[1].reply);
+  view2.cleanup();
+});

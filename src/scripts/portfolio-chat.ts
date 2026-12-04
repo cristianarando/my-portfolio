@@ -113,9 +113,19 @@ function isValidResult(value: unknown): value is RagResult {
   if (value.mode !== "hybrid-rag" && value.mode !== "evidence") return false;
   if (
     value.status !== "answered" &&
+    value.status !== "conversational" &&
     value.status !== "matches" &&
     value.status !== "insufficient_evidence"
   ) {
+    return false;
+  }
+  if (
+    value.reply !== undefined &&
+    (typeof value.reply !== "string" || value.reply.length > 650)
+  ) {
+    return false;
+  }
+  if (value.status === "conversational" && !isNonEmptyString(value.reply)) {
     return false;
   }
   if (
@@ -366,13 +376,15 @@ export function initPortfolioChat() {
       const bubble = speech(
         result.notice?.kind === "daily_quota"
           ? c.daily
-          : result.status === "insufficient_evidence"
-            ? c.empty
-            : result.status === "matches"
-              ? result.notice?.kind === "provider_unavailable"
-                ? c.outage
-                : c.matches
-              : "",
+          : result.status === "conversational"
+            ? (result.reply ?? "")
+            : result.status === "insufficient_evidence"
+              ? (result.reply ?? c.empty)
+              : result.status === "matches"
+                ? result.notice?.kind === "provider_unavailable"
+                  ? c.outage
+                  : c.matches
+                : "",
       );
 
       if (result.status === "answered") {

@@ -15,7 +15,8 @@ export const chat = {
     "¿Qué hizo durante su pasantía en DTIC?",
     "¿Qué credenciales de IA tiene publicadas?",
   ],
-  empty: "No encuentro evidencia suficiente para confirmar eso.",
+  empty:
+    "No tengo esa información en el portafolio público de Cristian, así que prefiero no inventarla. Pregúntame sobre sus proyectos, experiencia, habilidades o artículos.",
   matches: "Estas son las fuentes publicadas más cercanas:",
   quota:
     "La IA alcanzó su límite temporal. Puedes consultar estas fuentes o reintentar en",

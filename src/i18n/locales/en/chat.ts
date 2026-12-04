@@ -15,7 +15,8 @@ export const chat = {
     "What did he do during his DTIC internship?",
     "Which AI credentials has he published?",
   ],
-  empty: "I couldn’t find enough evidence to confirm that.",
+  empty:
+    "I don’t have details on that in Cristian’s public portfolio, so I’d rather not guess. Feel free to ask about his projects, experience, skills, or writings!",
   matches: "Here are the closest sources from this portfolio:",
   quota: "AI is temporarily rate limited. Check the sources or try again in",
   daily: "The daily AI quota is exhausted. You can still browse the sources.",

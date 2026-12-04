@@ -370,6 +370,30 @@ export function mentionedProjects(corpus: Passage[], question: string) {
   );
 }
 
+const smallTalkLatin =
+  /^(?:(?:hi|hey|hello|yo|hola|buen(?:os|as)\s+(?:dias|tardes|noches)|hallo|moin|guten\s+(?:tag|morgen|abend)|servus)(?:\s+(?:there|twin|bot|amigo))?|good\s+(?:morning|afternoon|evening)|nice\s+to\s+meet\s+you)[\s!.,?]*$|^(?:(?:hi|hey|hello|hola|hallo)[\s,!]+)?(?:how\s+(?:are\s+you|is\s+it\s+going)|what'?s\s+up|who\s+(?:are|r)\s+you|what\s+(?:are|r)\s+you|tell\s+me\s+about\s+yourself|what\s+can\s+you\s+(?:do|help\s+with)|how\s+(?:do|can)\s+you\s+(?:work|help)|como\s+estas|que\s+tal|quien\s+eres|que\s+eres|que\s+puedes\s+hacer|wie\s+geht\s+es(?:\s+dir)?|wer\s+bist\s+du|was\s+kannst\s+du(?:\s+tun)?|thanks?(?:\s+a\s+lot)?|thank\s+you(?:\s+very\s+much)?|thx|ty|(?:muchas\s+)?gracias|(?:vielen\s+)?dank(?:e)?|bye|goodbye|see\s+you|adios|chao|hasta\s+luego|tschuss)[\s!.,?]*$/i;
+const smallTalkNonLatin =
+  /(?:привет|здравствуй|как\s+дела|кто\s+ты|что\s+ты\s+умеешь|спасибо|пока|こんにちは|こんばんは|おはよう|ありがとう|あなたは誰|何ができますか|元気ですか)/i;
+
+export function isSmallTalkOrMeta(question: string): boolean {
+  const { kinds } = intentKinds(question);
+  if (kinds.size > 0) return false;
+  const plain = normalizeLatin(question)
+    .replace(/[^\p{L}\p{N}\s']/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  const words = plain ? plain.split(/\s+/) : [];
+  if (words.length > 8) return false;
+  if (
+    /(?:\bcristian\b|\barando\b|кристиан|クリスティアン)/i.test(
+      plain + " " + question,
+    )
+  ) {
+    return false;
+  }
+  return smallTalkLatin.test(plain) || smallTalkNonLatin.test(question);
+}
+
 const followUpCueLatin =
   /\b(?:it|its|that|this|they|their|there|them|same|open\s*source|source\s*code|repo|repository|live\s*demo|tech\s*stack|stack|architecture|tradeoffs?|eso|ese|esa|ahi|su|sus|codigo\s*abierto|repositorio|arquitectura|es|das|dort|dieses|quellcode|architektur|его|ее|это|этом|там|исходный\s*код|стек|архитектур\w*)\b/i;
 const followUpCueCjk =
@@ -384,6 +408,9 @@ export function resolveFollowUp(
   if (!history.length || isPrivateProfileQuestion(question)) {
     return { retrievalQuery: question, carriedEntities: new Set() };
   }
+  if (isSmallTalkOrMeta(question)) {
+    return { retrievalQuery: question, carriedEntities: new Set() };
+  }
   const explicit = mentionedProjects(corpus, question);
   if (explicit.size > 0) {
     return { retrievalQuery: question, carriedEntities: new Set() };
@@ -391,6 +418,13 @@ export function resolveFollowUp(
   const plain = normalizeLatin(question);
   const { kinds } = intentKinds(question);
   const hasCue = followUpCueLatin.test(plain) || followUpCueCjk.test(question);
+  const mentionsOwner =
+    /(?:\bcristian\b|\barando\b|кристиан|クリスティアン)/i.test(
+      plain + " " + question,
+    );
+  if (mentionsOwner && !hasCue) {
+    return { retrievalQuery: question, carriedEntities: new Set() };
+  }
   const isVeryShort = tokens(question, locale).length <= 3 && kinds.size === 0;
   if (!hasCue && !isVeryShort) {
     return { retrievalQuery: question, carriedEntities: new Set() };

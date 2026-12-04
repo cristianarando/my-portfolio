@@ -15,7 +15,8 @@ export const chat = {
     "Was hat er in seinem DTIC-Praktikum gemacht?",
     "Welche KI-Zertifikate hat er veröffentlicht?",
   ],
-  empty: "Ich finde nicht genügend Belege, um das zu bestätigen.",
+  empty:
+    "Dazu habe ich keine Angaben in Cristians öffentlichem Portfolio, daher möchte ich nicht raten. Frag mich gern nach seinen Projekten, Erfahrungen, Skills oder Artikeln!",
   matches: "Hier sind die passendsten veröffentlichten Quellen:",
   quota:
     "Die KI hat das kurzfristige Limit erreicht. Prüfe die Quellen oder versuche es erneut in",

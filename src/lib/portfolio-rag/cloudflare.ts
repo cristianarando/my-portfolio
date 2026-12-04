@@ -146,7 +146,7 @@ export function cloudflareProvider(
         {
           model,
           stream: false,
-          temperature: 0,
+          temperature: 0.35,
           max_tokens: 900,
           ...(model === defaultCloudflareModel
             ? {
@@ -159,7 +159,7 @@ export function cloudflareProvider(
               role: "system",
               content:
                 groundingInstruction(locale) +
-                ' Return only a JSON object shaped exactly like {"status":"answered","claims":[{"text":"...","sourceId":"...","quote":"..."}]}. For insufficient evidence, return {"status":"insufficient_evidence","claims":[]}. Never use Markdown around the JSON.',
+                ' Return only a raw JSON object (no Markdown fences) in one of these shapes: 1) {"status":"answered","claims":[{"text":"...","sourceId":"...","quote":"..."}]} for grounded facts from evidence; 2) {"status":"conversational","reply":"...","claims":[]} for greetings, small talk, thanks, or questions about yourself; 3) {"status":"insufficient_evidence","reply":"...","claims":[]} when factual evidence is missing.',
             },
             {
               role: "user",

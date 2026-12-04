@@ -10,6 +10,7 @@ import {
   isPrivateProfileQuestion,
   lexicalRank,
   mentionedProjects,
+  normalizeLatin,
   pickEvidence,
   resolveFollowUp,
   semanticRank,
@@ -34,8 +35,9 @@ export type Claim = { text: string; sourceId: string; quote: string };
 
 export type RagResult = {
   mode: "hybrid-rag" | "evidence";
-  status: "answered" | "matches" | "insufficient_evidence";
+  status: "answered" | "conversational" | "matches" | "insufficient_evidence";
   corpus: string;
+  reply?: string;
   claims: Claim[];
   sources: Evidence[];
   notice?:
@@ -231,6 +233,54 @@ export function verifyClaims(
   return accepted.length > 0 ? accepted : null;
 }
 
+function sanitizeReply(raw: unknown): string | undefined {
+  if (typeof raw !== "string") return undefined;
+  const trimmed = raw.trim();
+  if (
+    !trimmed ||
+    trimmed.length > 650 ||
+    /https?:|\bwww\.|<[^>]+>/i.test(trimmed)
+  ) {
+    return undefined;
+  }
+  return trimmed;
+}
+
+type VerifiedOutput =
+  | { status: "answered"; claims: Claim[] }
+  | { status: "conversational"; reply: string }
+  | { status: "insufficient_evidence"; reply?: string };
+
+function verifyModelOutput(
+  raw: unknown,
+  evidence: Passage[],
+): VerifiedOutput | null {
+  if (!raw || typeof raw !== "object") return null;
+  const output = raw as {
+    status?: unknown;
+    reply?: unknown;
+    claims?: unknown;
+  };
+  const hasClaims = Array.isArray(output.claims) && output.claims.length > 0;
+  if (output.status === "conversational") {
+    const reply = sanitizeReply(output.reply);
+    return !hasClaims && reply ? { status: "conversational", reply } : null;
+  }
+  if (output.status === "insufficient_evidence") {
+    if (hasClaims) return null;
+    const reply = sanitizeReply(output.reply);
+    return {
+      status: "insufficient_evidence",
+      ...(reply ? { reply } : {}),
+    };
+  }
+  if (output.status === "answered") {
+    const claims = verifyClaims(raw, evidence);
+    return claims && claims.length > 0 ? { status: "answered", claims } : null;
+  }
+  return null;
+}
+
 export function makeAssistant(
   provider?: RagProvider,
   {
@@ -309,6 +359,20 @@ export function makeAssistant(
   ): Promise<RagResult> => {
     const corpus = getCorpus(locale);
     const version = corpusVersion(corpus);
+    const ownerBio = () =>
+      corpus.filter((p) => p.entity === "about").slice(0, 1);
+    const emptyInsufficient = (): RagResult => ({
+      mode: "evidence",
+      status: "insufficient_evidence",
+      corpus: version,
+      claims: [],
+      sources: [],
+    });
+
+    if (!question.trim() || isPrivateProfileQuestion(question)) {
+      return emptyInsufficient();
+    }
+
     const history = context?.history?.slice(-3) ?? [];
     const { retrievalQuery, carriedEntities } = resolveFollowUp(
       question,
@@ -321,9 +385,20 @@ export function makeAssistant(
       retrievalQuery,
       locale,
     );
-    const fallback = (
-      selected = pickEvidence(lexical, retrievalQuery, 5, carriedEntities),
-    ): RagResult => ({
+    const offlineMatches = () => {
+      const picked = pickEvidence(lexical, retrievalQuery, 5, carriedEntities);
+      if (
+        !picked.length &&
+        !tokens(retrievalQuery, locale).length &&
+        /(?:\bcristian\b|\barando\b|кристиан|クリスティアン)/i.test(
+          normalizeLatin(question) + " " + question,
+        )
+      ) {
+        return ownerBio();
+      }
+      return picked;
+    };
+    const fallback = (selected = offlineMatches()): RagResult => ({
       mode: "evidence",
       status: selected.length ? "matches" : "insufficient_evidence",
       corpus: version,
@@ -331,8 +406,7 @@ export function makeAssistant(
       sources: cards(selected),
     });
 
-    if (isPrivateProfileQuestion(question)) return fallback([]);
-    if (!provider || !tokens(retrievalQuery, locale).length) return fallback();
+    if (!provider) return fallback();
     if (dailyReset > now()) {
       return {
         ...fallback(),
@@ -361,26 +435,51 @@ export function makeAssistant(
         provider.embedQuery(retrievalQuery, signal),
       ]);
       signal.throwIfAborted();
-      const selected = pickEvidence(
-        fuse([lexical, semanticRank(corpus, vectors, q)], 30, retrievalQuery),
+      const ranked = fuse(
+        [lexical, semanticRank(corpus, vectors, q)],
+        30,
         retrievalQuery,
-        5,
-        carriedEntities,
       );
-      if (!selected.length) return fallback([]);
-      const claims = verifyClaims(
+      let selected = pickEvidence(ranked, retrievalQuery, 5, carriedEntities);
+      if (!selected.length) {
+        selected = ownerBio();
+      }
+      if (!selected.length) return emptyInsufficient();
+      const verified = verifyModelOutput(
         await provider.generate(question, locale, selected, signal, history),
         selected,
       );
       signal.throwIfAborted();
-      if (claims === null) {
+      if (!verified) {
         onEvent("invalid_citation");
         return fallback(selected);
       }
-      if (claims.length === 0) {
-        return { ...fallback([]), status: "insufficient_evidence" };
-      }
       const mentionedEntities = mentionedProjects(corpus, question);
+      if (verified.status === "conversational") {
+        if (mentionedEntities.size > 0) {
+          onEvent("invalid_citation");
+          return fallback(selected);
+        }
+        return {
+          mode: "hybrid-rag",
+          status: "conversational",
+          corpus: version,
+          reply: verified.reply,
+          claims: [],
+          sources: [],
+        };
+      }
+      if (verified.status === "insufficient_evidence") {
+        return {
+          mode: "hybrid-rag",
+          status: "insufficient_evidence",
+          corpus: version,
+          ...(verified.reply ? { reply: verified.reply } : {}),
+          claims: [],
+          sources: [],
+        };
+      }
+      const claims = verified.claims;
       const ids = new Set(claims.map((claim) => claim.sourceId));
       const sources = selected.filter((p) => ids.has(p.id)).map(toEvidence);
       if (

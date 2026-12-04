@@ -124,7 +124,7 @@ export function geminiProvider(
             },
           ],
           generationConfig: {
-            temperature: 0,
+            temperature: 0.35,
             maxOutputTokens: 1200,
             responseMimeType: "application/json",
             responseJsonSchema: {
@@ -133,8 +133,9 @@ export function geminiProvider(
               properties: {
                 status: {
                   type: "string",
-                  enum: ["answered", "insufficient_evidence"],
+                  enum: ["answered", "conversational", "insufficient_evidence"],
                 },
+                reply: { type: "string" },
                 claims: {
                   type: "array",
                   maxItems: 3,

@@ -684,3 +684,95 @@ test("model abstention on small talk returns insufficient_evidence with empty so
   assert.equal(reply.status, "insufficient_evidence");
   assert.deepEqual(reply.sources, []);
 });
+
+test("greetings and meta-questions reach the provider, reply conversationally, and never bypass project quotes", async () => {
+  let hits = 0;
+  const events: string[] = [];
+  const ask = makeAssistant(
+    fake({
+      embedQuery: async () => vector(99),
+      generate: async (q) => {
+        hits++;
+        if (q.toLowerCase().includes("who are you")) {
+          return {
+            status: "conversational",
+            reply:
+              "I’m Cristian’s AI digital twin. Ask me about his projects, experience, or engineering notes!",
+            claims: [],
+          };
+        }
+        return {
+          status: "conversational",
+          reply: "Hey! I’m doing well, thanks for stopping by.",
+          claims: [],
+        };
+      },
+    }),
+    { onEvent: (event) => events.push(event) },
+  );
+
+  const greeting = await ask("hey, how are you?", "en");
+  assert.equal(greeting.status, "conversational");
+  assert.equal(greeting.reply, "Hey! I’m doing well, thanks for stopping by.");
+  assert.deepEqual(greeting.sources, []);
+
+  const identity = await ask("who are you?", "en");
+  assert.equal(identity.status, "conversational");
+  assert.match(identity.reply ?? "", /digital twin/i);
+  assert.deepEqual(identity.sources, []);
+  assert.equal(hits, 2);
+
+  // Named projects must never bypass quote verification via conversational status
+  const blocked = await ask("How does FluentTube work?", "en");
+  assert.equal(blocked.status, "matches");
+  assert.ok(events.includes("invalid_citation"));
+  assert.equal(blocked.sources[0]?.entity, "fluenttube");
+
+  // Follow-ups ignore small talk / owner bio queries
+  for (const query of ["who are you?", "thanks!", "Who is Cristian?"]) {
+    const follow = resolveFollowUp(
+      query,
+      [{ question: "How does FluentTube work?", entities: ["fluenttube"] }],
+      en,
+      "en",
+    );
+    assert.equal(follow.carriedEntities.size, 0, query);
+    assert.equal(follow.retrievalQuery, query, query);
+  }
+
+  // Offline "Who is Cristian?" reaches bio instead of returning empty
+  const offline = makeAssistant();
+  const who = await offline("Who is Cristian?", "en");
+  assert.equal(who.status, "matches");
+  assert.equal(who.sources[0]?.entity, "about");
+
+  // insufficient_evidence preserves clean reply and drops unsafe URLs
+  const cleanAbstain = makeAssistant(
+    fake({
+      generate: async () => ({
+        status: "insufficient_evidence",
+        reply: "Cristian hasn’t shared his favorite food in his portfolio.",
+        claims: [],
+      }),
+    }),
+  );
+  const abstained = await cleanAbstain("What is his favorite food?", "en");
+  assert.equal(abstained.status, "insufficient_evidence");
+  assert.equal(
+    abstained.reply,
+    "Cristian hasn’t shared his favorite food in his portfolio.",
+  );
+
+  const unsafeAbstain = makeAssistant(
+    fake({
+      generate: async () => ({
+        status: "insufficient_evidence",
+        reply: "See https://evil.example for details",
+        claims: [],
+      }),
+    }),
+  );
+  const sanitized = await unsafeAbstain("What is his favorite food?", "en");
+  assert.equal(sanitized.status, "insufficient_evidence");
+  assert.equal(sanitized.reply, undefined);
+});
