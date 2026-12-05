@@ -2,6 +2,7 @@ import { readdir, readFile, access } from "node:fs/promises";
 import path from "node:path";
 import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
+import sharp from "sharp";
 
 const root = path.resolve(".vercel/output/static");
 const origin = "https://cristianarando.dev";
@@ -17,6 +18,50 @@ async function files(directory) {
     )
   ).flat();
 }
+const brandIcons = [
+  ["favicon-96.png", 96],
+  ["apple-touch-icon.png", 180],
+  ["icon-192.png", 192],
+  ["icon-512.png", 512],
+];
+for (const [name, size] of brandIcons) {
+  const metadata = await sharp(path.join(root, name)).metadata();
+  assert.equal(metadata.format, "png", name);
+  assert.deepEqual([metadata.width, metadata.height], [size, size], name);
+}
+const manifest = JSON.parse(
+  await readFile(path.join(root, "site.webmanifest"), "utf8"),
+);
+assert.deepEqual(
+  manifest.icons.map(({ src, sizes }) => [src, sizes]),
+  [
+    ["/icon-192.png", "192x192"],
+    ["/icon-512.png", "512x512"],
+  ],
+);
+const ico = await readFile(path.join(root, "favicon.ico"));
+assert.equal(ico.readUInt16LE(2), 1, "favicon ICO file type");
+assert.equal(ico.readUInt16LE(4), 4, "favicon ICO frame count");
+for (const [index, size] of [16, 32, 48, 96].entries()) {
+  const entry = 6 + index * 16;
+  const offset = ico.readUInt32LE(entry + 12);
+  const length = ico.readUInt32LE(entry + 8);
+  const metadata = await sharp(
+    ico.subarray(offset, offset + length),
+  ).metadata();
+  assert.deepEqual(
+    [ico[entry], ico[entry + 1], metadata.width, metadata.height],
+    [size, size, size, size],
+    "favicon ICO directory and frame dimensions",
+  );
+}
+const iconLinks = [
+  ['link[rel="icon"][type="image/png"][sizes="96x96"]', "/favicon-96.png"],
+  ['link[rel="icon"][type="image/svg+xml"]', "/favicon.svg"],
+  ['link[rel="icon"][type="image/x-icon"]', "/favicon.ico"],
+  ['link[rel="apple-touch-icon"][sizes="180x180"]', "/apple-touch-icon.png"],
+  ['link[rel="manifest"]', "/site.webmanifest"],
+];
 const allFiles = await files(root);
 const pages = new Map();
 for (const file of allFiles.filter((file) => file.endsWith(".html"))) {
@@ -44,6 +89,28 @@ const isNoindexRoute = (route) =>
   route === "/404.html" || /^\/[a-z]{2}\/(search|library)\/$/.test(route);
 
 for (const [route, document] of pages) {
+  for (const [selector, href] of iconLinks) {
+    const links = document.querySelectorAll(selector);
+    assert.equal(links.length, 1, `${route}: one ${href} declaration`);
+    assert.equal(links[0].getAttribute("href"), href, route);
+  }
+  const ogImage = document.querySelector('meta[property="og:image"]')?.content;
+  if (ogImage) {
+    assert.equal(
+      document.querySelector('meta[name="twitter:image"]')?.content,
+      ogImage,
+      `${route}: matching Open Graph and X images`,
+    );
+    const url = new URL(ogImage);
+    if (url.pathname.startsWith("/og/")) {
+      assert.equal(
+        url.searchParams.get("v"),
+        "filo-307",
+        `${route}: share image revision`,
+      );
+      await access(path.join(root, decodeURIComponent(url.pathname)));
+    }
+  }
   if (route === "/") continue; // Intentional static-host redirect fallback.
   const noindex = isNoindexRoute(route);
   assert.equal(document.querySelectorAll("h1").length, 1, `${route}: one h1`);
@@ -288,6 +355,40 @@ for (const lang of ["en", "es", "de", "ru", "ja"]) {
   assert.ok(
     searchEntries.some((e) => e.lang === lang && e.kind === "articles"),
     `${lang}: indexed articles`,
+  );
+}
+// Compare the opaque centre of the shared logo to the rendered OG signature.
+const logo = await readFile(path.join(root, "favicon.svg"));
+for (const [file, size, top, left] of [
+  ["og/home.png", 42, 496, 70],
+  ["og/es/home.png", 42, 496, 70],
+  ["og/ru/blog/strategic-pessimism.png", 56, 489, 88],
+  ["og/en/projects/kerr-spacetime-workstation.png", 56, 489, 88],
+]) {
+  const inner = { top: 10, left: 10, width: size - 20, height: size - 20 };
+  const expected = await sharp(logo, { density: 288 })
+    .resize(size, size)
+    .png()
+    .toBuffer();
+  const logoPixels = await sharp(expected)
+    .extract(inner)
+    .removeAlpha()
+    .raw()
+    .toBuffer();
+  const cardPixels = await sharp(path.join(root, file))
+    .extract({ ...inner, top: inner.top + top, left: inner.left + left })
+    .removeAlpha()
+    .raw()
+    .toBuffer();
+  assert.equal(cardPixels.length, logoPixels.length, file);
+  const meanDifference =
+    cardPixels.reduce(
+      (sum, value, index) => sum + Math.abs(value - logoPixels[index]),
+      0,
+    ) / cardPixels.length;
+  assert.ok(
+    meanDifference < 5,
+    `${file}: rendered Filo signature (mean channel delta: ${meanDifference})`,
   );
 }
 console.log(
