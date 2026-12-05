@@ -115,7 +115,7 @@ const intentRules: readonly [Kind, RegExp][] = [
   ],
   [
     "education",
-    /(?:\b(?:education|estudios|estudio|formacion|degrees?|universidad|university|graduat\w*|diplomado|bildung|studium|hochschule|abschluss)\b|образован|университет|диплом|学歴|大学|学位)/i,
+    /(?:\b(?:education|academic\w*|estudios|estudio|academica|formacion|degrees?|universidad|university|graduat\w*|diplomado|bildung|akademisch\w*|studium|hochschule|abschluss)\b|образован|университет|диплом|学歴|大学|学位)/i,
   ],
   [
     "language",
@@ -127,7 +127,7 @@ const intentRules: readonly [Kind, RegExp][] = [
   ],
   [
     "book",
-    /(?:\b(?:books?|bookshelf|libros?|biblioteca|reading list|lecturas?|bucher|buch|leseliste)\b|книг|библиотек|чтени|本棚|読書|蔵書)/i,
+    /(?:\b(?:books?|bookshelf|reading\s*(?:list|tastes?|habits?|preferences?)?|reads?|libros?|gustos\s+de\s+lectura|lecturas?|leer|biblioteca|bucher|buch|leseliste|lesen|liest)\b|книг|библиотек|чтени|читать|люблю?\s*читать|本棚|読書|蔵書|読む)/i,
   ],
   [
     "project",
@@ -144,7 +144,7 @@ const intentRules: readonly [Kind, RegExp][] = [
 ];
 
 const catalogPattern =
-  /(?:\b(?:lista de proyectos|que proyectos|which projects|what projects|list (?:his )?projects|welche projekte|tiene certificaciones|has (?:he )?certifications|which.*credentials|que credenciales|que habilidades|which.*skills|que libros|which books|what books)\b|какие проекты|какие сертификаты|список проектов|プロジェクト一覧|資格一覧)/i;
+  /(?:\b(?:lista de proyectos|que proyectos|ultimos\s+(?:\d+\s+)?proyectos|proyectos\s+recientes|which projects|what projects|latest\s+(?:\d+\s+)?projects|recent\s+projects|list (?:his )?projects|welche projekte|neuesten?\s+(?:\d+\s+)?projekte|tiene certificaciones|has (?:he )?certifications|which.*credentials|que credenciales|que habilidades|which.*skills|que libros|which books|what books|what do you.*read|gustos de lectura)\b|какие проекты|последн\w+\s+(?:\d+\s+)?проект\w*|что ты любишь читать|какие сертификаты|список проектов|最新\D*プロジェクト|プロジェクト一覧|資格一覧)/i;
 
 export function intentKinds(question: string): {
   kinds: Set<Kind>;

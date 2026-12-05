@@ -26,7 +26,7 @@ const avatar = await getImage({
   data-chat-copy={JSON.stringify(c)}
 >
   <button
-    class="portfolio-chat__launcher btn btn-square p-0 bg-base-200 border-primary/40 text-primary hover:bg-primary hover:text-primary-content rounded-2xl shadow-xl"
+    class="portfolio-chat__launcher btn btn-circle bg-base-100 border-base-content/20 hover:border-primary/40 shadow-lg"
     type="button"
     aria-label={c.open}
     aria-haspopup="dialog"
@@ -36,15 +36,13 @@ const avatar = await getImage({
   >
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      width="21"
-      height="21"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      stroke-width="1.8"
+      stroke-width="1.6"
       stroke-linecap="round"
       stroke-linejoin="round"
-      class="shrink-0"
+      class="w-5 h-5"
       aria-hidden="true"
     >
       <path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H3l2.3-4.3a8.5 8.5 0 1 1 15.7-4.2Z"></path>
@@ -53,34 +51,34 @@ const avatar = await getImage({
   </button>
   <dialog
     id="portfolio-chat-dialog"
-    class="portfolio-chat__dialog border border-base-content/15 bg-base-200 text-base-content shadow-2xl rounded-2xl"
+    class="portfolio-chat__dialog border border-base-content/15 bg-base-100/95 backdrop-blur-xl text-base-content shadow-2xl rounded-2xl"
     aria-labelledby="portfolio-chat-title"
     data-chat-dialog
   >
     <div class="portfolio-chat__grid">
-      <header class="flex items-center justify-between gap-3 p-4 border-b border-base-content/10">
-        <div class="flex items-center gap-3 min-w-0">
+      <header class="flex items-center justify-between gap-3 px-3.5 py-2.5 border-b border-base-content/10">
+        <div class="flex items-center gap-2.5 min-w-0">
           <div class="relative shrink-0">
             <img
               src={avatar.src}
               alt=""
-              width="38"
-              height="38"
-              class="portfolio-chat__avatar w-9 h-9 rounded-full object-cover ring-1 ring-primary/40"
+              width="32"
+              height="32"
+              class="portfolio-chat__avatar w-8 h-8 rounded-full object-cover ring-1 ring-primary/40"
             />
             <span
-              class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-success ring-2 ring-base-200"
+              class="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-success ring-2 ring-base-100"
               aria-hidden="true"
             ></span>
           </div>
           <div class="min-w-0">
             <h2
               id="portfolio-chat-title"
-              class="text-base font-semibold tracking-tight leading-tight"
+              class="text-sm font-semibold tracking-tight leading-tight"
             >
               Digital Twin
             </h2>
-            <p class="text-xs text-base-content/75 truncate">{c.heading}</p>
+            <p class="text-[11px] text-base-content/65 truncate">{c.heading}</p>
           </div>
         </div>
         <div class="flex items-center gap-1">
@@ -148,21 +146,23 @@ const avatar = await getImage({
           </button>
         </div>
       </header>
-      <div class="portfolio-chat__history px-4 py-3" data-chat-history>
+      <div class="portfolio-chat__history px-3.5 py-3" data-chat-history>
         <div class="portfolio-chat__row">
           <img
             src={avatar.src}
             alt=""
-            width="28"
-            height="28"
+            width="24"
+            height="24"
             class="portfolio-chat__row-avatar rounded-full object-cover ring-1 ring-primary/35 shrink-0"
           />
-          <p class="portfolio-chat__bubble bg-base-100">{c.intro}</p>
+          <p class="portfolio-chat__bubble bg-base-200/80 border border-base-content/8">
+            {c.intro}
+          </p>
         </div>
-        <div class="grid gap-2 mt-3" data-chat-examples>
+        <div class="grid gap-1.5 mt-2.5" data-chat-examples>
           {c.examples.map((question) => (
             <button
-              class="btn btn-outline btn-xs h-auto min-h-10 w-full justify-start whitespace-normal text-left px-3 py-2"
+              class="w-full text-left rounded-xl border border-base-content/12 bg-base-200/50 hover:bg-base-200 hover:border-primary/35 px-3 py-2 text-xs leading-snug text-base-content/90 transition-colors cursor-pointer"
               type="button"
               data-chat-example={question}
             >
@@ -171,14 +171,14 @@ const avatar = await getImage({
           ))}
         </div>
         <div
-          class="grid gap-3 mt-4"
+          class="grid gap-2.5 mt-3"
           role="log"
           aria-live="polite"
           aria-relevant="additions"
           data-chat-messages
         ></div>
       </div>
-      <footer class="px-4 py-3 border-t border-base-content/10">
+      <footer class="px-3.5 py-2.5 border-t border-base-content/10 bg-base-200/30">
         <p
           class="text-xs text-base-content/90 mb-2 empty:hidden"
           role="status"
@@ -189,13 +189,16 @@ const avatar = await getImage({
           data-chat-timer
           aria-hidden="true"
         ></p>
-        <form class="flex items-stretch gap-2" data-chat-form>
+        <form
+          class="portfolio-chat__composer flex items-center gap-1.5 rounded-xl border border-base-content/15 bg-base-100/80 px-2.5 py-1 transition-colors focus-within:border-primary/50"
+          data-chat-form
+        >
           <label for="portfolio-chat-question" class="sr-only">
             {c.label}
           </label>
           <input
             id="portfolio-chat-question"
-            class="portfolio-chat__input input input-bordered min-w-0 flex-1 min-h-11"
+            class="portfolio-chat__input min-w-0 flex-1 bg-transparent py-1 text-xs text-base-content placeholder:text-base-content/45 focus:outline-none"
             type="text"
             maxlength="400"
             autocomplete="off"
@@ -203,12 +206,16 @@ const avatar = await getImage({
             placeholder={c.placeholder}
             data-chat-input
           />
-          <button type="submit" class="btn btn-primary" data-chat-send>
+          <button
+            type="submit"
+            class="btn btn-primary btn-xs h-7 min-h-7 px-3 rounded-lg text-xs font-medium shrink-0"
+            data-chat-send
+          >
             {c.send}
           </button>
         </form>
         <a
-          class="link link-hover inline-block text-xs mt-2"
+          class="link link-hover inline-block text-[11px] text-base-content/60 hover:text-primary mt-1.5"
           href={`/${lang}/search/`}
         >
           {c.search}
@@ -222,53 +229,57 @@ const avatar = await getImage({
     --chat-gap: max(1rem, env(safe-area-inset-right, 0px));
     --chat-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
   }
-  @media (max-width: 63.99rem) {
-    .portfolio-chat--article {
-      --chat-bottom: calc(5.2rem + env(safe-area-inset-bottom, 0px));
-    }
+  .portfolio-chat--article,
+  :global(body:has(#reader-tools)) .portfolio-chat {
+    --chat-bottom: calc(4.25rem + env(safe-area-inset-bottom, 0px));
+  }
+  :global(.reader-focus) .portfolio-chat {
+    display: none;
   }
   .portfolio-chat__launcher {
     position: fixed;
     right: var(--chat-gap);
     bottom: var(--chat-bottom);
-    z-index: 38;
-    width: 3.1rem;
-    height: 3.1rem;
-    padding: 0;
+    z-index: 44;
+    transition:
+      right 0.2s ease,
+      bottom 0.2s ease,
+      border-color 0.2s ease;
+  }
+  :global(body:has(#reader-panel:not([hidden]))) .portfolio-chat__launcher {
+    right: calc(var(--chat-gap) + 3.25rem);
+    bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
   }
   .portfolio-chat__dialog {
     position: fixed;
-    inset: auto var(--chat-gap) calc(var(--chat-bottom) + 4.1rem) auto;
+    inset: auto var(--chat-gap) calc(var(--chat-bottom) + 3.25rem) auto;
+    z-index: 44;
     margin: 0;
     padding: 0;
-    width: min(29rem, calc(100vw - 2 * var(--chat-gap)));
-    max-height: calc(100dvh - var(--chat-bottom) - 4.8rem);
+    width: min(27rem, calc(100vw - 2 * var(--chat-gap)));
+    max-height: calc(100dvh - var(--chat-bottom) - 4rem);
     overflow: hidden;
-  }
-  .portfolio-chat__dialog::backdrop {
-    background: rgb(0 0 0 / 12%);
   }
   .portfolio-chat__grid {
     display: grid;
     grid-template-rows: auto minmax(0, 1fr) auto;
-    height: min(39rem, calc(100dvh - var(--chat-bottom) - 4.8rem));
+    height: min(37rem, calc(100dvh - var(--chat-bottom) - 4rem));
     min-height: 0;
   }
   .portfolio-chat__dialog.is-expanded {
     inset: 0;
     margin: auto;
-    width: min(46rem, calc(100vw - 1.5rem));
+    width: min(44rem, calc(100vw - 1.5rem));
     max-height: calc(100dvh - 2rem);
   }
   .portfolio-chat__dialog.is-expanded .portfolio-chat__grid {
-    height: min(48rem, calc(100dvh - 2rem));
+    height: min(46rem, calc(100dvh - 2rem));
   }
   .portfolio-chat__input:focus,
   .portfolio-chat__input:focus-visible {
     outline: none;
     outline-offset: 0;
-    border-color: var(--color-primary);
-    box-shadow: 0 0 0 1px var(--color-primary);
+    box-shadow: none;
   }
   .portfolio-chat__history {
     overflow: auto;
@@ -277,17 +288,18 @@ const avatar = await getImage({
   .portfolio-chat :global(.portfolio-chat__row) {
     display: flex;
     align-items: flex-end;
-    gap: 0.55rem;
+    gap: 0.5rem;
   }
   .portfolio-chat :global(.portfolio-chat__row-avatar) {
-    width: 1.75rem;
-    height: 1.75rem;
+    width: 1.5rem;
+    height: 1.5rem;
     flex-shrink: 0;
   }
   .portfolio-chat :global(.portfolio-chat__bubble) {
-    border-radius: 0.95rem;
-    padding: 0.7rem 0.9rem;
-    font-size: 0.875rem;
+    border-radius: 0.85rem;
+    padding: 0.55rem 0.78rem;
+    font-size: 0.78rem;
+    line-height: 1.55;
     overflow-wrap: anywhere;
   }
   .portfolio-chat :global(.portfolio-chat__mine) {

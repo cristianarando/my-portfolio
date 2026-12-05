@@ -812,15 +812,15 @@ test("silent quotes format prefers canonical profile sources over hello-world on
   const aboutIdx = ranked.findIndex((c) => c.passage.kind !== "article");
   assert.ok(aboutIdx >= 0 && aboutIdx <= 2);
 
+  const focusedCorpus = [
+    helloWorld,
+    en.find((p) => p.entity === "about")!,
+    en.find((p) => p.entity === "experience-catalog")!,
+  ];
   let seenHistoryLen = 0;
   const ask = makeAssistant(
     fake({
-      embedDocuments: async (passages) =>
-        passages.map((p) =>
-          p.entity === "about" || p.entity === "article-hello-world"
-            ? vector(1)
-            : vector(2),
-        ),
+      embedDocuments: async (passages) => passages.map(() => vector(1)),
       embedQuery: async () => vector(1),
       generate: async (_q, _l, evidence, _s, history) => {
         seenHistoryLen = history?.length ?? 0;
@@ -837,7 +837,7 @@ test("silent quotes format prefers canonical profile sources over hello-world on
         };
       },
     }),
-    { getCorpus: () => corpus },
+    { getCorpus: () => focusedCorpus },
   );
 
   const reply = await ask("his background?", "en", undefined, {
@@ -851,4 +851,45 @@ test("silent quotes format prefers canonical profile sources over hello-world on
     !reply.sources.some((s) => s.entity === "article-hello-world"),
     "drops hello-world chip when canonical profile sources are present",
   );
+});
+
+test("starter prompt topics resolve newest projects, reading preferences, and academic background", async () => {
+  const catalog = en.find((p) => p.entity === "project-catalog")!;
+  assert.match(
+    catalog.text,
+    /Microstore.*2026-11-28.*Reservas App.*2026-11-07.*FluentTube AI.*2026-10-29/i,
+  );
+
+  const ask = makeAssistant();
+  const latest = await ask("What are your 3 latest projects?", "en");
+  assert.ok(latest.sources.some((s) => s.entity === "project-catalog"));
+
+  const academic = await ask("What is your academic background?", "en");
+  assert.ok(
+    academic.sources.some(
+      (s) => s.entity === "umss-lic" || s.entity === "umss-dip",
+    ),
+  );
+
+  const books = articlePassages(
+    [
+      {
+        slug: "my-bookshelf",
+        title: "My Bookshelf",
+        description: "Reading list across philosophy, classics, and systems.",
+        lang: "en",
+        draft: false,
+        tags: ["books"],
+        date: new Date("2026-04-01"),
+        body: "## Philosophy & Existential Thought\n**Fyodor Dostoevsky**\n- [x] _Notes from Underground_\n- [ ] _Crime and Punishment_",
+      },
+    ],
+    "en",
+    new Date("2026-05-01"),
+  );
+  const askWithBooks = makeAssistant(undefined, {
+    getCorpus: () => [...en, ...books],
+  });
+  const reading = await askWithBooks("What do you like to read?", "en");
+  assert.ok(reading.sources.some((s) => s.href.includes("bookshelf")));
 });
