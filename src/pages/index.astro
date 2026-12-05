@@ -1,10 +1,15 @@
 ---
+import BrandHead from "@components/BrandHead.astro";
+import { OG_BRAND_REVISION } from "../utils/seo";
+
+const imageUrl = `https://cristianarando.dev/og/home.png?v=${OG_BRAND_REVISION}`;
 ---
 
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <BrandHead />
     <meta http-equiv="refresh" content="0;url=/en/" />
     <link rel="canonical" href="https://cristianarando.dev/en/" />
     <title>Cristian Arando — Software & Systems Engineer</title>
@@ -22,17 +27,19 @@
       property="og:description"
       content="Software & Systems Engineer designing systems through structure, modularity, and careful decomposition of complexity."
     />
+    <meta property="og:image" content={imageUrl} />
     <meta
-      property="og:image"
-      content="https://cristianarando.dev/og/home.png"
+      property="og:image:alt"
+      content="Cristian Arando — Software & Systems Engineer"
     />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta name="twitter:card" content="summary_large_image" />
     <meta
-      name="twitter:image"
-      content="https://cristianarando.dev/og/home.png"
+      name="twitter:image:alt"
+      content="Cristian Arando — Software & Systems Engineer"
     />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={imageUrl} />
   </head>
   <body>
     <p>

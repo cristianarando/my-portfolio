@@ -179,7 +179,7 @@ test("resolveSEOData deduplicates redundant author suffix and resolves localized
   assert.equal(seoArticle.articleSection, "Cybersecurity");
   assert.equal(
     seoArticle.imageUrl,
-    "https://cristianarando.dev/og/en/blog/my-final-project.png",
+    "https://cristianarando.dev/og/en/blog/my-final-project.png?v=filo-307",
   );
 
   assert.equal(
