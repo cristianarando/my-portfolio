@@ -53,9 +53,16 @@ const NAV_LINKS = [
       </details>
       <a
         href={homeUrl}
-        class="lg:text-xl font-bold ml-2 lg:ml-0 whitespace-nowrap"
+        class="inline-flex items-center gap-2 lg:text-xl font-bold ml-1 lg:ml-0 whitespace-nowrap"
       >
-        {t("home.name")}
+        <img
+          src="/favicon.svg"
+          alt=""
+          width="26"
+          height="26"
+          class="shrink-0"
+        />
+        <span class="max-[379px]:sr-only">{t("home.name")}</span>
       </a>
     </div>
 
