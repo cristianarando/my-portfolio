@@ -6,7 +6,11 @@ type StoredEntry =
   | { role: "user"; text: string }
   | { role: "assistant"; result: RagResult };
 type StoredTurn = { question: string; answer?: string; entities?: string[] };
-type StoredChatState = { entries: StoredEntry[]; turns: StoredTurn[] };
+type StoredChatState = {
+  entries: StoredEntry[];
+  turns: StoredTurn[];
+  open?: boolean;
+};
 
 const STORAGE_KEY = "portfolio-chat-state-v2";
 const MAX_ENTRIES = 24;
@@ -212,9 +216,10 @@ function loadState(): StoredChatState {
     return {
       entries: entries.slice(-MAX_ENTRIES),
       turns: turns.slice(-MAX_TURNS),
+      open: typeof parsed.open === "boolean" ? parsed.open : false,
     };
   } catch {
-    return { entries: [], turns: [] };
+    return { entries: [], turns: [], open: false };
   }
 }
 
@@ -225,6 +230,7 @@ function saveState(state: StoredChatState) {
       JSON.stringify({
         entries: state.entries.slice(-MAX_ENTRIES),
         turns: state.turns.slice(-MAX_TURNS),
+        open: Boolean(state.open),
       }),
     );
   } catch {
@@ -292,10 +298,23 @@ export function initPortfolioChat() {
     let lastAttempt = "";
     let entries: StoredEntry[] = saved.entries;
     let turns: StoredTurn[] = saved.turns;
+    let isOpen = Boolean(saved.open);
+    let tearingDown = false;
 
     const setBusy = (busy: boolean) => {
       send.disabled = busy;
       if (busy) status.textContent = c.wait;
+    };
+
+    const openDialog = () => {
+      if (dialog.open) return;
+      dialog.show();
+      isOpen = true;
+      saveState({ entries, turns, open: true });
+      launch.setAttribute("aria-expanded", "true");
+      if (messages.childElementCount > 0) {
+        history.scrollTop = history.scrollHeight;
+      }
     };
 
     clear.addEventListener(
@@ -305,7 +324,11 @@ export function initPortfolioChat() {
         active = undefined;
         entries = [];
         turns = [];
-        clearState();
+        if (dialog.open) {
+          saveState({ entries: [], turns: [], open: true });
+        } else {
+          clearState();
+        }
         lastAttempt = "";
         retryAt = 0;
         if (timer !== undefined) {
@@ -325,18 +348,33 @@ export function initPortfolioChat() {
     launch.addEventListener(
       "click",
       () => {
-        if (dialog.open) return;
-        dialog.showModal();
-        launch.setAttribute("aria-expanded", "true");
-        if (messages.childElementCount > 0) {
-          history.scrollTop = history.scrollHeight;
+        if (dialog.open) {
+          dialog.close();
+          return;
         }
-        // Keep mobile keyboards closed until the visitor chooses to type.
-        close.focus();
+        openDialog();
+        if (
+          typeof window.matchMedia === "function" &&
+          window.matchMedia("(pointer: fine)").matches
+        ) {
+          input.focus({ preventScroll: true });
+        } else {
+          // Keep mobile keyboards closed until the visitor chooses to type.
+          close.focus();
+        }
       },
       { signal },
     );
     close.addEventListener("click", () => dialog.close(), { signal });
+    document.addEventListener(
+      "keydown",
+      (event) => {
+        if (event.key === "Escape" && dialog.open) {
+          dialog.close();
+        }
+      },
+      { signal },
+    );
     dialog.addEventListener(
       "close",
       () => {
@@ -345,14 +383,18 @@ export function initPortfolioChat() {
         setBusy(false);
         if (!retryAt) status.textContent = "";
         launch.setAttribute("aria-expanded", "false");
-        launch.focus({ preventScroll: true });
+        if (!tearingDown) {
+          isOpen = false;
+          saveState({ entries, turns, open: false });
+          launch.focus({ preventScroll: true });
+        }
       },
       { signal },
     );
 
     function speech(text: string, mine = false) {
       const node = document.createElement("div");
-      node.className = `portfolio-chat__bubble ${mine ? "portfolio-chat__mine bg-primary text-primary-content" : "bg-base-100"}`;
+      node.className = `portfolio-chat__bubble ${mine ? "portfolio-chat__mine bg-primary text-primary-content" : "bg-base-200/80 border border-base-content/8"}`;
       node.textContent = text;
       return node;
     }
@@ -375,7 +417,9 @@ export function initPortfolioChat() {
             !event.ctrlKey &&
             !event.metaKey &&
             !event.altKey &&
-            !event.shiftKey
+            !event.shiftKey &&
+            typeof window.matchMedia === "function" &&
+            window.matchMedia("(max-width: 63.99rem)").matches
           ) {
             dialog.close();
           }
@@ -395,8 +439,8 @@ export function initPortfolioChat() {
         "portfolio-chat__row-avatar rounded-full object-cover ring-1 ring-primary/35 shrink-0";
       avatar.src = avatarSrc;
       avatar.alt = "";
-      avatar.width = 28;
-      avatar.height = 28;
+      avatar.width = 24;
+      avatar.height = 24;
       row.append(avatar, bubble);
       return row;
     }
@@ -505,6 +549,13 @@ export function initPortfolioChat() {
         draw(entry.result);
       }
     }
+    if (
+      saved.open &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(min-width: 64rem)").matches
+    ) {
+      openDialog();
+    }
 
     function cool(seconds: number) {
       if (timer !== undefined) window.clearInterval(timer);
@@ -547,7 +598,7 @@ export function initPortfolioChat() {
       while (messages.childElementCount > MAX_ENTRIES) {
         messages.firstElementChild?.remove();
       }
-      saveState({ entries, turns });
+      saveState({ entries, turns, open: isOpen });
       history.scrollTop = history.scrollHeight;
       setBusy(true);
       try {
@@ -589,7 +640,7 @@ export function initPortfolioChat() {
           ...(entities.length ? { entities } : {}),
         });
         if (turns.length > MAX_TURNS) turns = turns.slice(-MAX_TURNS);
-        saveState({ entries, turns });
+        saveState({ entries, turns, open: isOpen });
         if (result.notice?.kind === "rate_limited") {
           cool(result.notice.retryAfterSeconds);
         } else {
@@ -637,6 +688,7 @@ export function initPortfolioChat() {
       { signal },
     );
     return () => {
+      tearingDown = true;
       active?.abort();
       if (timer !== undefined) window.clearInterval(timer);
       if (dialog.open) dialog.close();

@@ -11,9 +11,9 @@ export const chat = {
   intro:
     "¡Hola! Puedo ayudarte a conocer más sobre Cristian: pregúntame sobre sus proyectos, experiencia, habilidades o artículos.",
   examples: [
-    "¿Cómo funciona FluentTube?",
-    "¿Qué hizo durante su pasantía en DTIC?",
-    "¿Qué credenciales de IA tiene publicadas?",
+    "¿Cuáles son tus últimos 3 proyectos?",
+    "¿Cuáles son tus gustos de lectura?",
+    "¿Cuál es tu formación académica?",
   ],
   empty:
     "No tengo esa información en el portafolio público de Cristian, así que prefiero no inventarla. Pregúntame sobre sus proyectos, experiencia, habilidades o artículos.",

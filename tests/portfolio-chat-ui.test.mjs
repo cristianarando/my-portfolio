@@ -39,6 +39,7 @@ function createMemoryStorage() {
 function mountChat({
   locale = "en",
   avatarSrc = "/_astro/twin.webp",
+  mobile = false,
   storage = createMemoryStorage(),
   fetchImpl = async () => {
     throw new Error("Unexpected fetch");
@@ -80,14 +81,25 @@ function mountChat({
 
   const dialog = w.document.querySelector("[data-chat-dialog]");
   dialog.open = false;
-  dialog.showModal = function () {
+  dialog.show = function () {
     this.open = true;
+  };
+  dialog.showModal = function () {
+    throw new Error("Chat must stay non-modal via dialog.show()");
   };
   dialog.close = function () {
     if (!this.open) return;
     this.open = false;
     this.dispatchEvent(new w.Event("close"));
   };
+  w.matchMedia = (query) => ({
+    matches: mobile
+      ? query.includes("max-width: 63.99rem")
+      : query.includes("min-width: 64rem") || query.includes("pointer: fine"),
+    media: query,
+    addEventListener() {},
+    removeEventListener() {},
+  });
   for (const el of [
     w.document.querySelector("[data-chat-close]"),
     w.document.querySelector("[data-chat-input]"),
@@ -214,6 +226,8 @@ test("chat UI renders clean prose, twin avatar, and discreet deduplicated chips 
   assert.ok(assistantImg);
   assert.equal(assistantImg.getAttribute("src"), "/_astro/twin.webp");
   assert.equal(assistantImg.getAttribute("alt"), "");
+  assert.equal(assistantImg.getAttribute("width"), "24");
+  assert.equal(assistantImg.getAttribute("height"), "24");
 
   const answerBubble = bubbles[1];
   assert.equal(answerBubble.querySelectorAll("p > a.badge").length, 0);
@@ -337,6 +351,16 @@ test("chat UI persists conversation and assistant replies across page navigation
 
   const page1 = mountChat({ storage, fetchImpl: makeFetch() });
   page1.openButton.click();
+  assert.equal(page1.dialog.open, true, "launcher opens non-modal dialog");
+  page1.openButton.click();
+  assert.equal(page1.dialog.open, false, "launcher toggles open dialog closed");
+  page1.openButton.click();
+  page1.doc.dispatchEvent(
+    new page1.w.KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+  );
+  assert.equal(page1.dialog.open, false, "Escape closes non-modal dialog");
+
+  page1.openButton.click();
   page1.input.value = "How does FluentTube work?";
   page1.form.dispatchEvent(
     new page1.w.Event("submit", { bubbles: true, cancelable: true }),
@@ -354,19 +378,23 @@ test("chat UI persists conversation and assistant replies across page navigation
   );
   assert.equal(
     page1.dialog.open,
-    false,
-    "clicking citation closes dialog for reading",
+    true,
+    "desktop keeps non-modal dialog open when clicking site links",
   );
   page1.cleanup();
 
-  // Simulate navigating to the project page with fresh DOM and shared sessionStorage.
+  // Simulate navigating to another page on desktop with shared sessionStorage.
   const page2 = mountChat({ storage, fetchImpl: makeFetch() });
   assert.equal(
     page2.messages.querySelectorAll(".portfolio-chat__bubble").length,
     2,
     "conversation restores automatically after navigation",
   );
-  page2.openButton.click();
+  assert.equal(
+    page2.dialog.open,
+    true,
+    "desktop restores open panel state across navigation",
+  );
   page2.input.value = "Is it open source?";
   page2.form.dispatchEvent(
     new page2.w.Event("submit", { bubbles: true, cancelable: true }),
@@ -386,10 +414,42 @@ test("chat UI persists conversation and assistant replies across page navigation
     4,
   );
 
+  // Mobile still closes dialog when following a citation link.
+  const mobilePage = mountChat({
+    storage,
+    mobile: true,
+    fetchImpl: makeFetch(),
+  });
+  assert.equal(
+    mobilePage.dialog.open,
+    false,
+    "mobile stays collapsed after navigation",
+  );
+  mobilePage.openButton.click();
+  const mobileChip = mobilePage.messages.querySelector(
+    "a.portfolio-chat__chip",
+  );
+  mobileChip.addEventListener("click", (e) => e.preventDefault());
+  mobileChip.dispatchEvent(
+    new mobilePage.w.MouseEvent("click", {
+      bubbles: true,
+      cancelable: true,
+      button: 0,
+    }),
+  );
+  assert.equal(
+    mobilePage.dialog.open,
+    false,
+    "mobile closes dialog on link click",
+  );
+  mobilePage.cleanup();
+
+  page2.dialog.close();
   page2.clearButton.click();
   assert.equal(page2.messages.childElementCount, 0);
   assert.equal(storage.getItem("portfolio-chat-state-v2"), null);
 
+  page2.openButton.click();
   page2.input.value = "Another topic";
   page2.form.dispatchEvent(
     new page2.w.Event("submit", { bubbles: true, cancelable: true }),

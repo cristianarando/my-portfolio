@@ -415,17 +415,28 @@ export function corpusFor(locale: Locale): Passage[] {
     }
   }
 
+  const newestFirstProjects = [...projectCatalog].sort(
+    (a, b) =>
+      b.date.localeCompare(a.date) || Number(b.featured) - Number(a.featured),
+  );
   add(
     "project",
     "project-catalog",
     "overview",
     sections.projectCatalog,
     home["projects.title"],
-    projectCatalog.map(({ id }) => copy[id].title).join("; ") + ".",
+    newestFirstProjects
+      .map(({ id, date }) => `${copy[id].title} (${date})`)
+      .join("; ") + ".",
     "projects/",
     [
       "project portfolio",
       "lista de proyectos",
+      "latest projects",
+      "últimos proyectos",
+      "neueste projekte",
+      "последние проекты",
+      "最新プロジェクト",
       "projects",
       "proyectos",
       "projekte",
@@ -540,7 +551,16 @@ export function corpusFor(locale: Locale): Passage[] {
         .filter(Boolean)
         .join(" · "),
       `#academic-${item.id}`,
-      [item.institution],
+      [
+        item.institution,
+        home["education.tabAcademic"],
+        home["education.title"],
+        "academic background",
+        "formación académica",
+        "akademischer hintergrund",
+        "образование",
+        "学歴",
+      ],
     );
   }
 
@@ -846,12 +866,22 @@ function bookshelfPassages(
         "books",
         "bookshelf",
         "reading list",
+        "reading",
+        "read",
         "libros",
+        "gustos de lectura",
+        "lectura",
+        "leer",
         "biblioteca",
         "bücher",
+        "lesen",
+        "liest",
         "книги",
+        "читать",
+        "чтение",
         "本棚",
         "読書",
+        "読む",
       ],
     },
   ];
@@ -921,7 +951,22 @@ export function articlePassages(
         locale,
         title: p.title,
         href: `/${locale}/blog/${p.slug}/`,
-        aliases: [...p.tags, ...(p.category ? [p.category] : [])],
+        aliases: [
+          ...p.tags,
+          ...(p.category ? [p.category] : []),
+          ...(p.slug === "my-bookshelf" || p.slug === "my-most-notable-reads"
+            ? [
+                "reading",
+                "read",
+                "lectura",
+                "leer",
+                "lesen",
+                "читать",
+                "読書",
+                "読む",
+              ]
+            : []),
+        ],
       };
       return [
         {
