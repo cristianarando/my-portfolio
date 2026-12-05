@@ -194,6 +194,13 @@ The site will be available at `http://localhost:4321`.
 
 ---
 
+### Quasar Alpha performance testing
+
+Use the [local Quasar Alpha A/B benchmark](tools/quasar-benchmark/README.md) to
+compare two portfolio builds in the same browser. The runner records
+reveal latency, frame-callback pacing, canvas size, and memory proxies without
+adding instrumentation to the deployed site.
+
 ## 📁 Project Structure
 
 ```
