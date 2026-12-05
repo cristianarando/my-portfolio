@@ -3,7 +3,6 @@ import path from "node:path";
 import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
 import sharp from "sharp";
-import { OG_BRAND_REVISION } from "../src/utils/seo.ts";
 
 const root = path.resolve(".vercel/output/static");
 const origin = "https://cristianarando.dev";
@@ -172,15 +171,15 @@ for (const [route, document] of pages) {
     );
     const url = new URL(ogImage);
     if (url.pathname.startsWith("/og/")) {
-      assert.equal(
-        url.searchParams.get("v"),
-        OG_BRAND_REVISION,
-        `${route}: share image revision`,
-      );
       await access(path.join(root, decodeURIComponent(url.pathname)));
     }
   }
   if (route === "/") continue; // Intentional static-host redirect fallback.
+  assert.equal(
+    document.querySelectorAll('img[src="/favicon.svg"]').length,
+    0,
+    `${route}: favicon mark must not be embedded in page UI chrome`,
+  );
   const noindex = isNoindexRoute(route);
   assert.equal(document.querySelectorAll("h1").length, 1, `${route}: one h1`);
   assert.ok(
@@ -426,45 +425,7 @@ for (const lang of ["en", "es", "de", "ru", "ja"]) {
     `${lang}: indexed articles`,
   );
 }
-// Compare the opaque centre of the shared logo and author portrait to the rendered OG cards.
-const logo = await readFile(path.join(root, "favicon.svg"));
-for (const [file, size, top, left, margin] of [
-  ["og/home.png", 42, 496, 70, 10],
-  ["og/es/home.png", 42, 496, 70, 10],
-  ["og/ru/blog/strategic-pessimism.png", 36, 68, 564, 8],
-  ["og/en/projects/kerr-spacetime-workstation.png", 36, 68, 564, 8],
-]) {
-  const inner = {
-    top: margin,
-    left: margin,
-    width: size - margin * 2,
-    height: size - margin * 2,
-  };
-  const expected = await sharp(logo, { density: 288 })
-    .resize(size, size)
-    .png()
-    .toBuffer();
-  const logoPixels = await sharp(expected)
-    .extract(inner)
-    .removeAlpha()
-    .raw()
-    .toBuffer();
-  const cardPixels = await sharp(path.join(root, file))
-    .extract({ ...inner, top: inner.top + top, left: inner.left + left })
-    .removeAlpha()
-    .raw()
-    .toBuffer();
-  assert.equal(cardPixels.length, logoPixels.length, file);
-  const meanDifference =
-    cardPixels.reduce(
-      (sum, value, index) => sum + Math.abs(value - logoPixels[index]),
-      0,
-    ) / cardPixels.length;
-  assert.ok(
-    meanDifference < 5,
-    `${file}: rendered Filo signature (mean channel delta: ${meanDifference})`,
-  );
-}
+// Compare the rendered author portrait on non-home OG cards.
 const portraitSource = await sharp(path.resolve("src/assets/images/me.webp"))
   .resize(56, 56, { fit: "cover" })
   .png()

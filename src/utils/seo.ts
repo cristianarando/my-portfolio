@@ -54,8 +54,6 @@ const ARTICLE_SECTIONS: Record<Lang, Record<string, string>> = {
   },
 };
 
-export const OG_BRAND_REVISION = "filo-307";
-
 export function resolveArticleSection(
   category?: string,
   tags?: string[],
@@ -218,7 +216,7 @@ export function resolveSEOData(
   let imageHeight = "630";
 
   if (dynamicOgPath) {
-    imageUrl = `${cleanSiteUrl}${dynamicOgPath}?v=${OG_BRAND_REVISION}`;
+    imageUrl = `${cleanSiteUrl}${dynamicOgPath}`;
   } else if (props.image) {
     const imageSource = props.image;
     imageUrl =
@@ -232,7 +230,7 @@ export function resolveSEOData(
     imageHeight =
       typeof imageSource === "object" ? imageSource.height.toString() : "630";
   } else {
-    imageUrl = `${cleanSiteUrl}/og/home.png?v=${OG_BRAND_REVISION}`;
+    imageUrl = `${cleanSiteUrl}/og/home.png`;
   }
   const fullImageAlt = props.imageAlt || title || t("home.name") || SITE.name;
   const articleSection = resolveArticleSection(

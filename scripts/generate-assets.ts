@@ -43,7 +43,7 @@ async function generateManifestScreenshot() {
 
   <!-- Header Navigation Bar -->
   <line x1="0" y1="76" x2="${width}" y2="76" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
-  <text x="198" y="48" fill="#f4f4f6" font-family="Inter, system-ui, sans-serif" font-size="22" font-weight="700">${name}</text>
+  <text x="160" y="48" fill="#f4f4f6" font-family="Inter, system-ui, sans-serif" font-size="22" font-weight="700">${name}</text>
   <g fill="#a1a1aa" font-family="Inter, system-ui, sans-serif" font-size="15" font-weight="500">
     <text x="680" y="46">Home</text>
     <text x="760" y="46">About</text>
@@ -91,13 +91,7 @@ async function generateManifestScreenshot() {
   <text x="1560" y="724" fill="#71717a" font-family="monospace" font-size="11">COHESION: OPTIMAL</text>
 </svg>`;
 
-  const logoBuf = await sharp("public/favicon.svg", { density: 288 })
-    .resize(28, 28)
-    .png()
-    .toBuffer();
-
   await sharp(Buffer.from(svg))
-    .composite([{ input: logoBuf, left: 160, top: 26 }])
     .webp({ quality: 92 })
     .toFile("public/screenshot.webp");
   console.log(
