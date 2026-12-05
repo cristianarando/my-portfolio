@@ -173,23 +173,24 @@ The site will be available at `http://localhost:4321`.
 
 ### Available Commands
 
-| Command                | Action                                                                     |
-| ---------------------- | -------------------------------------------------------------------------- |
-| `pnpm dev`             | Start local dev server at `localhost:4321`                                 |
-| `pnpm build`           | Build Vercel output to `./.vercel/output/`                                 |
-| `pnpm test`            | Run content and list interaction regression tests                          |
-| `pnpm rag:eval`        | Evaluate offline multilingual RAG retrieval recall and abstentions         |
-| `pnpm rag:index`       | Generate or update the Int8 BGE-M3 vector snapshot (needs Cloudflare env)  |
-| `pnpm check:build`     | Validate generated HTML/XML after a build                                  |
-| `pnpm preview:secure`  | Preview at localhost:4354 with production security headers                 |
-| `pnpm preview`         | Preview static output locally (chat API requires dev or Preview)           |
-| `pnpm check`           | Run Astro type-check and diagnostics                                       |
-| `pnpm check:i18n`      | Validate all locale files are in sync with the English source of truth     |
-| `pnpm format:check`    | Check code formatting with Prettier                                        |
-| `pnpm generate-assets` | Generate the 1903×955 WebP manifest preview screenshot from site config    |
-| `pnpm lint`            | Run Prettier formatting check and strict TypeScript check (`tsc --noEmit`) |
-| `pnpm lint:fix`        | Auto-fix formatting with Prettier                                          |
-| `pnpm astro ...`       | Run Astro CLI commands (`add`, `check`, etc.)                              |
+| Command                     | Action                                                                           |
+| --------------------------- | -------------------------------------------------------------------------------- |
+| `pnpm dev`                  | Start local dev server at `localhost:4321`                                       |
+| `pnpm build`                | Build Vercel output to `./.vercel/output/`                                       |
+| `pnpm test`                 | Run content and list interaction regression tests                                |
+| `pnpm rag:eval`             | Evaluate offline multilingual RAG retrieval recall and abstentions               |
+| `pnpm rag:index`            | Generate or update the Int8 BGE-M3 vector snapshot (needs Cloudflare env)        |
+| `pnpm check:build`          | Validate generated HTML/XML after a build                                        |
+| `pnpm preview:secure`       | Preview at localhost:4354 with production security headers                       |
+| `pnpm preview`              | Preview static output locally (chat API requires dev or Preview)                 |
+| `pnpm check`                | Run Astro type-check and diagnostics                                             |
+| `pnpm check:i18n`           | Validate all locale files are in sync with the English source of truth           |
+| `pnpm format:check`         | Check code formatting with Prettier                                              |
+| `pnpm generate-brand-icons` | Generate favicon ICO/PNG, Apple touch, and maskable PWA icons from `favicon.svg` |
+| `pnpm generate-assets`      | Generate the 1903×955 WebP manifest preview screenshot from site config          |
+| `pnpm lint`                 | Run Prettier formatting check and strict TypeScript check (`tsc --noEmit`)       |
+| `pnpm lint:fix`             | Auto-fix formatting with Prettier                                                |
+| `pnpm astro ...`            | Run Astro CLI commands (`add`, `check`, etc.)                                    |
 
 ---
 
@@ -202,10 +203,14 @@ my-portfolio/
 │       └── ci.yml             # GitHub Actions CI pipeline
 ├── public/
 │   ├── cv/                    # Localized PDF resumes
-│   ├── favicon.ico
-│   ├── favicon.svg
-│   ├── icon-192.png           # PWA icon (192×192)
-│   ├── icon-512.png           # PWA icon (512×512)
+│   ├── apple-touch-icon.png   # Full-bleed iOS home screen icon (180×180)
+│   ├── favicon-96.png         # High-res search and browser fallback icon (96×96)
+│   ├── favicon.ico            # Multi-frame ICO (16/32/48/96 px)
+│   ├── favicon.svg            # Master Filo asimétrico vector portfolio mark
+│   ├── icon-192-maskable.png  # Maskable PWA icon (192×192, 80% safe zone)
+│   ├── icon-192.png           # PWA icon (192×192, purpose: any)
+│   ├── icon-512-maskable.png  # Maskable PWA icon (512×512, 80% safe zone)
+│   ├── icon-512.png           # PWA icon (512×512, purpose: any)
 │   ├── screenshot.webp        # PWA manifest screenshot (1903×955)
 │   ├── robots.txt
 │   └── site.webmanifest
@@ -213,6 +218,7 @@ my-portfolio/
 │   ├── check-build.mjs        # Post-build HTML/XML, CSP, JSON-LD, OG image, and link verifier
 │   ├── check-i18n.ts          # Validates locale key alignment across all 5 languages
 │   ├── generate-assets.ts     # Generates public/screenshot.webp from site metadata
+│   ├── generate-brand-icons.mjs # Generates ICO/PNG/Apple/maskable icons from favicon.svg
 │   └── preview-secure.mjs     # Local preview server with vercel.json security headers
 ├── src/
 │   ├── assets/

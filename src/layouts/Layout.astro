@@ -1,6 +1,7 @@
 ---
 import "@assets/app.css";
 import themeUrl from "../scripts/theme.js?url";
+import BrandHead from "@components/BrandHead.astro";
 import SEO from "@components/SEO.astro";
 import StructuredData from "@components/StructuredData.astro";
 import Analytics from "@vercel/analytics/astro";
@@ -37,13 +38,21 @@ const t = useTranslations(lang);
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="icon" href="/favicon.ico" />
+    <BrandHead />
     <meta name="generator" content={Astro.generator} />
 
     <!-- Web App Manifest & Mobile optimization -->
-    <link rel="manifest" href="/site.webmanifest" />
-    <meta name="theme-color" content="#181818" />
+    <meta
+      name="theme-color"
+      content="#111319"
+      media="(prefers-color-scheme: dark)"
+    />
+    <meta
+      name="theme-color"
+      content="#fafafa"
+      media="(prefers-color-scheme: light)"
+    />
+    <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 

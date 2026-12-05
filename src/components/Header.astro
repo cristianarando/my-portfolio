@@ -34,8 +34,8 @@ const NAV_LINKS = [
     aria-label={t("nav.mainLabel")}
   >
     <!-- Navbar Start: Burger menu (mobile) + Name -->
-    <div class="navbar-start">
-      <details class="dropdown lg:hidden">
+    <div class="navbar-start max-lg:w-auto max-lg:min-w-0 max-lg:flex-1">
+      <details class="dropdown shrink-0 lg:hidden">
         <summary
           class="btn btn-ghost btn-circle"
           aria-label={t("nav.toggleMenu")}
@@ -53,9 +53,17 @@ const NAV_LINKS = [
       </details>
       <a
         href={homeUrl}
-        class="lg:text-xl font-bold ml-2 lg:ml-0 whitespace-nowrap"
+        class="group inline-flex min-w-0 items-center gap-2 lg:text-xl font-bold ml-1 lg:ml-0"
       >
-        {t("home.name")}
+        <img
+          src="/favicon.svg"
+          alt=""
+          width="26"
+          height="26"
+          decoding="async"
+          class="shrink-0 transition-transform duration-200 group-hover:scale-105 motion-reduce:group-hover:scale-100"
+        />
+        <span class="truncate">{t("home.name")}</span>
       </a>
     </div>
 
@@ -76,7 +84,7 @@ const NAV_LINKS = [
     </div>
 
     <!-- Navbar End: Theme and Language selectors -->
-    <div class="navbar-end items-center gap-1">
+    <div class="navbar-end max-lg:w-auto shrink-0 items-center gap-1">
       <a
         href={getRelativeLocaleUrl(lang, "search")}
         data-cmd-open="true"
