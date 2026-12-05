@@ -16,6 +16,7 @@ import {
 } from "../src/utils/list.ts";
 import { serializeJsonLd } from "../src/utils/serialize.ts";
 import {
+  OG_BRAND_REVISION,
   resolveSEOData,
   resolveArticleSection,
   getAlternateUrls,
@@ -179,7 +180,7 @@ test("resolveSEOData deduplicates redundant author suffix and resolves localized
   assert.equal(seoArticle.articleSection, "Cybersecurity");
   assert.equal(
     seoArticle.imageUrl,
-    "https://cristianarando.dev/og/en/blog/my-final-project.png?v=filo-307",
+    `https://cristianarando.dev/og/en/blog/my-final-project.png?v=${OG_BRAND_REVISION}`,
   );
 
   assert.equal(

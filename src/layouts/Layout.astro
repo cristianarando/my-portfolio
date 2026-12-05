@@ -42,7 +42,17 @@ const t = useTranslations(lang);
     <meta name="generator" content={Astro.generator} />
 
     <!-- Web App Manifest & Mobile optimization -->
-    <meta name="theme-color" content="#181818" />
+    <meta
+      name="theme-color"
+      content="#111319"
+      media="(prefers-color-scheme: dark)"
+    />
+    <meta
+      name="theme-color"
+      content="#fafafa"
+      media="(prefers-color-scheme: light)"
+    />
+    <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 

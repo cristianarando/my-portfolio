@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <title>Filo asimétrico</title>
   <rect x="1" y="1" width="62" height="62" rx="13" fill="#111319" stroke="#545966" stroke-width="2"/>
-  <path d="M22 11 8 27l14 10m20-10 14 10-14 16M37 11 27 53" fill="none" stroke="#fafaf8" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M20.5 13 9.5 27.5l11 9M43.5 27.5 54.5 36.5l-11 14.5M36.5 12 27.5 52" fill="none" stroke="#fafaf8" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

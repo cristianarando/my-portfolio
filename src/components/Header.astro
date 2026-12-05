@@ -53,14 +53,15 @@ const NAV_LINKS = [
       </details>
       <a
         href={homeUrl}
-        class="inline-flex min-w-0 items-center gap-2 lg:text-xl font-bold ml-1 lg:ml-0"
+        class="group inline-flex min-w-0 items-center gap-2 lg:text-xl font-bold ml-1 lg:ml-0"
       >
         <img
           src="/favicon.svg"
           alt=""
           width="26"
           height="26"
-          class="shrink-0"
+          decoding="async"
+          class="shrink-0 transition-transform duration-200 group-hover:scale-105 motion-reduce:group-hover:scale-100"
         />
         <span class="truncate">{t("home.name")}</span>
       </a>

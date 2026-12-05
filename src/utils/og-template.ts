@@ -422,6 +422,7 @@ export interface OGCardData {
   date?: string;
   readTime?: string;
   imagePath?: string;
+  avatarPath?: string;
 }
 
 /** Deterministic pseudo-random number generator for stable starfields */
@@ -1032,6 +1033,7 @@ export function generateOGSvg(data: OGCardData): string {
   <!-- Author Signature Dock -->
   <g transform="translate(70, 480)">
     <rect width="530" height="74" rx="16" fill="#1c1c1c" stroke="#ffffff" stroke-opacity="0.08" stroke-width="1"/>
+    <circle cx="46" cy="37" r="30" fill="none" stroke="${accentColor}" stroke-width="2"/>
     <text x="90" y="32" font-family="system-ui, -apple-system, sans-serif" font-size="17" font-weight="700" fill="#ffffff">Cristian Arando</text>
     <text x="90" y="52" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="500" fill="${accentColor}">${escapeXml(displayRole)}</text>
 
@@ -1061,6 +1063,20 @@ export function generateOGSvg(data: OGCardData): string {
 </svg>`;
 }
 
+async function createCircularAvatar(
+  mePath: string,
+  size = 56,
+): Promise<Buffer> {
+  const circleMask = Buffer.from(
+    `<svg width="${size}" height="${size}"><circle cx="${size / 2}" cy="${size / 2}" r="${size / 2}" fill="#fff"/></svg>`,
+  );
+  return await sharp(mePath)
+    .resize(size, size, { fit: "cover" })
+    .composite([{ input: circleMask, blend: "dest-in" }])
+    .png()
+    .toBuffer();
+}
+
 async function createRoundedThemedImage(
   imagePath: string,
   width = 397,
@@ -1086,15 +1102,26 @@ let brandTiles: Promise<Buffer[]> | undefined;
 export async function renderOGPng(data: OGCardData): Promise<Buffer> {
   const svg = generateOGSvg(data);
   const basePng = await sharp(Buffer.from(svg)).png().toBuffer();
-  const [homeMark, signatureMark] = await (brandTiles ??= Promise.all([
+  const [homeMark, nonHomeMark] = await (brandTiles ??= Promise.all([
     brandTile(42),
-    brandTile(56),
+    brandTile(36),
   ]));
-  const composites: Array<{ input: Buffer; top: number; left: number }> = [
-    data.type === "home"
-      ? { input: homeMark, top: 496, left: 70 }
-      : { input: signatureMark, top: 489, left: 88 },
-  ];
+  const composites: Array<{ input: Buffer; top: number; left: number }> = [];
+
+  if (data.type === "home") {
+    composites.push({ input: homeMark, top: 496, left: 70 });
+  } else {
+    // 1. Author Avatar for non-home cards alongside the portfolio mark
+    const avatarPath =
+      data.avatarPath || path.resolve("src/assets/images/me.webp");
+    try {
+      const avatarBuf = await createCircularAvatar(avatarPath, 56);
+      composites.push({ input: avatarBuf, top: 489, left: 88 });
+    } catch {
+      // If avatar missing, skip silently
+    }
+    composites.push({ input: nonHomeMark, top: 68, left: 564 });
+  }
 
   // Keep the editorial artwork distinct from the common portfolio signature.
   if (data.type !== "home" && data.imagePath) {

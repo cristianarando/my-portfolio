@@ -3,6 +3,7 @@ import path from "node:path";
 import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
 import sharp from "sharp";
+import { OG_BRAND_REVISION } from "../src/utils/seo.ts";
 
 const root = path.resolve(".vercel/output/static");
 const origin = "https://cristianarando.dev";
@@ -19,24 +20,86 @@ async function files(directory) {
   ).flat();
 }
 const brandIcons = [
-  ["favicon-96.png", 96],
-  ["apple-touch-icon.png", 180],
-  ["icon-192.png", 192],
-  ["icon-512.png", 512],
+  ["favicon-96.png", 96, false, false],
+  ["apple-touch-icon.png", 180, true, false],
+  ["icon-192.png", 192, false, false],
+  ["icon-512.png", 512, false, false],
+  ["icon-192-maskable.png", 192, true, true],
+  ["icon-512-maskable.png", 512, true, true],
 ];
-for (const [name, size] of brandIcons) {
-  const metadata = await sharp(path.join(root, name)).metadata();
+for (const [name, size, fullBleedOpaque, requireSafeZone] of brandIcons) {
+  const icon = sharp(path.join(root, name));
+  const metadata = await icon.metadata();
   assert.equal(metadata.format, "png", name);
   assert.deepEqual([metadata.width, metadata.height], [size, size], name);
+  if (fullBleedOpaque) {
+    assert.equal(metadata.hasAlpha, false, `${name}: must be opaque`);
+    const { data, info } = await icon
+      .ensureAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    for (const [x, y] of [
+      [0, 0],
+      [info.width - 1, 0],
+      [0, info.height - 1],
+      [info.width - 1, info.height - 1],
+    ]) {
+      const idx = (y * info.width + x) * 4;
+      assert.deepEqual(
+        [data[idx], data[idx + 1], data[idx + 2], data[idx + 3]],
+        [17, 19, 25, 255],
+        `${name}: corner (${x}, ${y}) must be #111319`,
+      );
+    }
+    const cx = (info.width - 1) / 2;
+    const cy = (info.height - 1) / 2;
+    const radius = info.width / 2;
+    let borderPixelsOutside80 = 0;
+    let maxGlyphNorm = 0;
+    for (let y = 0; y < info.height; y++) {
+      for (let x = 0; x < info.width; x++) {
+        const idx = (y * info.width + x) * 4;
+        const luma =
+          0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+        const normDist = Math.hypot(x - cx, y - cy) / radius;
+        if (luma > 40 && luma < 140 && normDist > 0.8) {
+          borderPixelsOutside80++;
+        }
+        if (luma > 150) {
+          maxGlyphNorm = Math.max(maxGlyphNorm, normDist);
+        }
+      }
+    }
+    assert.equal(
+      borderPixelsOutside80,
+      0,
+      `${name}: must not embed a rounded border stroke`,
+    );
+    if (requireSafeZone) {
+      assert.ok(
+        maxGlyphNorm <= 0.8,
+        `${name}: glyph must fit inside 80% safe zone (got ${(maxGlyphNorm * 100).toFixed(1)}%)`,
+      );
+    }
+  }
 }
 const manifest = JSON.parse(
   await readFile(path.join(root, "site.webmanifest"), "utf8"),
 );
+assert.equal(manifest.background_color, "#111319", "manifest background_color");
+assert.equal(manifest.theme_color, "#111319", "manifest theme_color");
 assert.deepEqual(
-  manifest.icons.map(({ src, sizes }) => [src, sizes]),
+  manifest.icons.map(({ src, sizes, type, purpose }) => [
+    src,
+    sizes,
+    type,
+    purpose,
+  ]),
   [
-    ["/icon-192.png", "192x192"],
-    ["/icon-512.png", "512x512"],
+    ["/icon-192.png", "192x192", "image/png", "any"],
+    ["/icon-512.png", "512x512", "image/png", "any"],
+    ["/icon-192-maskable.png", "192x192", "image/png", "maskable"],
+    ["/icon-512-maskable.png", "512x512", "image/png", "maskable"],
   ],
 );
 const ico = await readFile(path.join(root, "favicon.ico"));
@@ -56,9 +119,9 @@ for (const [index, size] of [16, 32, 48, 96].entries()) {
   );
 }
 const iconLinks = [
+  ['link[rel="icon"][sizes="32x32"]', "/favicon.ico"],
   ['link[rel="icon"][type="image/png"][sizes="96x96"]', "/favicon-96.png"],
   ['link[rel="icon"][type="image/svg+xml"]', "/favicon.svg"],
-  ['link[rel="icon"][type="image/x-icon"]', "/favicon.ico"],
   ['link[rel="apple-touch-icon"][sizes="180x180"]', "/apple-touch-icon.png"],
   ['link[rel="manifest"]', "/site.webmanifest"],
 ];
@@ -94,6 +157,12 @@ for (const [route, document] of pages) {
     assert.equal(links.length, 1, `${route}: one ${href} declaration`);
     assert.equal(links[0].getAttribute("href"), href, route);
   }
+  const relIcons = [...document.querySelectorAll('link[rel="icon"]')];
+  assert.equal(
+    relIcons.at(-1)?.getAttribute("href"),
+    "/favicon.svg",
+    `${route}: SVG favicon must be declared last among rel="icon" links`,
+  );
   const ogImage = document.querySelector('meta[property="og:image"]')?.content;
   if (ogImage) {
     assert.equal(
@@ -105,7 +174,7 @@ for (const [route, document] of pages) {
     if (url.pathname.startsWith("/og/")) {
       assert.equal(
         url.searchParams.get("v"),
-        "filo-307",
+        OG_BRAND_REVISION,
         `${route}: share image revision`,
       );
       await access(path.join(root, decodeURIComponent(url.pathname)));
@@ -357,15 +426,20 @@ for (const lang of ["en", "es", "de", "ru", "ja"]) {
     `${lang}: indexed articles`,
   );
 }
-// Compare the opaque centre of the shared logo to the rendered OG signature.
+// Compare the opaque centre of the shared logo and author portrait to the rendered OG cards.
 const logo = await readFile(path.join(root, "favicon.svg"));
-for (const [file, size, top, left] of [
-  ["og/home.png", 42, 496, 70],
-  ["og/es/home.png", 42, 496, 70],
-  ["og/ru/blog/strategic-pessimism.png", 56, 489, 88],
-  ["og/en/projects/kerr-spacetime-workstation.png", 56, 489, 88],
+for (const [file, size, top, left, margin] of [
+  ["og/home.png", 42, 496, 70, 10],
+  ["og/es/home.png", 42, 496, 70, 10],
+  ["og/ru/blog/strategic-pessimism.png", 36, 68, 564, 8],
+  ["og/en/projects/kerr-spacetime-workstation.png", 36, 68, 564, 8],
 ]) {
-  const inner = { top: 10, left: 10, width: size - 20, height: size - 20 };
+  const inner = {
+    top: margin,
+    left: margin,
+    width: size - margin * 2,
+    height: size - margin * 2,
+  };
   const expected = await sharp(logo, { density: 288 })
     .resize(size, size)
     .png()
@@ -389,6 +463,36 @@ for (const [file, size, top, left] of [
   assert.ok(
     meanDifference < 5,
     `${file}: rendered Filo signature (mean channel delta: ${meanDifference})`,
+  );
+}
+const portraitSource = await sharp(path.resolve("src/assets/images/me.webp"))
+  .resize(56, 56, { fit: "cover" })
+  .png()
+  .toBuffer();
+const portraitInner = { top: 16, left: 16, width: 24, height: 24 };
+const portraitPixels = await sharp(portraitSource)
+  .extract(portraitInner)
+  .removeAlpha()
+  .raw()
+  .toBuffer();
+for (const file of [
+  "og/ru/blog/strategic-pessimism.png",
+  "og/en/projects/kerr-spacetime-workstation.png",
+]) {
+  const cardPixels = await sharp(path.join(root, file))
+    .extract({ ...portraitInner, top: 489 + 16, left: 88 + 16 })
+    .removeAlpha()
+    .raw()
+    .toBuffer();
+  assert.equal(cardPixels.length, portraitPixels.length, file);
+  const meanDifference =
+    cardPixels.reduce(
+      (sum, value, index) => sum + Math.abs(value - portraitPixels[index]),
+      0,
+    ) / cardPixels.length;
+  assert.ok(
+    meanDifference < 20,
+    `${file}: rendered author portrait (mean channel delta: ${meanDifference})`,
   );
 }
 console.log(
