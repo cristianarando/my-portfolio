@@ -15,8 +15,8 @@ type StoredChatState = {
 const STORAGE_KEY = "portfolio-chat-state-v2";
 const MAX_ENTRIES = 24;
 const MAX_TURNS = 6;
-const MAX_REPLY_LENGTH = 1400;
-const MAX_TURN_ANSWER_LENGTH = 1400;
+const MAX_REPLY_LENGTH = 2800;
+const MAX_TURN_ANSWER_LENGTH = 2800;
 
 type Copy = Record<
   | "empty"

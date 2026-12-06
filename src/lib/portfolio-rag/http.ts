@@ -5,8 +5,8 @@ import type { RagResult } from "./service.ts";
 
 const headers = { "cache-control": "no-store", "x-robots-tag": "noindex" };
 export const maxQuestionLength = 400;
-const maxAnswerLength = 1400;
-const maxPayloadBytes = 14000;
+const maxAnswerLength = 2800;
+const maxPayloadBytes = 24000;
 const maxHistoryTurns = 6;
 
 export function slidingWindow(limit = 5, period = 60000, now = Date.now) {

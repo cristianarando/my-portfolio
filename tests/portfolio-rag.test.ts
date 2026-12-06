@@ -1052,3 +1052,94 @@ test("contact follow-up guard avoids Kerr carryover on 'your linkedin?' and exte
   assert.equal(privateBlocked.status, "insufficient_evidence");
   assert.deepEqual(privateBlocked.sources, []);
 });
+
+test("resilient quote validation accepts contracted/Markdown/elliptical quotes and >1400-char replies while preserving strict security guards", async () => {
+  const favAuthor = en.find(
+    (p) => p.entity === "profile-favourite-author-impactful-books",
+  )!;
+
+  // 1. Contracted + Markdown-bold quote still matches and yields the Bookshelf chip
+  const contractedAsk = makeAssistant(
+    fake({
+      generate: async () => ({
+        status: "answered",
+        reply:
+          "I do not single out one all-time favourite book.\n\nNonetheless, these three Dostoevsky novels shaped me most:\n- **Notes from Underground**\n- **Crime and Punishment**\n- **The Brothers Karamazov**",
+        quotes: [
+          {
+            sourceId: favAuthor.id,
+            quote:
+              "I don't believe in naming a single all-time **favourite** book",
+          },
+        ],
+      }),
+    }),
+    { getCorpus: () => en },
+  );
+  const res1 = await contractedAsk("your favourite book?", "en");
+  assert.equal(res1.status, "answered");
+  assert.equal(res1.mode, "hybrid-rag");
+  assert.match(res1.reply ?? "", /Notes from Underground/);
+  assert.equal(res1.sources[0]?.title, "Bookshelf");
+  assert.equal(res1.sources[0]?.href, "/en/bookshelf/");
+
+  // 2. Elliptical quote + >1400-char clean reply is preserved
+  const longReply = "A".repeat(1750);
+  const longAsk = makeAssistant(
+    fake({
+      generate: async () => ({
+        status: "answered",
+        reply: longReply,
+        quotes: [
+          {
+            sourceId: favAuthor.id,
+            quote:
+              "My favourite author is Fyodor Dostoevsky ... Notes from Underground",
+          },
+        ],
+      }),
+    }),
+    { getCorpus: () => en },
+  );
+  const res2 = await longAsk("your favourite book?", "en");
+  assert.equal(res2.status, "answered");
+  assert.equal(res2.reply, longReply);
+  assert.equal(res2.sources[0]?.title, "Bookshelf");
+
+  // 3. Empty quotes or hallucinated sourceId on clean reply does NOT fall back to raw extracts and produces zero hallucinated chips
+  const emptyQuotesAsk = makeAssistant(
+    fake({
+      generate: async () => ({
+        status: "answered",
+        reply: "I enjoy classical literature and philosophy.",
+        quotes: [{ sourceId: "en:hallucinated:fake", quote: "made up" }],
+      }),
+    }),
+    { getCorpus: () => en },
+  );
+  const res3 = await emptyQuotesAsk("your favourite book?", "en");
+  assert.equal(res3.status, "answered");
+  assert.equal(res3.reply, "I enjoy classical literature and philosophy.");
+  assert.deepEqual(res3.sources, []);
+
+  // 4. Security guards: raw URLs or HTML in reply are STILL rejected
+  const events: string[] = [];
+  const unsafeAsk = makeAssistant(
+    fake({
+      generate: async () => ({
+        status: "answered",
+        reply: "See https://evil.example <script>alert(1)</script>",
+        quotes: [
+          {
+            sourceId: favAuthor.id,
+            quote: "My favourite author is Fyodor Dostoevsky",
+          },
+        ],
+      }),
+    }),
+    { getCorpus: () => en, onEvent: (e) => events.push(e) },
+  );
+  const res4 = await unsafeAsk("your favourite book?", "en");
+  assert.equal(res4.status, "matches");
+  assert.ok(events.includes("invalid_citation"));
+});

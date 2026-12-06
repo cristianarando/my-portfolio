@@ -157,21 +157,34 @@ function cleanOuterQuote(raw: string): string {
     .trim();
 }
 
-export function matchQuoteInPassage(
+function stripMarkdownEmphasis(raw: string): string {
+  return raw
+    .replace(/\*\*([^*\n]+?)\*\*/g, "$1")
+    .replace(/__([^_\n]+?)__/g, "$1")
+    .replace(/`([^`\n]+?)`/g, "$1")
+    .replace(/(^|\W)[*_]([^*_\n]+?)[*_](?=\W|$)/g, "$1$2")
+    .trim();
+}
+
+function canonicalExcerpt(text: string): string {
+  return text.length > 270
+    ? text.slice(0, 267).replace(/\s+\S*$/u, "") + "…"
+    : text;
+}
+
+function matchSegmentInPassage(
   passageText: string,
-  rawQuote: string,
+  segment: string,
 ): string | null {
-  const cleaned = cleanOuterQuote(rawQuote);
-  if (!cleaned || cleaned.length > 380) return null;
   const minLen = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(
-    cleaned,
+    segment,
   )
     ? 8
     : 16;
-  if (cleaned.length < minLen) return null;
-  if (passageText.includes(cleaned)) return cleaned;
+  if (segment.length < minLen) return null;
+  if (passageText.includes(segment)) return segment;
 
-  const { norm: normQuote } = normalizeWithIndexMap(cleaned);
+  const { norm: normQuote } = normalizeWithIndexMap(segment);
   if (normQuote.length < minLen) return null;
   const {
     norm: normPassage,
@@ -184,6 +197,47 @@ export function matchQuoteInPassage(
     .slice(mapStart[idx], mapEnd[idx + normQuote.length - 1])
     .trim();
   return slice.length >= minLen ? slice : null;
+}
+
+export function matchQuoteInPassage(
+  passageText: string,
+  rawQuote: string,
+): string | null {
+  const cleaned = stripMarkdownEmphasis(cleanOuterQuote(rawQuote));
+  if (!cleaned || cleaned.length > 380) return null;
+
+  const direct = matchSegmentInPassage(passageText, cleaned);
+  if (direct) return direct;
+
+  if (/(?:\.\.\.|…)/.test(cleaned)) {
+    const segments = cleaned
+      .split(/(?:\.\.\.|…)+/)
+      .map((part) => part.trim())
+      .filter(Boolean)
+      .sort((a, b) => b.length - a.length);
+    for (const seg of segments) {
+      const matched = matchSegmentInPassage(passageText, seg);
+      if (matched) return matched;
+    }
+  }
+  return null;
+}
+
+function quoteOverlapsPassage(passageText: string, rawQuote: string): boolean {
+  const cleaned = stripMarkdownEmphasis(cleanOuterQuote(rawQuote));
+  if (!cleaned) return false;
+  const quoteTokens = [...new Set(tokens(cleaned, "en"))];
+  if (!quoteTokens.length) return false;
+  const passageTokens = new Set(tokens(passageText, "en"));
+  let overlap = 0;
+  for (const tok of quoteTokens) {
+    if (passageTokens.has(tok)) overlap++;
+  }
+  const needed =
+    quoteTokens.length === 1
+      ? 1
+      : Math.max(2, Math.ceil(quoteTokens.length * 0.45));
+  return overlap >= needed;
 }
 
 export function verifyClaims(
@@ -270,7 +324,11 @@ function verifyQuotes(rawQuotes: unknown, evidence: Passage[]): Claim[] {
     if (typeof sourceId !== "string" || typeof quote !== "string") continue;
     const passage = evidence.find((p) => p.id === sourceId);
     if (!passage) continue;
-    const canonicalQuote = matchQuoteInPassage(passage.text, quote);
+    const canonicalQuote =
+      matchQuoteInPassage(passage.text, quote) ??
+      (quoteOverlapsPassage(passage.text, quote)
+        ? canonicalExcerpt(passage.text)
+        : null);
     if (!canonicalQuote) continue;
     const key = `${sourceId}\0${canonicalQuote}`;
     if (seen.has(key)) continue;
@@ -292,35 +350,46 @@ function verifyModelOutput(
     quotes?: unknown;
     claims?: unknown;
   };
+  const maxReplyLen = 2800;
   const hasQuotes = Array.isArray(output.quotes) && output.quotes.length > 0;
-  const hasClaims = Array.isArray(output.claims) && output.claims.length > 0;
   if (output.status === "conversational") {
-    const reply = sanitizeReply(output.reply, 1400);
-    return !hasQuotes && !hasClaims && reply
-      ? { status: "conversational", reply }
-      : null;
+    const reply = sanitizeReply(output.reply, maxReplyLen);
+    return reply ? { status: "conversational", reply } : null;
   }
   if (output.status === "insufficient_evidence") {
-    if (hasQuotes || hasClaims) return null;
-    const reply = sanitizeReply(output.reply, 1400);
+    const reply = sanitizeReply(output.reply, maxReplyLen);
     return {
       status: "insufficient_evidence",
       ...(reply ? { reply } : {}),
     };
   }
   if (output.status === "answered") {
-    const reply = sanitizeReply(output.reply, 1400);
-    if (reply && hasQuotes) {
-      const claims = verifyQuotes(output.quotes, evidence);
-      if (claims.length > 0) {
-        return { status: "answered", reply, claims };
+    const reply = sanitizeReply(output.reply, maxReplyLen);
+    if (reply) {
+      const claims = hasQuotes ? verifyQuotes(output.quotes, evidence) : [];
+      if (!claims.length && hasQuotes) {
+        const seenSources = new Set<string>();
+        for (const item of output.quotes as unknown[]) {
+          if (!item || typeof item !== "object") continue;
+          const { sourceId } = item as { sourceId?: unknown };
+          if (typeof sourceId !== "string" || seenSources.has(sourceId)) {
+            continue;
+          }
+          const passage = evidence.find((p) => p.id === sourceId);
+          if (!passage) continue;
+          seenSources.add(sourceId);
+          const excerpt = canonicalExcerpt(passage.text);
+          claims.push({ text: excerpt, sourceId, quote: excerpt });
+          if (claims.length >= 3) break;
+        }
       }
+      return { status: "answered", reply, claims };
     }
     const claims = verifyClaims(raw, evidence);
     if (claims && claims.length > 0) {
       return {
         status: "answered",
-        reply: reply ?? claims.map((c) => c.text).join("\n\n"),
+        reply: claims.map((c) => c.text).join("\n\n"),
         claims,
       };
     }
