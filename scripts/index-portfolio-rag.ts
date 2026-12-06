@@ -2,9 +2,8 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import {
   articlePassages,
-  corpusFor,
+  canonicalCorpus,
   passageHash,
-  ragLocales,
   type Passage,
 } from "../src/lib/portfolio-rag/corpus.ts";
 import {
@@ -18,14 +17,18 @@ import {
 import { loadBlogPostsFromDisk } from "./load-blog-posts.ts";
 
 const snapshotPath = path.resolve("src/data/portfolio-rag-vectors.json");
+const profilePath = path.resolve("src/data/digital-twin-profile.md");
 const force = process.argv.includes("--force");
 const checkOnly = process.argv.includes("--check");
 
+const profileMarkdown = existsSync(profilePath)
+  ? readFileSync(profilePath, "utf8")
+  : "";
 const posts = loadBlogPostsFromDisk();
-const fullCorpus: Passage[] = ragLocales.flatMap((locale) => [
-  ...corpusFor(locale),
-  ...articlePassages(posts, locale),
-]);
+const fullCorpus: Passage[] = [
+  ...canonicalCorpus(profileMarkdown),
+  ...articlePassages(posts),
+];
 
 const existing: VectorSnapshot = existsSync(snapshotPath)
   ? (JSON.parse(readFileSync(snapshotPath, "utf8")) as VectorSnapshot)
@@ -46,7 +49,7 @@ if (checkOnly) {
     JSON.stringify(
       {
         model: cloudflareEmbeddingModel,
-        locales: ragLocales,
+        canonicalLocale: "en",
         totalPassages: fullCorpus.length,
         cachedPassages: fullCorpus.length - pending.length,
         missingPassages: pending.length,
@@ -66,7 +69,7 @@ if (!pending.length) {
   };
   writeFileSync(snapshotPath, JSON.stringify(updated, null, 2) + "\n");
   console.log(
-    `Vector snapshot is up to date (${Object.keys(nextEntries).length} passages across ${ragLocales.length} locales).`,
+    `Vector snapshot is up to date (${Object.keys(nextEntries).length} canonical English passages).`,
   );
   process.exit(0);
 }
@@ -100,5 +103,5 @@ const snapshot: VectorSnapshot = {
 };
 writeFileSync(snapshotPath, JSON.stringify(snapshot, null, 2) + "\n");
 console.log(
-  `Indexed ${pending.length} passages (total ${Object.keys(nextEntries).length}, ${dimensions} dims, Int8 quantized) -> ${snapshotPath}`,
+  `Indexed ${pending.length} passages (total ${Object.keys(nextEntries).length} canonical English passages, ${dimensions} dims, Int8 quantized) -> ${snapshotPath}`,
 );

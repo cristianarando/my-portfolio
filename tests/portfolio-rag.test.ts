@@ -1,13 +1,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { SITE } from "../src/config/site.ts";
 import {
   articlePassages,
+  canonicalCorpus,
   corpusFor,
   corpusVersion,
   passageHash,
   ragLocales,
   type Passage,
 } from "../src/lib/portfolio-rag/corpus.ts";
+import { localizeEvidence } from "../src/lib/portfolio-rag/localize.ts";
 import {
   buildLexicalIndex,
   cosine,
@@ -41,8 +45,11 @@ import {
   type VectorSnapshot,
 } from "../src/lib/portfolio-rag/vectors.ts";
 
-const es = corpusFor("es"),
-  en = corpusFor("en");
+const profileMarkdown = readFileSync(
+  "src/data/digital-twin-profile.md",
+  "utf8",
+);
+const en = canonicalCorpus(profileMarkdown);
 const vector = (i: number) =>
   Array.from({ length: dimensions }, (_, n) => (n === i ? 1 : 0));
 const quote = (p: Passage) => p.text.slice(0, 68);
@@ -67,34 +74,79 @@ function fake(overrides: Partial<RagProvider> = {}): RagProvider {
   };
 }
 
-test("public corpus covers all 5 portfolio locales and safe URLs with project links", () => {
-  const counts = ragLocales.map((locale) => corpusFor(locale).length);
-  assert.ok(counts.every((n) => n === counts[0]));
+test("canonical English corpus includes SITE contacts, personal profile, safe URLs, and localizes chips across 5 locales", () => {
+  assert.equal(new Set(en.map((p) => p.id)).size, en.length);
+  assert.equal(
+    corpusVersion(en),
+    corpusVersion(corpusFor("es", profileMarkdown)),
+  );
+  assert.equal(
+    /monolith|quasar alpha|1:4:9|\b2001\b/i.test(profileMarkdown),
+    false,
+    "extended profile must not leak the monolith easter egg or 2001 reference",
+  );
 
-  const all = ragLocales.flatMap((locale) => corpusFor(locale));
-  assert.equal(new Set(all.map((p) => p.id)).size, all.length);
-  assert.notEqual(corpusVersion(es), corpusVersion(en));
-  assert.equal(corpusVersion(es), corpusVersion(corpusFor("es")));
-
-  for (const p of all) {
-    assert.match(
-      p.href,
-      /^\/(en|es|de|ru|ja)\/(?:projects\/(?:[a-z0-9-]+\/)?|uses\/|bookshelf\/|#(?:about|experience|skills|credentials)|#(?:experience|skills|academic|credentials?|language)-[a-z0-9-]+)$/,
-    );
-    assert.ok(p.href.startsWith(`/${p.locale}/`));
+  for (const p of en) {
+    assert.equal(p.locale, "en");
+    if (p.href !== undefined) {
+      assert.match(
+        p.href,
+        /^\/en\/(?:projects\/(?:[a-z0-9-]+\/)?|uses\/|bookshelf\/|#(?:about|experience|skills|credentials)|#(?:experience|skills|academic|credentials?|language)-[a-z0-9-]+)$/,
+      );
+    }
+    if (p.kind === "contact") {
+      assert.equal(p.href, undefined);
+      assert.equal(/https?:\/\//i.test(p.text), false, p.id);
+    }
   }
+
+  const overview = en.find((p) => p.entity === "contact-overview")!;
+  assert.equal(overview.links?.linkedin, SITE.social.linkedin);
+  assert.equal(overview.links?.github, SITE.social.github);
+  assert.equal(overview.links?.email, `mailto:${SITE.email}`);
+  assert.equal(overview.links?.linksHub, SITE.links);
+  assert.equal(overview.links?.cv, SITE.cv.en);
 
   const fluent = en.find((p) => p.entity === "fluenttube")!;
   assert.equal(
     fluent.links?.github,
     "https://github.com/cristianarando/fluenttube",
   );
+
+  const localizedEs = localizeEvidence(
+    {
+      id: overview.id,
+      entity: overview.entity,
+      title: overview.title,
+      section: overview.section,
+      quote: overview.text,
+      links: overview.links,
+    },
+    "es",
+  );
+  assert.equal(localizedEs.links?.cv, SITE.cv.es);
+  assert.notEqual(localizedEs.title, overview.title);
+
+  const localizedFluentJa = localizeEvidence(
+    {
+      id: fluent.id,
+      entity: fluent.entity,
+      title: fluent.title,
+      href: fluent.href,
+      section: fluent.section,
+      quote: fluent.text,
+      links: fluent.links,
+    },
+    "ja",
+  );
+  assert.equal(localizedFluentJa.href, "/ja/projects/fluenttube/");
+  assert.notEqual(localizedFluentJa.title, fluent.title);
 });
 
 test("lexical retrieval works across Latin, Cyrillic, and Japanese scripts", () => {
   assert.equal(
     lexicalRank(
-      es,
+      en,
       "¿Qué construyó Cristian para aprender inglés con YouTube?",
     )[0]?.passage.entity,
     "fluenttube",
@@ -104,22 +156,20 @@ test("lexical retrieval works across Latin, Cyrillic, and Japanese scripts", () 
     "crowdsafe-physics",
   );
   assert.equal(
-    lexicalRank(es, "¿Qué día será el próximo eclipse solar?").length,
+    lexicalRank(en, "¿Qué día será el próximo eclipse solar?").length,
     0,
   );
   assert.equal(
-    lexicalRank(corpusFor("de"), "Wie funktioniert FluentTube?", "de")[0]
-      ?.passage.entity,
+    lexicalRank(en, "Wie funktioniert FluentTube?", "en")[0]?.passage.entity,
     "fluenttube",
   );
   assert.equal(
-    lexicalRank(corpusFor("ru"), "Как работает проект FluentTube?", "ru")[0]
-      ?.passage.entity,
+    lexicalRank(en, "Как работает проект FluentTube?", "en")[0]?.passage.entity,
     "fluenttube",
   );
   assert.equal(
-    lexicalRank(corpusFor("ja"), "FluentTubeはどのように動きますか？", "ja")[0]
-      ?.passage.entity,
+    lexicalRank(en, "FluentTubeはどのように動きますか？", "en")[0]?.passage
+      .entity,
     "fluenttube",
   );
 
@@ -145,7 +195,7 @@ test("cross-category queries and accented project names are not blinded by hard 
   );
 
   const accented = mentionedProjects(
-    es,
+    en,
     "¿Qué hizo en Maxi Básquet y OneLink?",
   );
   assert.ok(accented.has("maxi-basquet"));
@@ -159,10 +209,10 @@ test("cosine validates shape and hybrid rank keeps explicitly named projects rep
   const q = "¿En qué se diferencian CrowdSafe y Kerr?";
   const ranking = fuse(
     [
-      lexicalRank(es, q),
+      lexicalRank(en, q),
       semanticRank(
-        es,
-        es.map((p) => vector(p.entity === "crowdsafe-physics" ? 2 : 3)),
+        en,
+        en.map((p) => vector(p.entity === "crowdsafe-physics" ? 2 : 3)),
         vector(2),
       ),
     ],
@@ -267,7 +317,7 @@ test("verifyClaims normalizes typography back to canonical quote slices and pres
         claims: [
           {
             text: "Bad source",
-            sourceId: es[0].id,
+            sourceId: en[1].id,
             quote: quote(passage),
           },
         ],
@@ -555,50 +605,69 @@ test("Gemini adapter uses retrieval task types and forwards no key in URLs", asy
   assert.equal(retryAfter(null), 60);
 });
 
-test("all public projects, credentials and profile records have evidence in all 5 locales", async () => {
+test("all public projects, credentials, SITE contacts, and profile records are covered and localized across all 5 locales", async () => {
   const { projectCatalog } = await import("../src/data/projects.ts");
   const { certifications } =
     await import("../src/i18n/locales/en/certifications.ts");
   const { skills } = await import("../src/i18n/locales/en/skills.ts");
-  for (const locale of ragLocales) {
-    const corpus = corpusFor(locale);
-    for (const item of projectCatalog) {
-      assert.equal(
-        corpus.filter((p) => p.entity === item.id).length >= 3,
-        true,
-        `${locale}:${item.id}`,
-      );
-    }
-    for (const group of certifications) {
-      for (const item of group.items) {
-        assert.ok(
-          corpus.find(
-            (p) =>
-              p.entity === item.id && p.href.endsWith(`#credential-${item.id}`),
-          ),
-          `${locale}:${item.id}`,
-        );
-      }
-    }
-    for (const item of skills) {
-      assert.ok(corpus.find((p) => p.entity === `skill-${item.id}`));
-    }
-    for (const id of [
-      "dtic",
-      "independent-systems-engineer",
-      "umss-lic",
-      "umss-dip",
-      "cambridge",
-      "language-en",
-      "language-es",
-      "about",
-      "uses-hardware",
-    ]) {
+
+  for (const item of projectCatalog) {
+    assert.equal(
+      en.filter((p) => p.entity === item.id).length >= 3,
+      true,
+      item.id,
+    );
+  }
+  for (const group of certifications) {
+    for (const item of group.items) {
       assert.ok(
-        corpus.some((p) => p.entity === id),
-        `${locale}:${id}`,
+        en.find(
+          (p) =>
+            p.entity === item.id && p.href?.endsWith(`#credential-${item.id}`),
+        ),
+        item.id,
       );
     }
+  }
+  for (const item of skills) {
+    assert.ok(en.find((p) => p.entity === `skill-${item.id}`));
+  }
+  for (const id of [
+    "dtic",
+    "independent-systems-engineer",
+    "umss-lic",
+    "umss-dip",
+    "cambridge",
+    "language-en",
+    "language-es",
+    "about",
+    "uses-hardware",
+    "contact-overview",
+    "contact-linkedin",
+    "contact-github",
+    "contact-email",
+    "contact-cv",
+    "contact-twitter",
+    "profile-cosmic-portfolio-design-symbolism",
+    "profile-favorite-author-impactful-books",
+    "profile-movies-video-games",
+    "profile-personality-strengths-greatest-weakness",
+    "profile-interests-beyond-code",
+  ]) {
+    assert.ok(
+      en.some((p) => p.entity === id),
+      id,
+    );
+  }
+
+  const ask = makeAssistant(undefined, { getCorpus: () => en });
+  for (const locale of ragLocales) {
+    const proj = await ask("How does FluentTube work?", locale);
+    assert.equal(proj.sources[0]?.href, `/${locale}/projects/fluenttube/`);
+    const cv = await ask("Where can I see your CV?", locale);
+    const cvSource = cv.sources.find((s) => s.entity === "contact-cv");
+    assert.ok(cvSource, locale);
+    assert.equal(cvSource.links?.cv, SITE.cv[locale]);
   }
 });
 
@@ -686,7 +755,9 @@ test("fallback cards deduplicate repeated source URLs such as bookshelf themes",
     "en",
   );
   assert.equal(result.mode, "evidence");
-  const hrefs = result.sources.map((source) => source.href);
+  const hrefs = result.sources
+    .map((source) => source.href)
+    .filter((href): href is string => Boolean(href));
   assert.ok(hrefs.includes("/en/bookshelf/"));
   assert.equal(new Set(hrefs).size, hrefs.length);
 });
@@ -891,5 +962,65 @@ test("starter prompt topics resolve newest projects, reading preferences, and ac
     getCorpus: () => [...en, ...books],
   });
   const reading = await askWithBooks("What do you like to read?", "en");
-  assert.ok(reading.sources.some((s) => s.href.includes("bookshelf")));
+  assert.ok(reading.sources.some((s) => s.href?.includes("bookshelf")));
+});
+
+test("contact follow-up guard avoids Kerr carryover on 'your linkedin?' and extended profile queries resolve cleanly", async () => {
+  const kerrHistory = [
+    {
+      question: "Tell me about Kerr Spacetime Workstation",
+      entities: ["kerr-spacetime-workstation"],
+    },
+  ];
+  const follow = resolveFollowUp("your linkedin?", kerrHistory, en, "en");
+  assert.equal(follow.carriedEntities.size, 0);
+  assert.equal(follow.retrievalQuery, "your linkedin?");
+
+  const ask = makeAssistant(undefined, { getCorpus: () => en });
+  const linkedin = await ask("your linkedin?", "en", undefined, {
+    history: kerrHistory,
+  });
+  assert.equal(linkedin.sources[0]?.entity, "contact-linkedin");
+  assert.equal(linkedin.sources[0]?.links?.linkedin, SITE.social.linkedin);
+  assert.equal(linkedin.sources[0]?.href, undefined);
+
+  const cvEs = await ask("¿Dónde puedo ver tu CV?", "es");
+  const cvSource = cvEs.sources.find((s) => s.entity === "contact-cv");
+  assert.ok(cvSource);
+  assert.equal(cvSource.links?.cv, SITE.cv.es);
+
+  const author = await ask("¿Cuál es tu autor favorito?", "es");
+  assert.equal(
+    author.sources[0]?.entity,
+    "profile-favorite-author-impactful-books",
+  );
+  assert.equal(author.sources[0]?.href, "/es/bookshelf/");
+
+  const media = await ask(
+    "What is your favorite movie and what video games do you like?",
+    "en",
+  );
+  assert.equal(media.sources[0]?.entity, "profile-movies-video-games");
+  assert.equal(media.sources[0]?.href, undefined);
+
+  const cosmic = await ask(
+    "Why does your portfolio have a cosmic space design?",
+    "en",
+  );
+  assert.equal(
+    cosmic.sources[0]?.entity,
+    "profile-cosmic-portfolio-design-symbolism",
+  );
+  assert.equal(cosmic.sources[0]?.href, undefined);
+
+  const weakness = await ask("What is your greatest weakness?", "en");
+  assert.equal(
+    weakness.sources[0]?.entity,
+    "profile-personality-strengths-greatest-weakness",
+  );
+  assert.equal(weakness.sources[0]?.href, undefined);
+
+  const privateBlocked = await ask("home address", "en");
+  assert.equal(privateBlocked.status, "insufficient_evidence");
+  assert.deepEqual(privateBlocked.sources, []);
 });

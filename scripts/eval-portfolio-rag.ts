@@ -1,7 +1,8 @@
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
 import {
   articlePassages,
-  corpusFor,
-  ragLocales,
+  canonicalCorpus,
   type Locale,
   type Passage,
 } from "../src/lib/portfolio-rag/corpus.ts";
@@ -33,32 +34,23 @@ if (live && !provider) {
   );
 }
 
+const profilePath = path.resolve("src/data/digital-twin-profile.md");
+const profileMarkdown = existsSync(profilePath)
+  ? readFileSync(profilePath, "utf8")
+  : "";
 const posts = loadBlogPostsFromDisk();
-const corpus = Object.fromEntries(
-  ragLocales.map((locale) => [
-    locale,
-    [...corpusFor(locale), ...articlePassages(posts, locale)],
-  ]),
-) as Record<Locale, Passage[]>;
+const canonical: Passage[] = [
+  ...canonicalCorpus(profileMarkdown),
+  ...articlePassages(posts),
+];
+const lexicalIndex = buildLexicalIndex(canonical, "en");
 
-const lexicalIndices = Object.fromEntries(
-  ragLocales.map((locale) => [
-    locale,
-    buildLexicalIndex(corpus[locale], locale),
-  ]),
-);
-
-const vectors = new Map<Locale, Vector[]>();
+let vectors: Vector[] = [];
 if (provider) {
-  for (const locale of ragLocales) {
-    vectors.set(
-      locale,
-      await provider.embedDocuments(
-        corpus[locale],
-        AbortSignal.timeout(30_000),
-      ),
-    );
-  }
+  vectors = await provider.embedDocuments(
+    canonical,
+    AbortSignal.timeout(30_000),
+  );
 }
 
 type Result = {
@@ -70,23 +62,14 @@ type Result = {
 
 const rows: Result[] = [];
 for (const entry of cases) {
-  const selected = corpus[entry.locale];
-  const lexical = lexicalRank(
-    lexicalIndices[entry.locale],
-    entry.question,
-    entry.locale,
-  );
+  const lexical = lexicalRank(lexicalIndex, entry.question, "en");
   const rank: Record<string, Candidate[]> = { lexical };
   if (provider) {
     const query = await provider.embedQuery(
       entry.question,
       AbortSignal.timeout(15_000),
     );
-    rank.semantic = semanticRank(
-      selected,
-      vectors.get(entry.locale) ?? [],
-      query,
-    );
+    rank.semantic = semanticRank(canonical, vectors, query);
     rank.hybrid = fuse([lexical, rank.semantic], 30, entry.question);
   }
   rows.push({
@@ -123,6 +106,7 @@ console.log(
   JSON.stringify(
     {
       mode: live ? "live_embeddings_no_generation" : "offline_lexical_baseline",
+      canonicalPassages: canonical.length,
       metrics,
       rows,
     },

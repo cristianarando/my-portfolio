@@ -1,20 +1,16 @@
 import type { APIRoute } from "astro";
 import { getCollection } from "astro:content";
 import { getSecret } from "astro:env/server";
+import rawProfileMarkdown from "../../data/digital-twin-profile.md?raw";
 import rawVectorSnapshot from "../../data/portfolio-rag-vectors.json";
 import {
   articlePassages,
-  corpusFor,
-  ragLocales,
-  type Locale,
-  type Passage,
+  canonicalCorpus,
 } from "../../lib/portfolio-rag/corpus";
 import { configureProvider } from "../../lib/portfolio-rag/config";
 import { createRateLimiter, makePost } from "../../lib/portfolio-rag/http";
-import {
-  buildLexicalIndex,
-  type LexicalIndex,
-} from "../../lib/portfolio-rag/retrieve";
+import { buildArticleTitleMap } from "../../lib/portfolio-rag/localize";
+import { buildLexicalIndex } from "../../lib/portfolio-rag/retrieve";
 import { makeAssistant } from "../../lib/portfolio-rag/service";
 import type { VectorSnapshot } from "../../lib/portfolio-rag/vectors";
 
@@ -29,16 +25,12 @@ async function initialize() {
   }));
   const buildAt = new Date(import.meta.env.PORTFOLIO_BUILD_AT ?? Date.now());
 
-  const corpora = {} as Record<Locale, Passage[]>;
-  const lexicalIndices = {} as Record<Locale, LexicalIndex>;
-  for (const locale of ragLocales) {
-    const passages = [
-      ...corpusFor(locale),
-      ...articlePassages(posts, locale, buildAt),
-    ];
-    corpora[locale] = passages;
-    lexicalIndices[locale] = buildLexicalIndex(passages, locale);
-  }
+  const corpus = [
+    ...canonicalCorpus(rawProfileMarkdown),
+    ...articlePassages(posts, buildAt),
+  ];
+  const lexicalIndex = buildLexicalIndex(corpus, "en");
+  const articleTitles = buildArticleTitleMap(posts);
 
   return makePost(
     makeAssistant(provider, {
@@ -47,9 +39,10 @@ async function initialize() {
         globalLimit:
           provider?.embeddingModelId === "gemini-embedding-001" ? 5 : 45,
       }),
-      getCorpus: (locale) => corpora[locale],
-      getLexicalIndex: (locale) => lexicalIndices[locale],
+      getCorpus: () => corpus,
+      getLexicalIndex: () => lexicalIndex,
       vectorSnapshot: rawVectorSnapshot as VectorSnapshot,
+      articleTitles,
     }),
   );
 }

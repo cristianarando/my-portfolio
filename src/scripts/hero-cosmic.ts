@@ -50,7 +50,7 @@ export function initHeroCosmic() {
             const qx = qRect.left + qRect.width / 2;
             const qy = qRect.top + qRect.height / 2;
             const dist = Math.hypot(e.clientX - qx, e.clientY - qy);
-            const pull = Math.max(0, Math.min(1, 1 - dist / 145));
+            const pull = Math.max(0, Math.min(1, 1 - dist / 105));
             if (pull > 0 || quasarActive) {
               quasarActive = pull > 0;
               quasar.style.setProperty("--lens-pull", pull.toFixed(3));

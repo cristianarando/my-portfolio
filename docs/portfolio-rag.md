@@ -1,14 +1,14 @@
 # Digital Twin for cristianarando.dev
 
 **Visitor label:** Digital Twin · Ask about Cristian.
-**Scope:** Public portfolio evidence across all five supported languages (`en`, `es`, `de`, `ru`, `ja`), with automatic visitor-language matching and a transparent AI digital twin persona representing Cristian in the first person.
+**Scope:** Canonical English evidence corpus covering Cristian's public portfolio, `SITE` contact/social/CV links (`src/config/site.ts`), and extended personal profile (`src/data/digital-twin-profile.md`), with automatic visitor-language matching and localized chip rendering across all five supported site languages (`en`, `es`, `de`, `ru`, `ja`).
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    Sources["Published portfolio, blog, and bookshelf"] --> Corpus["5-locale corpus + sentence-window chunking"]
-    Site["Prerendered Astro pages (5 locales)"] --> Chat["Digital Twin dialog (3-turn context)"]
+    Sources["Portfolio data, SITE contacts, digital-twin-profile.md & English blog/bookshelf"] --> Corpus["Canonical English corpus (1x) + sentence-window chunking"]
+    Site["Prerendered Astro pages (5 locales)"] --> Chat["Digital Twin dialog (6-turn context)"]
     Chat -->|"POST /api/portfolio-chat/"| API["Vercel function + per-IP & global rate limiter"]
     Corpus --> Keywords["Precomputed BM25 index (Intl.Segmenter) + soft intent boost"]
     Corpus --> Snapshot["Precomputed Int8 vector snapshot (SHA-256 keyed)"]
@@ -19,7 +19,7 @@ flowchart LR
     Keywords --> Fused["Reciprocal rank fusion + follow-up resolution"]
     Semantic --> Fused
     Fused --> LLM["Gemma 4 generation (non-thinking json_object)"]
-    LLM --> Check["Silent verbatim quote verification & chip filtering"]
+    LLM --> Check["Silent verbatim quote verification & chip localization"]
     Check --> Chat
     Keywords -->|"No provider or unavailable"| Chat
 ```
@@ -27,6 +27,9 @@ flowchart LR
 | Responsibility                 | Module                                                                    |
 | ------------------------------ | ------------------------------------------------------------------------- |
 | Public sources and chunking    | `src/lib/portfolio-rag/corpus.ts`                                         |
+| Extended personal profile      | `src/data/digital-twin-profile.md`                                        |
+| Site-wide contact/social truth | `src/config/site.ts`                                                      |
+| Localized source & CV chips    | `src/lib/portfolio-rag/localize.ts`                                       |
 | Int8 vector snapshot & loader  | `src/lib/portfolio-rag/vectors.ts`, `src/data/portfolio-rag-vectors.json` |
 | Multilingual BM25 & follow-ups | `src/lib/portfolio-rag/retrieve.ts`                                       |
 | Workers AI transport           | `src/lib/portfolio-rag/cloudflare.ts`                                     |
@@ -40,22 +43,25 @@ flowchart LR
 
 ## Evidence coverage
 
-| Included       | Evidence                                                                                                    |
-| -------------- | ----------------------------------------------------------------------------------------------------------- |
-| Projects       | All 10 public projects, descriptions, stack, architecture, trade-offs, lessons, and repo/demo links         |
-| Work           | Freelance and DTIC roles, with the published dates, responsibilities, and technologies                      |
-| Profile        | About, skills, education, GPA/location, reported language levels, and workspace/tools                       |
-| Credentials    | All 24 published training records or credentials, with issuer, date, and links to portfolio cards           |
-| Blog and books | Deployed articles across all 5 locales, sentence chunks with overlap, and structured bookshelf status/notes |
+| Included         | Evidence                                                                                                              |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Projects         | All 10 public projects, descriptions, stack, architecture, trade-offs, lessons, and repo/demo links                   |
+| Work             | Freelance and DTIC roles, with the published dates, responsibilities, and technologies                                |
+| Profile          | About, skills, education, GPA/location, reported language levels, and workspace/tools                                 |
+| Contact & CV     | Public LinkedIn, GitHub, email, X/Twitter, links hub, and localized PDF CVs sourced directly from `SITE`              |
+| Extended profile | Cosmic portfolio symbolism, favorite author & impactful books, sci-fi/horror games, strengths/weaknesses, & interests |
+| Credentials      | All 24 published training records or credentials, with issuer, date, and links to portfolio cards                     |
+| Blog and books   | Published English articles, sentence chunks with overlap, and structured bookshelf status/notes                       |
 
-The index excludes private files, drafts, unpublished articles, external repositories, embedded executable code, and the contents of external credentials. Published article prose preserves editorial blockquotes without `>` markers and segments paragraphs via `Intl.Segmenter` sentence windows with overlap.
+The index excludes private files, drafts, unpublished articles, external repositories, embedded executable code, hidden site easter eggs, and the contents of external credentials. Published article prose preserves editorial blockquotes without `>` markers and segments paragraphs via `Intl.Segmenter` sentence windows with overlap.
 
 ## Retrieval, indexing, and grounding
 
+- **Single canonical English corpus + chip localization:** Instead of duplicating the corpus and embeddings across 5 languages, `corpus.ts` builds a single canonical English corpus (`1x`) that includes `SITE` contact/CV passages and `src/data/digital-twin-profile.md`. Multilingual `@cf/baai/bge-m3` embeddings + Gemma 4 answer any visitor language natively, while `localize.ts` translates chip titles, internal `/${locale}/...` routes, and `SITE.cv[locale]` links at response time.
 - **Precomputed vector snapshot:** Static corpus passages are keyed by SHA-256 (`passageHash`) and stored as Int8-quantized embeddings (`@cf/baai/bge-m3`) in `src/data/portfolio-rag-vectors.json`. When populated via `pnpm rag:index`, Vercel cold starts perform **zero** document embedding calls and only embed missing deltas in parallel batches if new content was pushed without re-running the indexer.
-- **Multilingual retrieval:** `Intl.Segmenter` tokenizes Latin scripts (`en`, `es`, `de`), Cyrillic (`ru`), and Japanese (`ja`) while preserving kana dakuten. Precomputed BM25 indices per locale use soft intent boosting (`intentKinds`) instead of hard boolean exclusion so cross-domain queries (such as FastAPI experience across projects and skills) still find all relevant evidence.
+- **Multilingual retrieval & compact aliases:** `Intl.Segmenter` tokenizes Latin scripts, Cyrillic, and Japanese while preserving kana dakuten. Precomputed BM25 indices use soft intent boosting (`intentKinds` covering `contact` and `profile` intents alongside portfolio sections) plus compact multilingual aliases so short cross-language questions avoid false follow-up carryover and still work in offline fallback mode.
 - **Bounded conversational continuity:** The dialog keeps up to 6 previous user/assistant turns (`{ question, answer, entities }[]`) and recent message bubbles in tab-scoped `sessionStorage` (`portfolio-chat-state-v2`) so following navigation chips across pages does not reset the conversation; clearing the chat or closing the browser tab wipes it. Prior turns are forwarded to the model as chat history alongside the current portfolio evidence, while private-question gates and quote verification still enforce portfolio grounding.
-- **Low-latency JSON grounding & silent quote verification:** Workers AI runs Gemma 4 26B A4B with `chat_template_kwargs: { enable_thinking: false }`, `max_tokens: 900`, and `response_format: { type: "json_object" }`. `verifyModelOutput` validates factual answers against exact verbatim quotes inside the retrieved passages before surfacing discreet portfolio navigation chips, while allowing pure greetings, memory recall, and meta-questions in `conversational` mode without spurious links.
+- **Low-latency JSON grounding & silent quote verification:** Workers AI runs Gemma 4 26B A4B with `chat_template_kwargs: { enable_thinking: false }`, `max_tokens: 900`, and `response_format: { type: "json_object" }`. `verifyModelOutput` validates factual answers against exact verbatim quotes inside the retrieved passages before surfacing discreet portfolio navigation or contact/CV chips, omitting chip bars cleanly for personal passages that have no dedicated site page.
 
 ## Provider routing and rate limits
 
@@ -81,7 +87,7 @@ To precompute or refresh the Int8 BGE-M3 vector snapshot with your Cloudflare cr
 node --env-file=.env.local scripts/index-portfolio-rag.ts
 ```
 
-A live embeddings-only retrieval evaluation can also be run across all 5 locales:
+A live embeddings-only retrieval evaluation can also be run:
 
 ```sh
 RAG_EVAL_LIVE=1 node --env-file=.env.local scripts/eval-portfolio-rag.ts --live-embeddings

@@ -30,5 +30,11 @@ export const chat = {
   quoteToggle: "検証済みの引用を表示",
   repoLink: "リポジトリ",
   liveLink: "ライブデモ",
+  githubLink: "GitHub",
+  linkedinLink: "LinkedIn",
+  emailLink: "メール",
+  linksHubLink: "リンク集",
+  cvLink: "履歴書",
+  twitterLink: "X / Twitter",
   search: "ポートフォリオを検索",
 } as const;

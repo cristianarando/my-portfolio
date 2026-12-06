@@ -28,5 +28,11 @@ export const chat = {
   quoteToggle: "Inspect verified excerpts",
   repoLink: "Repository",
   liveLink: "Live demo",
+  githubLink: "GitHub",
+  linkedinLink: "LinkedIn",
+  emailLink: "Email",
+  linksHubLink: "All links",
+  cvLink: "View CV",
+  twitterLink: "X / Twitter",
   search: "Search the portfolio",
 } as const;

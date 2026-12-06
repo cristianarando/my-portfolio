@@ -617,3 +617,198 @@ test("chat UI renders conversational replies and custom insufficient_evidence re
   assert.equal(bubbles2[3].textContent, responses[1].reply);
   view2.cleanup();
 });
+
+test("chat UI renders contact/CV chips without internal href, omits chips for href-less profile replies, and rejects unsafe contact URLs", async () => {
+  const storage = createMemoryStorage();
+  storage.setItem(
+    "portfolio-chat-state-v2",
+    JSON.stringify({
+      entries: [
+        {
+          role: "assistant",
+          result: {
+            mode: "hybrid-rag",
+            status: "answered",
+            corpus: "en:v1",
+            reply: "Bad link entry",
+            claims: [
+              {
+                text: "Bad link",
+                sourceId: "en:contact:bad",
+                quote: "Bad link quote.",
+              },
+            ],
+            sources: [
+              {
+                id: "en:contact:bad",
+                entity: "contact-linkedin",
+                title: "LinkedIn",
+                section: "LinkedIn",
+                quote: "Bad link quote.",
+                links: { linkedin: "https://evil.example/phish" },
+              },
+            ],
+          },
+        },
+        {
+          role: "assistant",
+          result: {
+            mode: "hybrid-rag",
+            status: "answered",
+            corpus: "en:v1",
+            reply: "Bad cv entry",
+            claims: [
+              {
+                text: "Bad cv",
+                sourceId: "en:contact:badcv",
+                quote: "Bad cv quote.",
+              },
+            ],
+            sources: [
+              {
+                id: "en:contact:badcv",
+                entity: "contact-cv",
+                title: "CV",
+                section: "CV",
+                quote: "Bad cv quote.",
+                links: { cv: "/cv/secret.pdf" },
+              },
+            ],
+          },
+        },
+      ],
+      turns: [],
+    }),
+  );
+
+  const responses = [
+    {
+      mode: "hybrid-rag",
+      status: "answered",
+      corpus: "en:v1",
+      reply:
+        "You can connect with me on LinkedIn, GitHub, email, or view my CV.",
+      claims: [
+        {
+          text: "LinkedIn and contact channels.",
+          sourceId: "en:contact:contact-overview:all",
+          quote: "LinkedIn handle cristianarando",
+        },
+      ],
+      sources: [
+        {
+          id: "en:contact:contact-overview:all",
+          entity: "contact-overview",
+          title: "Contact & Social Links",
+          section: "Contact",
+          quote: "LinkedIn handle cristianarando",
+          links: {
+            linkedin: "https://linkedin.com/in/cristianarando",
+            github: "https://github.com/cristianarando",
+            email: "mailto:crisarandosyse@gmail.com",
+            cv: "/cv/cv_en.pdf",
+            linksHub: "https://links.cristianarando.dev",
+            twitter: "https://x.com/cristianarando",
+          },
+        },
+      ],
+    },
+    {
+      mode: "hybrid-rag",
+      status: "answered",
+      corpus: "en:v1",
+      reply:
+        "Interstellar is one of my favorite movies, and I love horror games.",
+      claims: [
+        {
+          text: "Interstellar and horror games.",
+          sourceId: "en:profile:movies-video-games:1",
+          quote: "Interstellar is easily one of my all-time favorite movies.",
+        },
+      ],
+      sources: [
+        {
+          id: "en:profile:movies-video-games:1",
+          entity: "profile-movies-video-games",
+          title: "Movies & Video Games",
+          section: "Movies & Video Games",
+          quote: "Interstellar is easily one of my all-time favorite movies.",
+        },
+      ],
+    },
+  ];
+  let idx = 0;
+
+  const view = mountChat({
+    storage,
+    fetchImpl: async () =>
+      new Response(JSON.stringify(responses[idx++]), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }),
+  });
+
+  // Corrupt stored entries with unsafe contact/CV links were filtered out.
+  assert.equal(view.messages.childElementCount, 0);
+
+  view.openButton.click();
+  view.input.value = "your linkedin?";
+  view.form.dispatchEvent(
+    new view.w.Event("submit", { bubbles: true, cancelable: true }),
+  );
+  await new Promise((resolve) => setTimeout(resolve, 25));
+
+  view.input.value = "favorite movie?";
+  view.form.dispatchEvent(
+    new view.w.Event("submit", { bubbles: true, cancelable: true }),
+  );
+  await new Promise((resolve) => setTimeout(resolve, 25));
+
+  const bubbles = view.messages.querySelectorAll(".portfolio-chat__bubble");
+  assert.equal(bubbles.length, 4);
+
+  const contactChips = [
+    ...bubbles[1].querySelectorAll("a.portfolio-chat__chip"),
+  ];
+  assert.deepEqual(
+    contactChips.map((a) => ({
+      text: a.textContent,
+      href: a.getAttribute("href"),
+      target: a.getAttribute("target"),
+    })),
+    [
+      {
+        text: "LinkedIn",
+        href: "https://linkedin.com/in/cristianarando",
+        target: "_blank",
+      },
+      {
+        text: "GitHub",
+        href: "https://github.com/cristianarando",
+        target: "_blank",
+      },
+      {
+        text: "Email",
+        href: "mailto:crisarandosyse@gmail.com",
+        target: null,
+      },
+      { text: "View CV", href: "/cv/cv_en.pdf", target: "_blank" },
+      {
+        text: "All links",
+        href: "https://links.cristianarando.dev",
+        target: "_blank",
+      },
+      {
+        text: "X / Twitter",
+        href: "https://x.com/cristianarando",
+        target: "_blank",
+      },
+    ],
+  );
+
+  // Profile answer without href or links renders NO chip bar, while still saving entity turn.
+  assert.equal(bubbles[3].querySelector(".portfolio-chat__chips"), null);
+  const persisted = JSON.parse(storage.getItem("portfolio-chat-state-v2"));
+  assert.deepEqual(persisted.turns[1].entities, ["profile-movies-video-games"]);
+  view.cleanup();
+});

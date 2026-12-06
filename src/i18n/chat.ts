@@ -29,6 +29,12 @@ export type ChatCopy = {
   quoteToggle: string;
   repoLink: string;
   liveLink: string;
+  githubLink: string;
+  linkedinLink: string;
+  emailLink: string;
+  linksHubLink: string;
+  cvLink: string;
+  twitterLink: string;
   search: string;
 };
 

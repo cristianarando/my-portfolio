@@ -141,6 +141,14 @@ const intentRules: readonly [Kind, RegExp][] = [
     "about",
     /(?:\b(?:background|bio|biography|about\s+(?:him|cristian)|who\s+is\s+(?:he|cristian)|profile|trayectoria|biografia|perfil|quien\s+es|sobre\s+(?:el|cristian)|werdegang|uber\s+(?:ihn|cristian)|wer\s+ist)\b|о\s+себе|биографи|кто\s+он|кто\s+такой|経歴|プロフィール)/i,
   ],
+  [
+    "contact",
+    /(?:\b(?:linkedin|github|twitter|x\.com|e-?mail|correo(?:\s+electronico)?|gmail|cv|resume|curriculum(?:\s+vitae)?|hoja\s+de\s+vida|lebenslauf|contact(?:o|ar)?|kontakt|reach\s+out|social\s*(?:links?|media|profiles?)?|redes(?:\s+sociales)?|links?\s*hub|enlaces?)\b|почта|резюме|контакт|линкедин|гитхаб|メール|履歴書|連絡|リンクトイン|ギットハブ)/i,
+  ],
+  [
+    "profile",
+    /(?:\b(?:favou?rite|favorit[oa]s?|lieblings\w*|movies?|films?|peliculas?|cinema|cine|interstellar|video\s*games?|gaming|videojuegos?|juegos?|horror|survival\s+horror|terror|weakness(?:es)?|debilidad(?:es)?|schwache\w*|strengths?|fortalezas?|starken|overthinking|pensar\s+demasiado|grubeln|personality|personalidad|traits?|dostoy?evsk[iy]|dostoievski|dosto|cosmic|cosmos|universe|universo|space\s+theme|black\s+holes?|agujeros\s+negros|exoplanets?|exoplanetas|wormholes?|agujeros\s+de\s+gusano|constellations?|constelaciones|lagrange|portfolio\s+design|diseno\s+del\s+portafolio|hobbies|pasatiempos|free\s+time|tiempo\s+libre|fun\s+facts?|datos\s+curiosos|interests?|intereses)\b|любим\w*|фильм|игр|ужас|слабост|сильн\w*\s+сторон|передумыв|достоевск|вселенн|космос|черн\w+\s+дыр|созвезди|лагранж|хобби|好き|映画|ゲーム|ホラー|弱点|強み|性格|ドストエフスキー|宇宙|ブラックホール|星座|ラグランジュ|趣味)/i,
+  ],
 ];
 
 const catalogPattern =

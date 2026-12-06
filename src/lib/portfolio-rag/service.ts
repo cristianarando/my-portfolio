@@ -1,10 +1,11 @@
 import {
-  corpusFor,
+  canonicalCorpus,
   corpusVersion,
   type Locale,
   type Passage,
   type PassageLinks,
 } from "./corpus.ts";
+import { localizeEvidence } from "./localize.ts";
 import {
   fuse,
   intentKinds,
@@ -28,10 +29,11 @@ import {
 } from "./provider.ts";
 import { resolveCorpusVectors, type VectorSnapshot } from "./vectors.ts";
 
-export type Evidence = Pick<
-  Passage,
-  "id" | "entity" | "title" | "href" | "section"
-> & { quote: string; links?: PassageLinks };
+export type Evidence = Pick<Passage, "id" | "entity" | "title" | "section"> & {
+  href?: string;
+  quote: string;
+  links?: PassageLinks;
+};
 
 export type Claim = { text: string; sourceId: string; quote: string };
 
@@ -53,7 +55,7 @@ function toEvidence(p: Passage): Evidence {
     id: p.id,
     entity: p.entity,
     title: p.title,
-    href: p.href,
+    ...(p.href ? { href: p.href } : {}),
     section: p.section,
     ...(p.links ? { links: p.links } : {}),
     quote:
@@ -63,14 +65,19 @@ function toEvidence(p: Passage): Evidence {
   };
 }
 
+function sourceKey(source: Pick<Passage, "entity" | "href">): string {
+  return source.href ? `href:${source.href}` : `entity:${source.entity}`;
+}
+
 function cards(evidence: Passage[]): Evidence[] {
   const seenEntities = new Set<string>();
-  const seenHrefs = new Set<string>();
+  const seenKeys = new Set<string>();
   const picked: Passage[] = [];
   for (const p of evidence) {
-    if (seenEntities.has(p.entity) || seenHrefs.has(p.href)) continue;
+    const key = sourceKey(p);
+    if (seenEntities.has(p.entity) || seenKeys.has(key)) continue;
     seenEntities.add(p.entity);
-    seenHrefs.add(p.href);
+    seenKeys.add(key);
     picked.push(p);
     if (picked.length >= 3) break;
   }
@@ -324,6 +331,7 @@ function verifyModelOutput(
 
 const coreEntityOrder = [
   "about",
+  "contact-overview",
   "experience-catalog",
   "umss-lic",
   "umss-dip",
@@ -348,7 +356,7 @@ function coreProfilePassages(corpus: Passage[]): Passage[] {
 function mergeContextPassages(
   selected: Passage[],
   core: Passage[],
-  limit = 9,
+  limit = 10,
 ): Passage[] {
   const merged = [...selected];
   const seen = new Set(merged.map((p) => p.id));
@@ -369,9 +377,10 @@ export function makeAssistant(
       void _event;
     },
     signalTimeout = 14500,
-    getCorpus = corpusFor,
+    getCorpus = () => canonicalCorpus(),
     getLexicalIndex,
     vectorSnapshot,
+    articleTitles,
     now = Date.now,
   }: {
     reserve?: (clientKey?: string) => number;
@@ -380,20 +389,15 @@ export function makeAssistant(
     getCorpus?: (locale: Locale) => Passage[];
     getLexicalIndex?: (locale: Locale) => LexicalIndex;
     vectorSnapshot?: VectorSnapshot;
+    articleTitles?: ReadonlyMap<string, Partial<Record<Locale, string>>>;
     now?: () => number;
   } = {},
 ) {
   let dailyReset = 0;
-  const cache = new Map<Locale, { version: string; task: Promise<Vector[]> }>();
+  let cachedVectors: { version: string; task: Promise<Vector[]> } | undefined;
 
-  const index = (
-    locale: Locale,
-    version: string,
-    corpus: Passage[],
-    signal: AbortSignal,
-  ) => {
-    const existing = cache.get(locale);
-    if (existing?.version === version) return existing.task;
+  const index = (version: string, corpus: Passage[], signal: AbortSignal) => {
+    if (cachedVectors?.version === version) return cachedVectors.task;
     if (!provider) return Promise.reject(new Error("Provider disabled"));
 
     const { vectors, missingIndices } = resolveCorpusVectors(
@@ -404,7 +408,7 @@ export function makeAssistant(
 
     if (missingIndices.length === 0) {
       const resolved = Promise.resolve(vectors as Vector[]);
-      cache.set(locale, { version, task: resolved });
+      cachedVectors = { version, task: resolved };
       return resolved;
     }
 
@@ -420,10 +424,10 @@ export function makeAssistant(
         return merged as Vector[];
       })
       .catch((reason: unknown) => {
-        if (cache.get(locale)?.task === task) cache.delete(locale);
+        if (cachedVectors?.task === task) cachedVectors = undefined;
         throw reason;
       });
-    cache.set(locale, { version, task });
+    cachedVectors = { version, task };
     if (signal.aborted) {
       void task.catch(() => {});
       throw signal.reason;
@@ -438,6 +442,7 @@ export function makeAssistant(
     context?: { history?: readonly ConversationTurn[]; clientKey?: string },
   ): Promise<RagResult> => {
     const corpus = getCorpus(locale);
+    const corpusLocale = corpus[0]?.locale ?? "en";
     const version = corpusVersion(corpus);
     const ownerBio = () =>
       corpus.filter((p) => p.entity === "about").slice(0, 1);
@@ -458,19 +463,19 @@ export function makeAssistant(
       question,
       history,
       corpus,
-      locale,
+      corpusLocale,
     );
     const coreProfile = coreProfilePassages(corpus);
     const lexical = lexicalRank(
       getLexicalIndex ? getLexicalIndex(locale) : corpus,
       retrievalQuery,
-      locale,
+      corpusLocale,
     );
     const offlineMatches = () => {
       const picked = pickEvidence(lexical, retrievalQuery, 5, carriedEntities);
       if (
         !picked.length &&
-        !tokens(retrievalQuery, locale).length &&
+        !tokens(retrievalQuery, corpusLocale).length &&
         /(?:\bcristian\b|\barando\b|кристиан|クリスティアン)/i.test(
           normalizeLatin(question) + " " + question,
         )
@@ -484,7 +489,9 @@ export function makeAssistant(
       status: selected.length ? "matches" : "insufficient_evidence",
       corpus: version,
       claims: [],
-      sources: cards(selected),
+      sources: cards(selected).map((ev) =>
+        localizeEvidence(ev, locale, articleTitles),
+      ),
     });
 
     if (!provider) return fallback();
@@ -516,7 +523,7 @@ export function makeAssistant(
         selected = coreProfile;
       } else {
         const [vectors, q] = await Promise.all([
-          index(locale, version, corpus, signal),
+          index(version, corpus, signal),
           provider.embedQuery(retrievalQuery, signal),
         ]);
         signal.throwIfAborted();
@@ -579,7 +586,8 @@ export function makeAssistant(
         );
       let sources = contextPassages
         .filter((p) => ids.has(p.id))
-        .map(toEvidence);
+        .map(toEvidence)
+        .map((ev) => localizeEvidence(ev, locale, articleTitles));
       if (
         !asksBlog &&
         sources.some((s) => s.entity !== "article-hello-world")
@@ -587,10 +595,11 @@ export function makeAssistant(
         sources = sources.filter((s) => s.entity !== "article-hello-world");
       }
       const dedupedSources: Evidence[] = [];
-      const seenSourceHrefs = new Set<string>();
+      const seenSourceKeys = new Set<string>();
       for (const src of sources) {
-        if (seenSourceHrefs.has(src.href)) continue;
-        seenSourceHrefs.add(src.href);
+        const key = sourceKey(src);
+        if (seenSourceKeys.has(key)) continue;
+        seenSourceKeys.add(key);
         dedupedSources.push(src);
       }
       if (

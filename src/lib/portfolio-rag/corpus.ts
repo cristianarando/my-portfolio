@@ -1,53 +1,18 @@
 import { createHash } from "node:crypto";
+import { SITE } from "../../config/site.ts";
 import { projectCatalog, type ProjectId } from "../../data/projects.ts";
 import { caseStudiesByLang } from "../../data/case-studies.ts";
 import { fluenttubeByLang } from "../../i18n/fluenttube.ts";
 import { parseBooks } from "../../utils/books.ts";
 import { projectCopy as projectsEn } from "../../i18n/locales/en/projects.ts";
-import { projectCopy as projectsEs } from "../../i18n/locales/es/projects.ts";
-import { projectCopy as projectsDe } from "../../i18n/locales/de/projects.ts";
-import { projectCopy as projectsRu } from "../../i18n/locales/ru/projects.ts";
-import { projectCopy as projectsJa } from "../../i18n/locales/ja/projects.ts";
 import { experience as experienceEn } from "../../i18n/locales/en/experience.ts";
-import { experience as experienceEs } from "../../i18n/locales/es/experience.ts";
-import { experience as experienceDe } from "../../i18n/locales/de/experience.ts";
-import { experience as experienceRu } from "../../i18n/locales/ru/experience.ts";
-import { experience as experienceJa } from "../../i18n/locales/ja/experience.ts";
 import { home as homeEn } from "../../i18n/locales/en/home.ts";
-import { home as homeEs } from "../../i18n/locales/es/home.ts";
-import { home as homeDe } from "../../i18n/locales/de/home.ts";
-import { home as homeRu } from "../../i18n/locales/ru/home.ts";
-import { home as homeJa } from "../../i18n/locales/ja/home.ts";
 import { skills as skillsEn } from "../../i18n/locales/en/skills.ts";
-import { skills as skillsEs } from "../../i18n/locales/es/skills.ts";
-import { skills as skillsDe } from "../../i18n/locales/de/skills.ts";
-import { skills as skillsRu } from "../../i18n/locales/ru/skills.ts";
-import { skills as skillsJa } from "../../i18n/locales/ja/skills.ts";
 import { education as educationEn } from "../../i18n/locales/en/education.ts";
-import { education as educationEs } from "../../i18n/locales/es/education.ts";
-import { education as educationDe } from "../../i18n/locales/de/education.ts";
-import { education as educationRu } from "../../i18n/locales/ru/education.ts";
-import { education as educationJa } from "../../i18n/locales/ja/education.ts";
 import { certifications as certificationsEn } from "../../i18n/locales/en/certifications.ts";
-import { certifications as certificationsEs } from "../../i18n/locales/es/certifications.ts";
-import { certifications as certificationsDe } from "../../i18n/locales/de/certifications.ts";
-import { certifications as certificationsRu } from "../../i18n/locales/ru/certifications.ts";
-import { certifications as certificationsJa } from "../../i18n/locales/ja/certifications.ts";
 import { languages as languagesEn } from "../../i18n/locales/en/languages.ts";
-import { languages as languagesEs } from "../../i18n/locales/es/languages.ts";
-import { languages as languagesDe } from "../../i18n/locales/de/languages.ts";
-import { languages as languagesRu } from "../../i18n/locales/ru/languages.ts";
-import { languages as languagesJa } from "../../i18n/locales/ja/languages.ts";
 import { uses as usesEn } from "../../i18n/locales/en/uses.ts";
-import { uses as usesEs } from "../../i18n/locales/es/uses.ts";
-import { uses as usesDe } from "../../i18n/locales/de/uses.ts";
-import { uses as usesRu } from "../../i18n/locales/ru/uses.ts";
-import { uses as usesJa } from "../../i18n/locales/ja/uses.ts";
 import { features as featuresEn } from "../../i18n/locales/en/features.ts";
-import { features as featuresEs } from "../../i18n/locales/es/features.ts";
-import { features as featuresDe } from "../../i18n/locales/de/features.ts";
-import { features as featuresRu } from "../../i18n/locales/ru/features.ts";
-import { features as featuresJa } from "../../i18n/locales/ja/features.ts";
 
 export const ragLocales = ["en", "es", "de", "ru", "ja"] as const;
 export type Locale = (typeof ragLocales)[number];
@@ -69,11 +34,18 @@ export type Kind =
   | "about"
   | "uses"
   | "article"
-  | "book";
+  | "book"
+  | "contact"
+  | "profile";
 
 export type PassageLinks = {
   github?: string;
   live?: string;
+  linkedin?: string;
+  email?: string;
+  linksHub?: string;
+  twitter?: string;
+  cv?: string;
 };
 
 export type Passage = {
@@ -84,142 +56,25 @@ export type Passage = {
   title: string;
   section: string;
   text: string;
-  href: string;
+  href?: string;
   aliases: string[];
   links?: PassageLinks;
 };
 
-const localeBundles = {
-  en: {
-    projects: projectsEn,
-    experience: experienceEn,
-    home: homeEn,
-    skills: skillsEn,
-    education: educationEn,
-    certifications: certificationsEn,
-    languages: languagesEn,
-    uses: usesEn,
-    features: featuresEn,
-    sections: {
-      overview: "Overview",
-      architecture: "Architecture",
-      tradeoffs: "Trade-offs and lessons",
-      features: "Features",
-      projectCatalog: "Project catalog",
-      article: "Article",
-      articleText: "Article text",
-      readPrefix: "Read: ",
-      plannedPrefix: "Planned: ",
-      publishedPrefix: "Published",
-      openSourceYes: "Public repository available (open source)",
-      liveDemoYes: "Live demo available",
-      liveDemoNo: "No public live deployment listed",
-    },
-  },
-  es: {
-    projects: projectsEs,
-    experience: experienceEs,
-    home: homeEs,
-    skills: skillsEs,
-    education: educationEs,
-    certifications: certificationsEs,
-    languages: languagesEs,
-    uses: usesEs,
-    features: featuresEs,
-    sections: {
-      overview: "Resumen",
-      architecture: "Arquitectura",
-      tradeoffs: "Decisiones y aprendizajes",
-      features: "Funciones",
-      projectCatalog: "Catálogo de proyectos",
-      article: "Artículo",
-      articleText: "Texto del artículo",
-      readPrefix: "Leído: ",
-      plannedPrefix: "Pendiente: ",
-      publishedPrefix: "Publicado",
-      openSourceYes: "Repositorio público disponible (código abierto)",
-      liveDemoYes: "Demo en vivo disponible",
-      liveDemoNo: "Sin despliegue público en vivo listado",
-    },
-  },
-  de: {
-    projects: projectsDe,
-    experience: experienceDe,
-    home: homeDe,
-    skills: skillsDe,
-    education: educationDe,
-    certifications: certificationsDe,
-    languages: languagesDe,
-    uses: usesDe,
-    features: featuresDe,
-    sections: {
-      overview: "Überblick",
-      architecture: "Architektur",
-      tradeoffs: "Kompromisse und Erkenntnisse",
-      features: "Funktionen",
-      projectCatalog: "Projektkatalog",
-      article: "Artikel",
-      articleText: "Artikeltext",
-      readPrefix: "Gelesen: ",
-      plannedPrefix: "Geplant: ",
-      publishedPrefix: "Veröffentlicht",
-      openSourceYes: "Öffentliches Repository verfügbar (Open Source)",
-      liveDemoYes: "Live-Demo verfügbar",
-      liveDemoNo: "Keine öffentliche Live-Demo gelistet",
-    },
-  },
-  ru: {
-    projects: projectsRu,
-    experience: experienceRu,
-    home: homeRu,
-    skills: skillsRu,
-    education: educationRu,
-    certifications: certificationsRu,
-    languages: languagesRu,
-    uses: usesRu,
-    features: featuresRu,
-    sections: {
-      overview: "Обзор",
-      architecture: "Архитектура",
-      tradeoffs: "Компромиссы и выводы",
-      features: "Возможности",
-      projectCatalog: "Каталог проектов",
-      article: "Статья",
-      articleText: "Текст статьи",
-      readPrefix: "Прочитано: ",
-      plannedPrefix: "В планах: ",
-      publishedPrefix: "Опубликовано",
-      openSourceYes: "Публичный репозиторий доступен (открытый исходный код)",
-      liveDemoYes: "Доступна живая демо-версия",
-      liveDemoNo: "Публичное демо не указано",
-    },
-  },
-  ja: {
-    projects: projectsJa,
-    experience: experienceJa,
-    home: homeJa,
-    skills: skillsJa,
-    education: educationJa,
-    certifications: certificationsJa,
-    languages: languagesJa,
-    uses: usesJa,
-    features: featuresJa,
-    sections: {
-      overview: "概要",
-      architecture: "アーキテクチャ",
-      tradeoffs: "トレードオフと教訓",
-      features: "機能",
-      projectCatalog: "プロジェクト一覧",
-      article: "記事",
-      articleText: "記事本文",
-      readPrefix: "読了: ",
-      plannedPrefix: "読書予定: ",
-      publishedPrefix: "公開日",
-      openSourceYes: "公開リポジトリあり（オープンソース）",
-      liveDemoYes: "ライブデモ公開中",
-      liveDemoNo: "公開ライブデモの記載なし",
-    },
-  },
+const englishSections = {
+  overview: "Overview",
+  architecture: "Architecture",
+  tradeoffs: "Trade-offs and lessons",
+  features: "Features",
+  projectCatalog: "Project catalog",
+  article: "Article",
+  articleText: "Article text",
+  readPrefix: "Read: ",
+  plannedPrefix: "Planned: ",
+  publishedPrefix: "Published",
+  openSourceYes: "Public repository available (open source)",
+  liveDemoYes: "Live demo available",
+  liveDemoNo: "No public live deployment listed",
 } as const;
 
 const projectAliases: Record<ProjectId, string[]> = {
@@ -227,9 +82,10 @@ const projectAliases: Record<ProjectId, string[]> = {
     "fluentube",
     "british english",
     "inglés británico",
-    "britisches englisch",
-    "британский английский",
-    "イギリス英語",
+    "aprender inglés",
+    "inglés",
+    "diccionario",
+    "ipa",
     "youtube",
     "video transcription",
     "transcripción",
@@ -243,6 +99,8 @@ const projectAliases: Record<ProjectId, string[]> = {
   "crowdsafe-physics": [
     "crowd simulation",
     "peatones",
+    "multitudes",
+    "movimiento",
     "evacuación",
     "pedestrian dynamics",
     "social force",
@@ -271,6 +129,8 @@ const projectAliases: Record<ProjectId, string[]> = {
     "ventas",
     "stock",
     "stock reservations",
+    "reservas",
+    "pedidos",
     "blueshift",
     "filialen",
     "склад",
@@ -323,9 +183,273 @@ const projectAliases: Record<ProjectId, string[]> = {
   "long-old-live": ["firebase", "vanilla javascript", "old live"],
 };
 
-export function corpusFor(locale: Locale): Passage[] {
-  const bundle = localeBundles[locale];
-  const { projects: copy, home, sections } = bundle;
+const englishSegmenter = new Intl.Segmenter("en", { granularity: "sentence" });
+
+function chunkText(
+  text: string,
+  maxChunk = 900,
+  maxOverlap = 180,
+  minChunk = 25,
+): string[] {
+  const sentences = [...englishSegmenter.segment(text)]
+    .map((s) => s.segment.trim())
+    .filter(Boolean);
+
+  const units: string[] = [];
+  for (const sentence of sentences) {
+    if (sentence.length <= maxChunk) {
+      units.push(sentence);
+    } else {
+      for (const sub of sentence.match(/.{1,880}(?:\s|$)|\S{880}/gu) ?? []) {
+        if (sub.trim()) units.push(sub.trim());
+      }
+    }
+  }
+
+  const out: string[] = [];
+  let current = "";
+  let lastSentence = "";
+  const flush = (chunk: string) => {
+    const cleaned = chunk.trim();
+    if (cleaned.length >= minChunk) out.push(cleaned);
+  };
+
+  for (const unit of units) {
+    if (!current) {
+      current = unit;
+      lastSentence = unit;
+      continue;
+    }
+    if (current.length + 1 + unit.length <= maxChunk) {
+      current += " " + unit;
+      lastSentence = unit;
+    } else {
+      flush(current);
+      const overlap =
+        lastSentence && lastSentence.length <= maxOverlap
+          ? lastSentence + " "
+          : "";
+      current =
+        overlap.length + unit.length <= maxChunk ? overlap + unit : unit;
+      lastSentence = unit;
+    }
+  }
+  if (current) flush(current);
+  return out;
+}
+
+/**
+ * Generates canonical passages from `SITE` (`src/config/site.ts`).
+ * Keep raw `https://` URLs out of `text` (only in `links`) so replies cite handles/names without raw URLs.
+ */
+export function contactPassages(): Passage[] {
+  const twitterUrl = `https://x.com/${SITE.social.twitter.replace(/^@/, "")}`;
+  const linkedinHandle =
+    SITE.social.linkedin.split("/").filter(Boolean).pop() ?? "cristianarando";
+  const githubHandle =
+    SITE.social.github.split("/").filter(Boolean).pop() ?? "cristianarando";
+
+  return [
+    {
+      kind: "contact",
+      id: "en:contact:contact-overview:all",
+      entity: "contact-overview",
+      locale: "en",
+      title: "Contact & Social Links",
+      section: "Contact",
+      text: `Cristian Arando's public contact channels and social profiles: LinkedIn handle ${linkedinHandle}, GitHub username ${githubHandle}, X/Twitter handle ${SITE.social.twitter}, public email ${SITE.email}, public links hub on cristianarando.dev, and downloadable PDF CV in English, Spanish, German, Russian, and Japanese.`,
+      aliases: [
+        "contact",
+        "contacto",
+        "social",
+        "social links",
+        "redes sociales",
+        "links",
+        "enlaces",
+        "profiles",
+        "perfiles",
+        "reach out",
+        "contactar",
+      ],
+      links: {
+        linkedin: SITE.social.linkedin,
+        github: SITE.social.github,
+        email: `mailto:${SITE.email}`,
+        linksHub: SITE.links,
+        cv: SITE.cv.en,
+        twitter: twitterUrl,
+      },
+    },
+    {
+      kind: "contact",
+      id: "en:contact:contact-linkedin:profile",
+      entity: "contact-linkedin",
+      locale: "en",
+      title: "LinkedIn Profile",
+      section: "LinkedIn",
+      text: `Cristian Arando's public LinkedIn profile is under the handle ${linkedinHandle}.`,
+      aliases: [
+        "linkedin",
+        "linked in",
+        "perfil de linkedin",
+        "linkedin profile",
+        "リンクトイン",
+        "линкедин",
+      ],
+      links: { linkedin: SITE.social.linkedin },
+    },
+    {
+      kind: "contact",
+      id: "en:contact:contact-github:profile",
+      entity: "contact-github",
+      locale: "en",
+      title: "GitHub Profile",
+      section: "GitHub",
+      text: `Cristian Arando's public GitHub profile is under the username ${githubHandle}, hosting his open-source projects and repositories.`,
+      aliases: [
+        "github",
+        "git hub",
+        "perfil de github",
+        "github profile",
+        "repositorios",
+        "repositories",
+        "ギットハブ",
+        "гитхаб",
+      ],
+      links: { github: SITE.social.github },
+    },
+    {
+      kind: "contact",
+      id: "en:contact:contact-email:address",
+      entity: "contact-email",
+      locale: "en",
+      title: "Public Email",
+      section: "Email",
+      text: `Cristian Arando's public contact email address is ${SITE.email}.`,
+      aliases: [
+        "email",
+        "e-mail",
+        "correo",
+        "correo electronico",
+        "mail",
+        "gmail",
+        "почта",
+        "メール",
+      ],
+      links: { email: `mailto:${SITE.email}` },
+    },
+    {
+      kind: "contact",
+      id: "en:contact:contact-cv:resume",
+      entity: "contact-cv",
+      locale: "en",
+      title: "Curriculum Vitae (CV)",
+      section: "CV / Resume",
+      text: "Cristian Arando publishes a downloadable PDF CV (resume) on his portfolio in five languages: English, Spanish, German, Russian, and Japanese.",
+      aliases: [
+        "cv",
+        "resume",
+        "curriculum",
+        "curriculum vitae",
+        "hoja de vida",
+        "lebenslauf",
+        "резюме",
+        "履歴書",
+      ],
+      links: { cv: SITE.cv.en },
+    },
+    {
+      kind: "contact",
+      id: "en:contact:contact-twitter:profile",
+      entity: "contact-twitter",
+      locale: "en",
+      title: "X / Twitter & Links Hub",
+      section: "Social & Links",
+      text: `Cristian Arando's public X/Twitter handle is ${SITE.social.twitter}, and his central links directory is hosted on his personal links subdomain.`,
+      aliases: [
+        "twitter",
+        "x",
+        SITE.social.twitter,
+        "x.com",
+        "links hub",
+        "linktree",
+        "ツイッター",
+      ],
+      links: { twitter: twitterUrl, linksHub: SITE.links },
+    },
+  ];
+}
+
+function slugify(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+/**
+ * Parses `src/data/digital-twin-profile.md` `##` sections into RAG passages,
+ * supporting optional `<!-- href: ... -->` and `<!-- aliases: ... -->` directives.
+ */
+export function profilePassages(markdown: string): Passage[] {
+  if (!markdown.trim()) return [];
+  const out: Passage[] = [];
+
+  for (const block of markdown.split(/(?=^##\s)/m)) {
+    const headingMatch = block.match(/^##\s+([^\n]+)/);
+    if (!headingMatch) continue;
+
+    const heading = headingMatch[1].replace(/[*_`]/g, "").trim();
+    if (!heading) continue;
+
+    const rawBody = block.slice(headingMatch[0].length);
+    const hrefMatch = rawBody.match(/<!--\s*href:\s*([^\s>]+)\s*-->/i);
+    const rawHref = hrefMatch?.[1]?.trim();
+
+    const aliasesMatch = rawBody.match(/<!--\s*aliases:\s*([\s\S]*?)\s*-->/i);
+    const aliases = aliasesMatch
+      ? aliasesMatch[1]
+          .split(",")
+          .map((item) => item.trim())
+          .filter(Boolean)
+      : [];
+
+    const cleanProse = rawBody
+      .replace(/<!--[\s\S]*?-->/g, "")
+      .replace(/!\[[^\]]*\]\([^\n)]*\)/g, "")
+      .replace(/\[([^\]]+)\]\([^\n)]*\)/g, "$1")
+      .replace(/^#{1,6}\s+/gm, "")
+      .replace(/[*_`]/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (!cleanProse) continue;
+
+    const slug = slugify(heading) || `section-${out.length + 1}`;
+    const entity = `profile-${slug}`;
+    const href = rawHref ? `/en/${rawHref.replace(/^\/+/, "")}` : undefined;
+    const chunks = chunkText(cleanProse);
+
+    chunks.forEach((chunk, idx) => {
+      out.push({
+        kind: "profile",
+        id: `en:profile:${slug}:${idx + 1}`,
+        entity,
+        locale: "en",
+        title: heading,
+        section: heading,
+        text: chunk,
+        ...(href ? { href } : {}),
+        aliases,
+      });
+    });
+  }
+
+  return out;
+}
+
+export function canonicalCorpus(profileMarkdown?: string): Passage[] {
   const result: Passage[] = [];
 
   const add = (
@@ -340,14 +464,14 @@ export function corpusFor(locale: Locale): Passage[] {
     links?: PassageLinks,
   ) => {
     result.push({
-      id: `${locale}:${kind}:${entity}:${key}`,
+      id: `en:${kind}:${entity}:${key}`,
       kind,
       entity,
-      locale,
+      locale: "en",
       title,
       section,
       text,
-      href: `/${locale}/${href}`,
+      href: `/en/${href}`,
       aliases,
       ...(links ? { links } : {}),
     });
@@ -356,15 +480,17 @@ export function corpusFor(locale: Locale): Passage[] {
   for (const project of projectCatalog) {
     const { id, tech, category, github, date } = project;
     const live = "live" in project ? project.live : undefined;
-    const { title, description } = copy[id];
-    const study = caseStudiesByLang[locale][id];
+    const { title, description } = projectsEn[id];
+    const study = caseStudiesByLang.en[id];
     const href = `projects/${id}/`;
     const aliases = projectAliases[id] ?? [];
     const links: PassageLinks = { github, ...(live ? { live } : {}) };
     const availability = [
-      `${sections.publishedPrefix}: ${date}.`,
-      `${sections.openSourceYes}.`,
-      live ? `${sections.liveDemoYes}.` : `${sections.liveDemoNo}.`,
+      `${englishSections.publishedPrefix}: ${date}.`,
+      `${englishSections.openSourceYes}.`,
+      live
+        ? `${englishSections.liveDemoYes}.`
+        : `${englishSections.liveDemoNo}.`,
     ].join(" ");
 
     add(
@@ -372,10 +498,10 @@ export function corpusFor(locale: Locale): Passage[] {
       id,
       "overview",
       title,
-      sections.overview,
+      englishSections.overview,
       [description, study.problem, tech.join(", "), availability].join(" "),
       href,
-      [id.replaceAll("-", " "), home[`projects.${category}`], ...aliases],
+      [id.replaceAll("-", " "), homeEn[`projects.${category}`], ...aliases],
       links,
     );
     add(
@@ -383,10 +509,10 @@ export function corpusFor(locale: Locale): Passage[] {
       id,
       "architecture",
       title,
-      sections.architecture,
+      englishSections.architecture,
       study.architecture.join(" "),
       href,
-      [sections.architecture],
+      [englishSections.architecture],
       links,
     );
     add(
@@ -394,7 +520,7 @@ export function corpusFor(locale: Locale): Passage[] {
       id,
       "tradeoffs",
       title,
-      sections.tradeoffs,
+      englishSections.tradeoffs,
       [study.tradeoff, study.lesson].join(" "),
       href,
       [],
@@ -406,8 +532,8 @@ export function corpusFor(locale: Locale): Passage[] {
         id,
         "features",
         title,
-        sections.features,
-        fluenttubeByLang[locale].features.join(" "),
+        englishSections.features,
+        fluenttubeByLang.en.features.join(" "),
         href,
         [],
         links,
@@ -423,10 +549,10 @@ export function corpusFor(locale: Locale): Passage[] {
     "project",
     "project-catalog",
     "overview",
-    sections.projectCatalog,
-    home["projects.title"],
+    englishSections.projectCatalog,
+    homeEn["projects.title"],
     newestFirstProjects
-      .map(({ id, date }) => `${copy[id].title} (${date})`)
+      .map(({ id, date }) => `${projectsEn[id].title} (${date})`)
       .join("; ") + ".",
     "projects/",
     [
@@ -445,14 +571,13 @@ export function corpusFor(locale: Locale): Passage[] {
     ],
   );
 
-  const roles = bundle.experience;
   add(
     "experience",
     "experience-catalog",
     "list",
-    home["experience.title"],
-    home["experience.title"],
-    roles
+    homeEn["experience.title"],
+    homeEn["experience.title"],
+    experienceEn
       .map((item) => `${item.title} · ${item.company} · ${item.date}`)
       .join("; ") + ".",
     "#experience",
@@ -465,14 +590,14 @@ export function corpusFor(locale: Locale): Passage[] {
     ],
   );
 
-  for (const item of roles) {
+  for (const item of experienceEn) {
     const dtic = item.id === "dtic-fullstack-intern";
     add(
       "experience",
       dtic ? "dtic" : item.id,
       "role",
       item.title,
-      home["experience.title"],
+      homeEn["experience.title"],
       [
         item.title,
         item.company,
@@ -490,6 +615,7 @@ export function corpusFor(locale: Locale): Passage[] {
             "pasantía",
             "Praktikum",
             "стажировка",
+            "стажировке",
             "インターンシップ",
           ]
         : [
@@ -502,14 +628,13 @@ export function corpusFor(locale: Locale): Passage[] {
     );
   }
 
-  const skillGroups = bundle.skills;
   add(
     "skill",
     "skill-catalog",
     "list",
-    home["skills.title"],
-    home["skills.title"],
-    skillGroups.map((item) => item.name).join("; ") + ".",
+    homeEn["skills.title"],
+    homeEn["skills.title"],
+    skillsEn.map((item) => item.name).join("; ") + ".",
     "#skills",
     [
       "technical skills",
@@ -520,32 +645,32 @@ export function corpusFor(locale: Locale): Passage[] {
       "スキル",
     ],
   );
-  for (const item of skillGroups) {
+  for (const item of skillsEn) {
     add(
       "skill",
       `skill-${item.id}`,
       "list",
       item.name,
-      home["skills.title"],
+      homeEn["skills.title"],
       [item.description, item.items.join(", ") + "."].filter(Boolean).join(" "),
       `#skills-${item.id}`,
       item.items,
     );
   }
 
-  for (const item of bundle.education) {
+  for (const item of educationEn) {
     add(
       "education",
       item.id,
       "program",
       item.title,
-      home["education.tabAcademic"],
+      homeEn["education.tabAcademic"],
       [
         item.title,
         item.institution,
         item.date,
         item.location,
-        item.gpa ? `${home["education.gpa"]}: ${item.gpa}` : "",
+        item.gpa ? `${homeEn["education.gpa"]}: ${item.gpa}` : "",
         item.description,
       ]
         .filter(Boolean)
@@ -553,10 +678,15 @@ export function corpusFor(locale: Locale): Passage[] {
       `#academic-${item.id}`,
       [
         item.institution,
-        home["education.tabAcademic"],
-        home["education.title"],
+        homeEn["education.tabAcademic"],
+        homeEn["education.title"],
         "academic background",
         "formación académica",
+        "estudios",
+        "estudió",
+        "universitarios",
+        "universidad",
+        "licenciatura",
         "akademischer hintergrund",
         "образование",
         "学歴",
@@ -564,14 +694,13 @@ export function corpusFor(locale: Locale): Passage[] {
     );
   }
 
-  const certificates = bundle.certifications;
   add(
     "credential",
     "credential-catalog",
     "list",
-    home["education.tabCerts"],
-    home["education.tabCerts"],
-    certificates
+    homeEn["education.tabCerts"],
+    homeEn["education.tabCerts"],
+    certificationsEn
       .map((category) => `${category.name}: ${category.items.length}`)
       .join("; ") + ".",
     "#credentials",
@@ -586,19 +715,21 @@ export function corpusFor(locale: Locale): Passage[] {
       "資格",
     ],
   );
-  for (const category of certificates) {
+  for (const category of certificationsEn) {
     add(
       "credential",
       `credentials-${category.id}`,
       "list",
       category.name,
-      home["education.tabCerts"],
+      homeEn["education.tabCerts"],
       category.items.map((item) => item.title).join("; ") + ".",
       `#credentials-${category.id}`,
       category.id === "ai"
         ? [
             "AI credentials",
             "certificaciones IA",
+            "credenciales",
+            "ia",
             "KI-Zertifikate",
             "сертификаты ИИ",
             "AI資格",
@@ -613,7 +744,7 @@ export function corpusFor(locale: Locale): Passage[] {
         item.id,
         "record",
         item.title,
-        home["education.tabCerts"],
+        homeEn["education.tabCerts"],
         [item.title, item.institution, item.date, item.description].join(" · "),
         `#credential-${item.id}`,
         [item.institution, category.name],
@@ -621,13 +752,13 @@ export function corpusFor(locale: Locale): Passage[] {
     }
   }
 
-  for (const item of bundle.languages) {
+  for (const item of languagesEn) {
     add(
       "language",
       `language-${item.id}`,
       "level",
       item.name,
-      home["education.tabLanguages"],
+      homeEn["education.tabLanguages"],
       `${item.name}: ${item.description}.`,
       `#language-${item.id}`,
       item.id === "en"
@@ -653,15 +784,15 @@ export function corpusFor(locale: Locale): Passage[] {
     "about",
     "about",
     "profile",
-    home["home.name"],
-    home["about.title"],
+    homeEn["home.name"],
+    homeEn["about.title"],
     [
-      home["home.subtitle"],
-      home["home.tagline"],
-      home["about.p1"],
-      home["about.p2"],
-      home["about.p3"],
-      home["about.location"],
+      homeEn["home.subtitle"],
+      homeEn["home.tagline"],
+      homeEn["about.p1"],
+      homeEn["about.p2"],
+      homeEn["about.p3"],
+      homeEn["about.location"],
     ].join(" "),
     "#about",
     [
@@ -675,20 +806,37 @@ export function corpusFor(locale: Locale): Passage[] {
     ],
   );
 
-  for (const group of bundle.uses) {
+  for (const group of usesEn) {
     add(
       "uses",
       `uses-${group.id}`,
       "list",
       group.name,
-      home["uses.title"],
+      homeEn["uses.title"],
       group.items.map((item) => `${item.name}: ${item.description}`).join(" "),
       "uses/",
-      group.items.map((item) => item.name),
+      [
+        ...group.items.map((item) => item.name),
+        ...(group.id === "hardware"
+          ? ["laptop", "portatil", "computadora", "hardware", "setup"]
+          : []),
+      ],
     );
   }
 
+  result.push(...contactPassages());
+  if (profileMarkdown) {
+    result.push(...profilePassages(profileMarkdown));
+  }
+
   return result;
+}
+
+export function corpusFor(
+  _locale: Locale = "en",
+  profileMarkdown?: string,
+): Passage[] {
+  return canonicalCorpus(profileMarkdown);
 }
 
 export type Article = {
@@ -704,19 +852,8 @@ export type Article = {
   faq?: { question: string; answer: string }[];
 };
 
-const sentenceSegmenters = new Map<Locale, Intl.Segmenter>();
-function sentenceSegmenterFor(locale: Locale) {
-  let segmenter = sentenceSegmenters.get(locale);
-  if (!segmenter) {
-    segmenter = new Intl.Segmenter(locale, { granularity: "sentence" });
-    sentenceSegmenters.set(locale, segmenter);
-  }
-  return segmenter;
-}
-
 /** Plain prose with sentence-window chunking and overlap; retains editorial blockquotes without `>` markers. */
-function articleSections(body: string, locale: Locale) {
-  const { sections } = localeBundles[locale];
+function articleSections(body: string) {
   let fence = "";
   const prose = body
     .split("\n")
@@ -745,15 +882,11 @@ function articleSections(body: string, locale: Locale) {
     .replace(/\[([^\]]+)\]\([^\n)]*\)/g, "$1")
     .replace(/<[^>]*>/g, " ")
     .replace(/^\s*- \[([ x])\] /gim, (_, mark: string) =>
-      mark.trim() ? sections.readPrefix : sections.plannedPrefix,
+      mark.trim() ? englishSections.readPrefix : englishSections.plannedPrefix,
     );
 
-  let section: string = sections.articleText;
+  let section: string = englishSections.articleText;
   const rows: { section: string; text: string }[] = [];
-  const maxChunk = 900;
-  const maxOverlap = 180;
-  const minChunk = locale === "ja" ? 15 : 25;
-  const segmenter = sentenceSegmenterFor(locale);
 
   for (const block of prose.split(/(?=^#{1,6}\s)/m)) {
     const heading = block.match(/^#{1,6}\s+([^\n]+)/);
@@ -768,64 +901,21 @@ function articleSections(body: string, locale: Locale) {
       .trim();
     if (!text) continue;
 
-    const sentences = [...segmenter.segment(text)]
-      .map((s) => s.segment.trim())
-      .filter(Boolean);
-
-    const units: string[] = [];
-    for (const sentence of sentences) {
-      if (sentence.length <= maxChunk) {
-        units.push(sentence);
-      } else {
-        for (const sub of sentence.match(/.{1,880}(?:\s|$)|\S{880}/gu) ?? []) {
-          if (sub.trim()) units.push(sub.trim());
-        }
-      }
+    for (const chunk of chunkText(text)) {
+      rows.push({ section, text: chunk });
     }
-
-    let current = "";
-    let lastSentence = "";
-    const flush = (chunk: string) => {
-      const cleaned = chunk.trim();
-      if (cleaned.length >= minChunk) {
-        rows.push({ section, text: cleaned });
-      }
-    };
-
-    for (const unit of units) {
-      if (!current) {
-        current = unit;
-        lastSentence = unit;
-        continue;
-      }
-      if (current.length + 1 + unit.length <= maxChunk) {
-        current += " " + unit;
-        lastSentence = unit;
-      } else {
-        flush(current);
-        const overlap =
-          lastSentence && lastSentence.length <= maxOverlap
-            ? lastSentence + " "
-            : "";
-        current =
-          overlap.length + unit.length <= maxChunk ? overlap + unit : unit;
-        lastSentence = unit;
-      }
-    }
-    if (current) flush(current);
   }
   return rows;
 }
 
 function bookshelfPassages(
   posts: readonly Article[],
-  locale: Locale,
   endOfDay: Date,
 ): Passage[] {
   const shelf = posts.find(
     (p) =>
       !p.draft &&
-      p.lang === locale &&
+      p.lang === "en" &&
       p.date <= endOfDay &&
       p.slug === "my-bookshelf",
   );
@@ -833,20 +923,19 @@ function bookshelfPassages(
   const notable = posts.find(
     (p) =>
       !p.draft &&
-      p.lang === locale &&
+      p.lang === "en" &&
       p.date <= endOfDay &&
       p.slug === "my-most-notable-reads",
   );
   const books = parseBooks(shelf.body, notable?.body ?? "");
   if (!books.length) return [];
 
-  const { features } = localeBundles[locale];
-  const href = `/${locale}/bookshelf/`;
+  const href = "/en/bookshelf/";
   const readCount = books.filter((b) => b.status === "read").length;
   const plannedCount = books.length - readCount;
   const byTheme = new Map<string, typeof books>();
   for (const book of books) {
-    const theme = book.theme || features.bookshelf;
+    const theme = book.theme || featuresEn.bookshelf;
     const list = byTheme.get(theme) ?? [];
     list.push(book);
     byTheme.set(theme, list);
@@ -855,12 +944,12 @@ function bookshelfPassages(
   const out: Passage[] = [
     {
       kind: "book",
-      id: `${locale}:book:bookshelf:summary`,
+      id: "en:book:bookshelf:summary",
       entity: "bookshelf",
-      locale,
-      title: features.bookshelf,
-      section: features.bookshelf,
-      text: `${features.bookshelfDescription} ${features.read}: ${readCount}; ${features.planned}: ${plannedCount}.`,
+      locale: "en",
+      title: featuresEn.bookshelf,
+      section: featuresEn.bookshelf,
+      text: `${featuresEn.bookshelfDescription} ${featuresEn.read}: ${readCount}; ${featuresEn.planned}: ${plannedCount}.`,
       href,
       aliases: [
         "books",
@@ -889,17 +978,12 @@ function bookshelfPassages(
   let themeIndex = 0;
   for (const [theme, list] of byTheme) {
     themeIndex++;
-    const cleanSlug = theme
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-|-$/g, "");
+    const cleanSlug = slugify(theme);
     const entity = `bookshelf-${cleanSlug || `topic-${themeIndex}`}`;
     const summaryText = list
       .map((book) => {
         const statusLabel =
-          book.status === "read" ? features.read : features.planned;
+          book.status === "read" ? featuresEn.read : featuresEn.planned;
         const head = book.author
           ? `${book.title} (${book.author}, ${statusLabel})`
           : `${book.title} (${statusLabel})`;
@@ -917,10 +1001,10 @@ function bookshelfPassages(
     splitChunks.forEach((chunk, idx) => {
       out.push({
         kind: "book",
-        id: `${locale}:book:${entity}:${idx + 1}`,
+        id: `en:book:${entity}:${idx + 1}`,
         entity,
-        locale,
-        title: `${features.bookshelf} · ${theme}`,
+        locale: "en",
+        title: `${featuresEn.bookshelf} · ${theme}`,
         section: theme,
         text: chunk.trim(),
         href,
@@ -936,24 +1020,29 @@ function bookshelfPassages(
 
 export function articlePassages(
   posts: readonly Article[],
-  locale: Locale,
-  now = new Date(),
+  localeOrNow: Locale | Date = new Date(),
+  maybeNow?: Date,
 ): Passage[] {
-  const { sections } = localeBundles[locale];
+  const now =
+    localeOrNow instanceof Date ? localeOrNow : (maybeNow ?? new Date());
   const endOfDay = new Date(now);
   endOfDay.setUTCHours(23, 59, 59, 999);
+
   const articleList = posts
-    .filter((p) => !p.draft && p.lang === locale && p.date <= endOfDay)
+    .filter((p) => !p.draft && p.lang === "en" && p.date <= endOfDay)
     .flatMap((p) => {
       const base = {
         kind: "article" as const,
         entity: `article-${p.slug}`,
-        locale,
+        locale: "en" as const,
         title: p.title,
-        href: `/${locale}/blog/${p.slug}/`,
+        href: `/en/blog/${p.slug}/`,
         aliases: [
           ...p.tags,
           ...(p.category ? [p.category] : []),
+          ...(p.slug === "notes-from-underground"
+            ? ["memorias del subsuelo", "dostoievski", "dostoevsky"]
+            : []),
           ...(p.slug === "my-bookshelf" || p.slug === "my-most-notable-reads"
             ? [
                 "reading",
@@ -971,24 +1060,25 @@ export function articlePassages(
       return [
         {
           ...base,
-          id: `${locale}:article:${p.slug}:summary`,
-          section: sections.article,
+          id: `en:article:${p.slug}:summary`,
+          section: englishSections.article,
           text: `${p.title}. ${p.description}`,
         },
-        ...articleSections(p.body ?? "", locale).map((part, i) => ({
+        ...articleSections(p.body ?? "").map((part, i) => ({
           ...base,
           ...part,
-          id: `${locale}:article:${p.slug}:body-${i + 1}`,
+          id: `en:article:${p.slug}:body-${i + 1}`,
         })),
         ...(p.faq ?? []).map(({ question, answer }, i) => ({
           ...base,
-          id: `${locale}:article:${p.slug}:faq-${i + 1}`,
+          id: `en:article:${p.slug}:faq-${i + 1}`,
           section: question,
           text: `${question} ${answer}`,
         })),
       ];
     });
-  return [...articleList, ...bookshelfPassages(posts, locale, endOfDay)];
+
+  return [...articleList, ...bookshelfPassages(posts, endOfDay)];
 }
 
 export function passageHash(

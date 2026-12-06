@@ -31,5 +31,11 @@ export const chat = {
   quoteToggle: "Проверенные цитаты",
   repoLink: "Репозиторий",
   liveLink: "Демо",
+  githubLink: "GitHub",
+  linkedinLink: "LinkedIn",
+  emailLink: "Почта",
+  linksHubLink: "Все ссылки",
+  cvLink: "Резюме",
+  twitterLink: "X / Twitter",
   search: "Поиск по портфолио",
 } as const;

@@ -7,7 +7,7 @@ interface Props {
 
 const {
   class:
-    className = "absolute top-5 left-4 lg:top-8 lg:left-7 2xl:left-12 w-28 h-28 lg:w-36 lg:h-36 z-20",
+    className = "absolute top-5 left-4 lg:top-8 lg:left-7 2xl:left-12 w-16 h-16 md:w-24 md:h-24 z-20",
 } = Astro.props;
 
 const { lang } = Astro.locals;
@@ -308,7 +308,7 @@ const quasarCompanions = [
     display: none;
     --quasar-tint: color-mix(in oklch, var(--color-primary) 35%, #ffffff);
     --quasar-accent: color-mix(in oklch, var(--color-accent) 30%, #ffffff);
-    opacity: 0.68;
+    opacity: 0.32;
     transition:
       opacity 0.45s ease,
       transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);

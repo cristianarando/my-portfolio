@@ -193,4 +193,40 @@ export const cases: {
     question: "時給はいくらですか？",
     entities: [],
   },
+  {
+    id: "contact-01",
+    locale: "en",
+    question: "your linkedin?",
+    entities: ["contact-linkedin"],
+  },
+  {
+    id: "contact-02",
+    locale: "es",
+    question: "¿Dónde puedo ver tu CV?",
+    entities: ["contact-cv"],
+  },
+  {
+    id: "profile-01",
+    locale: "es",
+    question: "¿Cuál es tu autor favorito?",
+    entities: ["profile-favorite-author-impactful-books"],
+  },
+  {
+    id: "profile-02",
+    locale: "en",
+    question: "What is your favorite movie and what video games do you like?",
+    entities: ["profile-movies-video-games"],
+  },
+  {
+    id: "profile-03",
+    locale: "es",
+    question: "¿Por qué este diseño espacial en tu portafolio?",
+    entities: ["profile-cosmic-portfolio-design-symbolism"],
+  },
+  {
+    id: "profile-04",
+    locale: "en",
+    question: "What is your greatest weakness?",
+    entities: ["profile-personality-strengths-greatest-weakness"],
+  },
 ];

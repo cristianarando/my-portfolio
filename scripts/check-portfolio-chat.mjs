@@ -40,14 +40,40 @@ for (const [locale, question, expected] of examples) {
   assert.equal(r.status, 200, question);
   assert.equal(r.headers.get("cache-control"), "no-store");
   const b = await r.json();
-  const found = b.sources.map((s) => s.href);
+  const found = b.sources.map((s) => s.href).filter(Boolean);
   console.log(locale, question, found);
   if (expected) assert.ok(found.includes(expected), question);
   else {
-    assert.deepEqual(found, []);
+    assert.deepEqual(b.sources, []);
     assert.equal(b.status, "insufficient_evidence");
   }
 }
+
+// Contact links from SITE (LinkedIn + localized CV)
+const linkedinRes = await entry.fetch(
+  new Request("https://example.com/api/portfolio-chat/", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ locale: "en", question: "your linkedin?" }),
+  }),
+);
+assert.equal(linkedinRes.status, 200);
+const linkedinBody = await linkedinRes.json();
+assert.equal(
+  linkedinBody.sources[0]?.links?.linkedin,
+  "https://linkedin.com/in/cristianarando",
+);
+
+const cvRes = await entry.fetch(
+  new Request("https://example.com/api/portfolio-chat/", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ locale: "es", question: "¿Dónde puedo ver tu CV?" }),
+  }),
+);
+assert.equal(cvRes.status, 200);
+const cvBody = await cvRes.json();
+assert.ok(cvBody.sources.some((s) => s.links?.cv === "/cv/cv_es.pdf"));
 
 // Multi-turn follow-up resolution on compiled endpoint
 const followRes = await entry.fetch(

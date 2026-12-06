@@ -31,7 +31,13 @@ type Copy = Record<
   | "source"
   | "quoteToggle"
   | "repoLink"
-  | "liveLink",
+  | "liveLink"
+  | "githubLink"
+  | "linkedinLink"
+  | "emailLink"
+  | "linksHubLink"
+  | "cvLink"
+  | "twitterLink",
   string
 >;
 
@@ -50,6 +56,10 @@ function safeExternalHref(raw?: string): boolean {
     return (
       host === "github.com" ||
       host === "gitlab.com" ||
+      host === "linkedin.com" ||
+      host === "www.linkedin.com" ||
+      host === "x.com" ||
+      host === "twitter.com" ||
       host === "cristianarando.github.io" ||
       host === "onelink-saas.vercel.app" ||
       host === "cristianarando.dev" ||
@@ -58,6 +68,16 @@ function safeExternalHref(raw?: string): boolean {
   } catch {
     return false;
   }
+}
+
+function safeEmailHref(raw?: string): boolean {
+  return Boolean(
+    raw && /^mailto:[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(raw),
+  );
+}
+
+function safeCvHref(raw?: string): boolean {
+  return Boolean(raw && /^\/cv\/cv_(?:en|es|de|ru|ja)\.pdf$/.test(raw));
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -70,12 +90,14 @@ function isNonEmptyString(value: unknown): value is string {
 
 function isValidEvidence(value: unknown): value is EvidenceItem {
   if (!isRecord(value)) return false;
+  const hasValidHref =
+    value.href === undefined ||
+    (typeof value.href === "string" && ownHref(value.href));
   if (
     !isNonEmptyString(value.id) ||
     !isNonEmptyString(value.entity) ||
     !isNonEmptyString(value.title) ||
-    typeof value.href !== "string" ||
-    !ownHref(value.href) ||
+    !hasValidHref ||
     !isNonEmptyString(value.section) ||
     typeof value.quote !== "string"
   ) {
@@ -83,17 +105,32 @@ function isValidEvidence(value: unknown): value is EvidenceItem {
   }
   if (value.links !== undefined) {
     if (!isRecord(value.links)) return false;
+    const externalKeys = [
+      "github",
+      "live",
+      "linkedin",
+      "linksHub",
+      "twitter",
+    ] as const;
+    for (const key of externalKeys) {
+      if (
+        value.links[key] !== undefined &&
+        (typeof value.links[key] !== "string" ||
+          !safeExternalHref(value.links[key]))
+      ) {
+        return false;
+      }
+    }
     if (
-      value.links.github !== undefined &&
-      (typeof value.links.github !== "string" ||
-        !safeExternalHref(value.links.github))
+      value.links.email !== undefined &&
+      (typeof value.links.email !== "string" ||
+        !safeEmailHref(value.links.email))
     ) {
       return false;
     }
     if (
-      value.links.live !== undefined &&
-      (typeof value.links.live !== "string" ||
-        !safeExternalHref(value.links.live))
+      value.links.cv !== undefined &&
+      (typeof value.links.cv !== "string" || !safeCvHref(value.links.cv))
     ) {
       return false;
     }
@@ -400,15 +437,15 @@ export function initPortfolioChat() {
     }
 
     function internalLink(
-      source: RagResult["sources"][number],
+      href: string,
       labelText: string,
       className = "link link-primary font-medium",
     ) {
       const a = document.createElement("a");
       a.className = className;
-      a.href = source.href;
+      a.href = href;
       // Native fragment navigation dispatches hashchange for tab-backed citations.
-      if (source.href.includes("#")) a.dataset.astroReload = "";
+      if (href.includes("#")) a.dataset.astroReload = "";
       a.addEventListener(
         "click",
         (event) => {
@@ -448,41 +485,91 @@ export function initPortfolioChat() {
     function externalLink(
       href: string,
       labelText: string,
+      openNewTab = true,
       className = "portfolio-chat__chip portfolio-chat__chip--ext",
     ) {
       const a = document.createElement("a");
       a.className = className;
       a.href = href;
-      a.target = "_blank";
-      a.rel = "noopener noreferrer";
+      if (openNewTab) {
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+      }
       a.textContent = labelText;
       return a;
     }
 
     function appendChips(bubble: HTMLElement, sources: RagResult["sources"]) {
       const unique: RagResult["sources"][number][] = [];
-      const seenHrefs = new Set<string>();
+      const seenSources = new Set<string>();
       for (const source of sources) {
-        if (!ownHref(source.href) || seenHrefs.has(source.href)) continue;
-        seenHrefs.add(source.href);
+        if (source.href !== undefined && !ownHref(source.href)) continue;
+        const key = source.href
+          ? `href:${source.href}`
+          : `entity:${source.entity}`;
+        if (seenSources.has(key)) continue;
+        seenSources.add(key);
         unique.push(source);
         if (unique.length >= 3) break;
       }
       if (!unique.length) return;
       const bar = document.createElement("div");
       bar.className = "portfolio-chat__chips";
+      const seenHrefs = new Set<string>();
+      const seenActions = new Set<string>();
+      const pushAction = (
+        href: string | undefined,
+        valid: boolean,
+        label: string,
+        openNewTab = true,
+      ) => {
+        if (!href || !valid || seenActions.has(href)) return;
+        seenActions.add(href);
+        bar.append(externalLink(href, label, openNewTab));
+      };
       for (const source of unique) {
-        const chip = internalLink(source, source.title, "portfolio-chat__chip");
-        chip.setAttribute("aria-label", `${c.source}: ${source.title}`);
-        bar.append(chip);
-        if (safeExternalHref(source.links?.github)) {
-          bar.append(externalLink(source.links!.github!, c.repoLink));
+        if (
+          source.href &&
+          ownHref(source.href) &&
+          !seenHrefs.has(source.href)
+        ) {
+          seenHrefs.add(source.href);
+          const chip = internalLink(
+            source.href,
+            source.title,
+            "portfolio-chat__chip",
+          );
+          chip.setAttribute("aria-label", `${c.source}: ${source.title}`);
+          bar.append(chip);
         }
-        if (safeExternalHref(source.links?.live)) {
-          bar.append(externalLink(source.links!.live!, c.liveLink));
-        }
+        const links = source.links;
+        if (!links) continue;
+        const githubLabel = source.entity.startsWith("contact")
+          ? c.githubLink
+          : c.repoLink;
+        pushAction(
+          links.linkedin,
+          safeExternalHref(links.linkedin),
+          c.linkedinLink,
+        );
+        pushAction(links.github, safeExternalHref(links.github), githubLabel);
+        pushAction(links.live, safeExternalHref(links.live), c.liveLink);
+        pushAction(links.email, safeEmailHref(links.email), c.emailLink, false);
+        pushAction(links.cv, safeCvHref(links.cv), c.cvLink);
+        pushAction(
+          links.linksHub,
+          safeExternalHref(links.linksHub),
+          c.linksHubLink,
+        );
+        pushAction(
+          links.twitter,
+          safeExternalHref(links.twitter),
+          c.twitterLink,
+        );
       }
-      bubble.append(bar);
+      if (bar.childElementCount > 0) {
+        bubble.append(bar);
+      }
     }
 
     function draw(result: RagResult) {
@@ -514,10 +601,14 @@ export function initPortfolioChat() {
         }
         appendChips(bubble, result.sources);
       } else if (result.status === "matches") {
-        const seenHrefs = new Set<string>();
+        const seenKeys = new Set<string>();
         for (const source of result.sources) {
-          if (!ownHref(source.href) || seenHrefs.has(source.href)) continue;
-          seenHrefs.add(source.href);
+          if (source.href !== undefined && !ownHref(source.href)) continue;
+          const key = source.href
+            ? `href:${source.href}`
+            : `entity:${source.entity}`;
+          if (seenKeys.has(key)) continue;
+          seenKeys.add(key);
           const excerpt = document.createElement("p");
           excerpt.className = "text-xs opacity-85 mt-2";
           excerpt.textContent = `${source.title}: ${source.quote}`;
