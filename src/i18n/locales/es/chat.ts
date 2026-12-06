@@ -9,14 +9,14 @@ export const chat = {
   placeholder: "Pregunta sobre Cristian…",
   send: "Enviar",
   intro:
-    "¡Hola! Puedo ayudarte a conocer más sobre Cristian: pregúntame sobre sus proyectos, experiencia, habilidades o artículos.",
+    "¡Hola! Soy el gemelo digital de Cristian: pregúntame sobre mis proyectos, experiencia, habilidades, lecturas o artículos.",
   examples: [
     "¿Cuáles son tus últimos 3 proyectos?",
     "¿Cuáles son tus gustos de lectura?",
     "¿Cuál es tu formación académica?",
   ],
   empty:
-    "No tengo esa información en el portafolio público de Cristian, así que prefiero no inventarla. Pregúntame sobre sus proyectos, experiencia, habilidades o artículos.",
+    "No he publicado esa información en mi portafolio público, así que prefiero no inventarla. Pregúntame sobre mis proyectos, experiencia, habilidades o artículos.",
   matches: "Estas son las fuentes publicadas más cercanas:",
   quota:
     "La IA alcanzó su límite temporal. Puedes consultar estas fuentes o reintentar en",

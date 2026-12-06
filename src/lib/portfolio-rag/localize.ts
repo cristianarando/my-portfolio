@@ -61,7 +61,7 @@ const entityTitleMap: Record<NonEnLocale, Record<string, string>> = {
     "contact-email": "Correo Público",
     "contact-cv": "Currículum Vitae (CV)",
     "contact-twitter": "X / Twitter y Enlaces",
-    "profile-favorite-author-impactful-books": "Biblioteca",
+    "profile-favourite-author-impactful-books": "Biblioteca",
   },
   de: {
     about: "Cristian Arando",
@@ -104,7 +104,7 @@ const entityTitleMap: Record<NonEnLocale, Record<string, string>> = {
     "contact-email": "Öffentliche E-Mail",
     "contact-cv": "Lebenslauf (CV)",
     "contact-twitter": "X / Twitter & Links",
-    "profile-favorite-author-impactful-books": "Bücherregal",
+    "profile-favourite-author-impactful-books": "Bücherregal",
   },
   ru: {
     about: "Кристиан Арандо",
@@ -149,7 +149,7 @@ const entityTitleMap: Record<NonEnLocale, Record<string, string>> = {
     "contact-email": "Публичная почта",
     "contact-cv": "Резюме (CV)",
     "contact-twitter": "X / Twitter и ссылки",
-    "profile-favorite-author-impactful-books": "Книжная полка",
+    "profile-favourite-author-impactful-books": "Книжная полка",
   },
   ja: {
     about: "クリスティアン・アランド",
@@ -191,7 +191,7 @@ const entityTitleMap: Record<NonEnLocale, Record<string, string>> = {
     "contact-email": "公開メールアドレス",
     "contact-cv": "履歴書 (CV)",
     "contact-twitter": "X / Twitter・リンク集",
-    "profile-favorite-author-impactful-books": "本棚",
+    "profile-favourite-author-impactful-books": "本棚",
   },
 };
 
@@ -227,7 +227,12 @@ function localizedTitle(
   locale: Locale,
   articleTitles?: ReadonlyMap<string, Partial<Record<Locale, string>>>,
 ): string {
-  if (locale === "en") return fallbackTitle;
+  if (locale === "en") {
+    if (entity === "profile-favourite-author-impactful-books") {
+      return "Bookshelf";
+    }
+    return fallbackTitle;
+  }
   if (entity.startsWith("article-")) {
     const slug = entity.slice("article-".length);
     return articleTitles?.get(slug)?.[locale] ?? fallbackTitle;

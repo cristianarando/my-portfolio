@@ -9,14 +9,14 @@ export const chat = {
   placeholder: "Ask about Cristian…",
   send: "Send",
   intro:
-    "Hey! I can help you get to know more about Cristian — ask me about his projects, experience, skills, or writings.",
+    "Hey! I’m Cristian’s AI digital twin — ask me about my projects, experience, skills, books, or writings.",
   examples: [
     "What are your 3 latest projects?",
     "What do you like to read?",
     "What is your academic background?",
   ],
   empty:
-    "I don’t have details on that in Cristian’s public portfolio, so I’d rather not guess. Feel free to ask about his projects, experience, skills, or writings!",
+    "I haven’t published details on that in my public portfolio, so I’d rather not guess. Feel free to ask about my projects, experience, skills, or writings!",
   matches: "Here are the closest sources from this portfolio:",
   quota: "AI is temporarily rate limited. Check the sources or try again in",
   daily: "The daily AI quota is exhausted. You can still browse the sources.",

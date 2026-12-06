@@ -209,7 +209,7 @@ export const cases: {
     id: "profile-01",
     locale: "es",
     question: "¿Cuál es tu autor favorito?",
-    entities: ["profile-favorite-author-impactful-books"],
+    entities: ["profile-favourite-author-impactful-books"],
   },
   {
     id: "profile-02",

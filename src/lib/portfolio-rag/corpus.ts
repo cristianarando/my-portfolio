@@ -257,7 +257,7 @@ export function contactPassages(): Passage[] {
       locale: "en",
       title: "Contact & Social Links",
       section: "Contact",
-      text: `Cristian Arando's public contact channels and social profiles: LinkedIn handle ${linkedinHandle}, GitHub username ${githubHandle}, X/Twitter handle ${SITE.social.twitter}, public email ${SITE.email}, public links hub on cristianarando.dev, and downloadable PDF CV in English, Spanish, German, Russian, and Japanese.`,
+      text: `My public contact channels and social profiles: LinkedIn handle ${linkedinHandle}, GitHub username ${githubHandle}, X/Twitter handle ${SITE.social.twitter}, public email ${SITE.email}, public links hub on cristianarando.dev, and downloadable PDF CV available in English, Spanish, German, Russian, and Japanese.`,
       aliases: [
         "contact",
         "contacto",
@@ -287,7 +287,7 @@ export function contactPassages(): Passage[] {
       locale: "en",
       title: "LinkedIn Profile",
       section: "LinkedIn",
-      text: `Cristian Arando's public LinkedIn profile is under the handle ${linkedinHandle}.`,
+      text: `My public LinkedIn profile is under the handle ${linkedinHandle}.`,
       aliases: [
         "linkedin",
         "linked in",
@@ -305,7 +305,7 @@ export function contactPassages(): Passage[] {
       locale: "en",
       title: "GitHub Profile",
       section: "GitHub",
-      text: `Cristian Arando's public GitHub profile is under the username ${githubHandle}, hosting his open-source projects and repositories.`,
+      text: `My public GitHub profile is under the username ${githubHandle}, hosting my open-source projects and repositories.`,
       aliases: [
         "github",
         "git hub",
@@ -325,7 +325,7 @@ export function contactPassages(): Passage[] {
       locale: "en",
       title: "Public Email",
       section: "Email",
-      text: `Cristian Arando's public contact email address is ${SITE.email}.`,
+      text: `My public contact email address is ${SITE.email}.`,
       aliases: [
         "email",
         "e-mail",
@@ -345,7 +345,7 @@ export function contactPassages(): Passage[] {
       locale: "en",
       title: "Curriculum Vitae (CV)",
       section: "CV / Resume",
-      text: "Cristian Arando publishes a downloadable PDF CV (resume) on his portfolio in five languages: English, Spanish, German, Russian, and Japanese.",
+      text: "I publish a downloadable PDF CV (resume) on my portfolio in five languages: English, Spanish, German, Russian, and Japanese.",
       aliases: [
         "cv",
         "resume",
@@ -365,7 +365,7 @@ export function contactPassages(): Passage[] {
       locale: "en",
       title: "X / Twitter & Links Hub",
       section: "Social & Links",
-      text: `Cristian Arando's public X/Twitter handle is ${SITE.social.twitter}, and his central links directory is hosted on his personal links subdomain.`,
+      text: `My public X/Twitter handle is ${SITE.social.twitter}, and my central links directory is hosted on my personal links subdomain.`,
       aliases: [
         "twitter",
         "x",

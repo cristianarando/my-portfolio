@@ -243,10 +243,17 @@ test("chat UI renders clean prose, twin avatar, and discreet deduplicated chips 
     internalChips.map((a) => ({
       text: a.textContent,
       href: a.getAttribute("href"),
+      hasIcon: Boolean(
+        a.querySelector('svg.portfolio-chat__chip-icon[aria-hidden="true"]'),
+      ),
     })),
     [
-      { text: "FluentTube AI", href: "/en/projects/fluenttube/" },
-      { text: "Experience", href: "/en/#experience-dtic" },
+      {
+        text: "FluentTube AI",
+        href: "/en/projects/fluenttube/",
+        hasIcon: true,
+      },
+      { text: "Experience", href: "/en/#experience-dtic", hasIcon: true },
     ],
   );
   assert.equal(
@@ -775,33 +782,46 @@ test("chat UI renders contact/CV chips without internal href, omits chips for hr
       text: a.textContent,
       href: a.getAttribute("href"),
       target: a.getAttribute("target"),
+      hasIcon: Boolean(
+        a.querySelector('svg.portfolio-chat__chip-icon[aria-hidden="true"]'),
+      ),
     })),
     [
       {
         text: "LinkedIn",
         href: "https://linkedin.com/in/cristianarando",
         target: "_blank",
+        hasIcon: true,
       },
       {
         text: "GitHub",
         href: "https://github.com/cristianarando",
         target: "_blank",
+        hasIcon: true,
       },
       {
         text: "Email",
         href: "mailto:crisarandosyse@gmail.com",
         target: null,
+        hasIcon: true,
       },
-      { text: "View CV", href: "/cv/cv_en.pdf", target: "_blank" },
+      {
+        text: "View CV",
+        href: "/cv/cv_en.pdf",
+        target: "_blank",
+        hasIcon: true,
+      },
       {
         text: "All links",
         href: "https://links.cristianarando.dev",
         target: "_blank",
+        hasIcon: true,
       },
       {
         text: "X / Twitter",
         href: "https://x.com/cristianarando",
         target: "_blank",
+        hasIcon: true,
       },
     ],
   );
@@ -810,5 +830,67 @@ test("chat UI renders contact/CV chips without internal href, omits chips for hr
   assert.equal(bubbles[3].querySelector(".portfolio-chat__chips"), null);
   const persisted = JSON.parse(storage.getItem("portfolio-chat-state-v2"));
   assert.deepEqual(persisted.turns[1].entities, ["profile-movies-video-games"]);
+  view.cleanup();
+});
+
+test("chat UI formats multi-paragraph prose, bullet lists, and bold emphasis without innerHTML XSS", async () => {
+  const payload = {
+    mode: "hybrid-rag",
+    status: "answered",
+    corpus: "en:v1",
+    reply:
+      "My favourite author is **Fyodor Dostoevsky**.\n\nNonetheless, here are the three works that stayed with me:\n- **Notes from Underground**: psychological study\n- **Crime and Punishment**: moral guilt\n- **The Brothers Karamazov**: free will and <script>alert(1)</script>",
+    claims: [
+      {
+        text: "Favourite author Dostoevsky.",
+        sourceId: "en:profile:favourite-author-impactful-books:1",
+        quote: "My favourite author is Fyodor Dostoevsky, without a doubt.",
+      },
+    ],
+    sources: [
+      {
+        id: "en:profile:favourite-author-impactful-books:1",
+        entity: "profile-favourite-author-impactful-books",
+        title: "Bookshelf",
+        href: "/en/bookshelf/",
+        section: "Favourite Author & Impactful Books",
+        quote: "My favourite author is Fyodor Dostoevsky, without a doubt.",
+      },
+    ],
+  };
+
+  const view = mountChat({
+    fetchImpl: async () =>
+      new Response(JSON.stringify(payload), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }),
+  });
+
+  view.openButton.click();
+  view.input.value = "your favourite writer?";
+  view.form.dispatchEvent(
+    new view.w.Event("submit", { bubbles: true, cancelable: true }),
+  );
+  await new Promise((resolve) => setTimeout(resolve, 25));
+
+  const bubble = view.messages.querySelectorAll(".portfolio-chat__bubble")[1];
+  const paragraphs = [...bubble.querySelectorAll("p")];
+  const listItems = [
+    ...bubble.querySelectorAll("ul.portfolio-chat__list > li"),
+  ];
+  assert.equal(paragraphs.length, 2);
+  assert.equal(listItems.length, 3);
+  assert.equal(bubble.querySelectorAll("script").length, 0);
+  assert.match(listItems[2].textContent ?? "", /<script>alert\(1\)<\/script>/);
+  assert.deepEqual(
+    [...bubble.querySelectorAll("strong")].map((s) => s.textContent),
+    [
+      "Fyodor Dostoevsky",
+      "Notes from Underground",
+      "Crime and Punishment",
+      "The Brothers Karamazov",
+    ],
+  );
   view.cleanup();
 });

@@ -97,8 +97,28 @@ test("canonical English corpus includes SITE contacts, personal profile, safe UR
     if (p.kind === "contact") {
       assert.equal(p.href, undefined);
       assert.equal(/https?:\/\//i.test(p.text), false, p.id);
+      assert.match(p.text, /\b(?:my|i)\b/i, p.id);
+      assert.equal(/\bcristian\b/i.test(p.text), false, p.id);
     }
   }
+  assert.match(profileMarkdown, /Favourite/);
+  const favAuthorPassage = en.find(
+    (p) => p.entity === "profile-favourite-author-impactful-books",
+  )!;
+  assert.equal(
+    localizeEvidence(
+      {
+        id: favAuthorPassage.id,
+        entity: favAuthorPassage.entity,
+        title: favAuthorPassage.title,
+        href: favAuthorPassage.href,
+        section: favAuthorPassage.section,
+        quote: favAuthorPassage.text,
+      },
+      "en",
+    ).title,
+    "Bookshelf",
+  );
 
   const overview = en.find((p) => p.entity === "contact-overview")!;
   assert.equal(overview.links?.linkedin, SITE.social.linkedin);
@@ -649,7 +669,7 @@ test("all public projects, credentials, SITE contacts, and profile records are c
     "contact-cv",
     "contact-twitter",
     "profile-cosmic-portfolio-design-symbolism",
-    "profile-favorite-author-impactful-books",
+    "profile-favourite-author-impactful-books",
     "profile-movies-video-games",
     "profile-personality-strengths-greatest-weakness",
     "profile-interests-beyond-code",
@@ -992,9 +1012,17 @@ test("contact follow-up guard avoids Kerr carryover on 'your linkedin?' and exte
   const author = await ask("¿Cuál es tu autor favorito?", "es");
   assert.equal(
     author.sources[0]?.entity,
-    "profile-favorite-author-impactful-books",
+    "profile-favourite-author-impactful-books",
   );
   assert.equal(author.sources[0]?.href, "/es/bookshelf/");
+  assert.equal(author.sources[0]?.title, "Biblioteca");
+
+  const authorEn = await ask("your favourite writer?", "en");
+  assert.equal(
+    authorEn.sources[0]?.entity,
+    "profile-favourite-author-impactful-books",
+  );
+  assert.equal(authorEn.sources[0]?.title, "Bookshelf");
 
   const media = await ask(
     "What is your favorite movie and what video games do you like?",

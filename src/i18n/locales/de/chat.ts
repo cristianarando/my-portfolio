@@ -9,14 +9,14 @@ export const chat = {
   placeholder: "Frage zu Cristian…",
   send: "Senden",
   intro:
-    "Hey! Ich kann dir helfen, mehr über Cristian zu erfahren — frag mich nach seinen Projekten, Erfahrungen, Skills oder Artikeln.",
+    "Hey! Ich bin Cristians KI-Zwilling — frag mich gern nach meinen Projekten, Erfahrungen, Skills, Büchern oder Artikeln.",
   examples: [
     "Was sind deine 3 neuesten Projekte?",
     "Was liest du gern?",
     "Was ist dein akademischer Hintergrund?",
   ],
   empty:
-    "Dazu habe ich keine Angaben in Cristians öffentlichem Portfolio, daher möchte ich nicht raten. Frag mich gern nach seinen Projekten, Erfahrungen, Skills oder Artikeln!",
+    "Dazu habe ich nichts in meinem öffentlichen Portfolio hinterlegt, daher möchte ich nicht raten. Frag mich gern nach meinen Projekten, Erfahrungen, Skills oder Artikeln!",
   matches: "Hier sind die passendsten veröffentlichten Quellen:",
   quota:
     "Die KI hat das kurzfristige Limit erreicht. Prüfe die Quellen oder versuche es erneut in",

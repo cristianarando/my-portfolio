@@ -306,6 +306,17 @@ const avatar = await getImage({
     justify-self: end;
     max-width: 86%;
   }
+  .portfolio-chat :global(.portfolio-chat__list) {
+    list-style: disc;
+    padding-left: 1.15rem;
+    margin: 0 0 0.5rem;
+    display: grid;
+    gap: 0.25rem;
+    line-height: 1.55;
+  }
+  .portfolio-chat :global(.portfolio-chat__list:last-child) {
+    margin-bottom: 0;
+  }
   .portfolio-chat :global(.portfolio-chat__chips) {
     display: flex;
     flex-wrap: wrap;
@@ -319,7 +330,8 @@ const avatar = await getImage({
   .portfolio-chat :global(.portfolio-chat__chip) {
     display: inline-flex;
     align-items: center;
-    gap: 0.25rem;
+    gap: 0.3rem;
+    cursor: pointer;
     font-size: 0.72rem;
     line-height: 1.2;
     padding: 0.24rem 0.55rem;
@@ -331,6 +343,17 @@ const avatar = await getImage({
     transition:
       background-color 0.15s ease,
       border-color 0.15s ease;
+  }
+  .portfolio-chat :global(.portfolio-chat__chip-icon) {
+    opacity: 0.72;
+    transition:
+      opacity 0.15s ease,
+      transform 0.15s ease;
+  }
+  .portfolio-chat
+    :global(.portfolio-chat__chip:hover .portfolio-chat__chip-icon) {
+    opacity: 1;
+    transform: translate(1px, -1px);
   }
   .portfolio-chat :global(.portfolio-chat__chip:hover) {
     background: color-mix(in oklch, var(--color-primary) 16%, transparent);

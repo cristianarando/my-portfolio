@@ -436,6 +436,114 @@ export function initPortfolioChat() {
       return node;
     }
 
+    function chipIcon(kind: "internal" | "external" | "mail"): SVGSVGElement {
+      const svgNs = "http://www.w3.org/2000/svg";
+      const svg = document.createElementNS(svgNs, "svg");
+      svg.setAttribute("width", "12");
+      svg.setAttribute("height", "12");
+      svg.setAttribute("viewBox", "0 0 24 24");
+      svg.setAttribute("fill", "none");
+      svg.setAttribute("stroke", "currentColor");
+      svg.setAttribute("stroke-width", "2");
+      svg.setAttribute("stroke-linecap", "round");
+      svg.setAttribute("stroke-linejoin", "round");
+      svg.setAttribute("aria-hidden", "true");
+      svg.setAttribute("class", "portfolio-chat__chip-icon shrink-0");
+
+      const addPath = (d: string) => {
+        const path = document.createElementNS(svgNs, "path");
+        path.setAttribute("d", d);
+        svg.append(path);
+      };
+
+      if (kind === "mail") {
+        const rect = document.createElementNS(svgNs, "rect");
+        rect.setAttribute("width", "20");
+        rect.setAttribute("height", "16");
+        rect.setAttribute("x", "2");
+        rect.setAttribute("y", "4");
+        rect.setAttribute("rx", "2");
+        svg.append(rect);
+        addPath("m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7");
+      } else if (kind === "internal") {
+        addPath("M7 17 17 7");
+        addPath("M7 7h10v10");
+      } else {
+        addPath("M15 3h6v6");
+        addPath("M10 14 21 3");
+        addPath("M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6");
+      }
+      return svg;
+    }
+
+    function appendInlineFormatted(target: HTMLElement, text: string) {
+      const pattern = /\*\*([^*\n]+?)\*\*/g;
+      let cursor = 0;
+      for (const match of text.matchAll(pattern)) {
+        const index = match.index ?? 0;
+        if (index > cursor) {
+          target.append(document.createTextNode(text.slice(cursor, index)));
+        }
+        const strong = document.createElement("strong");
+        strong.className = "font-semibold";
+        strong.textContent = match[1];
+        target.append(strong);
+        cursor = index + match[0].length;
+      }
+      if (cursor < text.length) {
+        target.append(document.createTextNode(text.slice(cursor)));
+      }
+    }
+
+    function appendFormattedProse(container: HTMLElement, prose: string) {
+      const normalized = prose.replace(/\r\n?/g, "\n").trim();
+      if (!normalized) return;
+
+      let paraLines: string[] = [];
+      let list: HTMLUListElement | undefined;
+
+      const flushParagraph = () => {
+        if (!paraLines.length) return;
+        const p = document.createElement("p");
+        p.className = "leading-relaxed mb-2 last:mb-0";
+        appendInlineFormatted(p, paraLines.join(" "));
+        container.append(p);
+        paraLines = [];
+      };
+
+      const flushList = () => {
+        if (!list) return;
+        container.append(list);
+        list = undefined;
+      };
+
+      for (const rawLine of normalized.split("\n")) {
+        const trimmed = rawLine.trim();
+        if (!trimmed) {
+          flushParagraph();
+          flushList();
+          continue;
+        }
+        const bullet = rawLine.match(/^\s*(?:[-*]|\u2022)\s+(.+)$/);
+        if (bullet) {
+          flushParagraph();
+          if (!list) {
+            list = document.createElement("ul");
+            list.className = "portfolio-chat__list";
+          }
+          const li = document.createElement("li");
+          appendInlineFormatted(li, bullet[1].trim());
+          list.append(li);
+          continue;
+        }
+        flushList();
+        paraLines.push(trimmed);
+      }
+
+      flushParagraph();
+      flushList();
+    }
+
     function internalLink(
       href: string,
       labelText: string,
@@ -463,7 +571,7 @@ export function initPortfolioChat() {
         },
         { signal },
       );
-      a.textContent = labelText;
+      a.append(chipIcon("internal"), document.createTextNode(labelText));
       return a;
     }
 
@@ -495,7 +603,10 @@ export function initPortfolioChat() {
         a.target = "_blank";
         a.rel = "noopener noreferrer";
       }
-      a.textContent = labelText;
+      a.append(
+        chipIcon(openNewTab ? "external" : "mail"),
+        document.createTextNode(labelText),
+      );
       return a;
     }
 
@@ -573,33 +684,27 @@ export function initPortfolioChat() {
     }
 
     function draw(result: RagResult) {
+      const daily = result.notice?.kind === "daily_quota";
       const bubble = speech(
-        result.notice?.kind === "daily_quota"
+        daily
           ? c.daily
-          : result.status === "conversational"
-            ? (result.reply ?? "")
-            : result.status === "insufficient_evidence"
-              ? (result.reply ?? c.empty)
-              : result.status === "matches"
-                ? result.notice?.kind === "provider_unavailable"
-                  ? c.outage
-                  : c.matches
-                : "",
+          : result.status === "matches"
+            ? result.notice?.kind === "provider_unavailable"
+              ? c.outage
+              : c.matches
+            : "",
       );
 
-      if (result.status === "answered") {
+      if (!daily && result.status === "answered") {
         const prose =
           result.reply?.trim() ||
           result.claims.map((claim) => claim.text).join("\n\n");
-        for (const paragraph of prose.split(/\n{2,}/)) {
-          const text = paragraph.trim();
-          if (!text) continue;
-          const p = document.createElement("p");
-          p.className = "leading-relaxed mb-2 last:mb-0";
-          p.textContent = text;
-          bubble.append(p);
-        }
+        appendFormattedProse(bubble, prose);
         appendChips(bubble, result.sources);
+      } else if (!daily && result.status === "conversational") {
+        appendFormattedProse(bubble, result.reply ?? "");
+      } else if (!daily && result.status === "insufficient_evidence") {
+        appendFormattedProse(bubble, result.reply ?? c.empty);
       } else if (result.status === "matches") {
         const seenKeys = new Set<string>();
         for (const source of result.sources) {
