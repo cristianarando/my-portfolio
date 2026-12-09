@@ -1,5 +1,6 @@
 import { onPageLoad } from "./page-lifecycle";
 import { initInteractions } from "./interactions";
+import { isUiSoundEnabled, playUiTick, toggleUiSound } from "./ui-effects.ts";
 
 onPageLoad((signal) => {
   const interactionsCleanup = initInteractions(signal);
@@ -33,6 +34,38 @@ onPageLoad((signal) => {
       { signal },
     ),
   );
+
+  const soundButtons = document.querySelectorAll<HTMLButtonElement>(
+    "[data-toggle-ui-sound]",
+  );
+  const updateSoundButtons = () => {
+    const enabled = isUiSoundEnabled();
+    soundButtons.forEach((button) => {
+      button.setAttribute("aria-pressed", String(enabled));
+      const badge = button.querySelector<HTMLElement>("[data-ui-sound-state]");
+      if (badge) {
+        badge.textContent = enabled
+          ? button.dataset.onLabel || "On"
+          : button.dataset.offLabel || "Off";
+        badge.classList.toggle("badge-primary", enabled);
+        badge.classList.toggle("opacity-75", !enabled);
+      }
+    });
+  };
+  updateSoundButtons();
+  soundButtons.forEach((button) =>
+    button.addEventListener(
+      "click",
+      () => {
+        const enabled = toggleUiSound();
+        updateSoundButtons();
+        window.dispatchEvent(new CustomEvent("ui-sound-change"));
+        if (enabled) playUiTick("confirm");
+      },
+      { signal },
+    ),
+  );
+  window.addEventListener("ui-sound-change", updateSoundButtons, { signal });
 
   document
     .querySelectorAll<HTMLDetailsElement>("details.dropdown")

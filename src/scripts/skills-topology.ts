@@ -3,6 +3,7 @@ import type {
   SkillsTopology,
   TopologyNode,
 } from "../data/skills-topology";
+import { playUiTick, scrambleElement } from "./ui-effects.ts";
 
 function prefersReducedMotion(): boolean {
   return (
@@ -318,12 +319,21 @@ export function setupSkillsTopology(
     renderInspector(activeNode);
   };
 
-  const selectDomain = (domainId: SkillDomainId) => {
+  const selectDomain = (domainId: SkillDomainId, fromHover = false) => {
     if (!nodeMap.has(domainId)) return;
     if (activeDomainId === domainId && activeSkill === null) return;
     activeDomainId = domainId;
     activeSkill = null;
     renderTopologyGraph();
+    const selected = nodeMap.get(domainId);
+    if (selected) {
+      if (!fromHover) playUiTick("tick");
+      scrambleElement(
+        inspectorConstellation,
+        `${selected.constellation} · ★ ${selected.alpha}`,
+        signal,
+      );
+    }
   };
 
   viewBtns.forEach((btn) => {
@@ -344,7 +354,7 @@ export function setupSkillsTopology(
     nodeEl.addEventListener(
       "mouseenter",
       () => {
-        if (isFineHoverPointer()) selectDomain(id);
+        if (isFineHoverPointer()) selectDomain(id, true);
       },
       { signal },
     );

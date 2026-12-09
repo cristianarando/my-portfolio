@@ -12,15 +12,33 @@ const t = useTranslations(lang);
 const c = featureCopy(lang);
 
 const homeUrl = getRelativeLocaleUrl(lang, "");
+const projectsUrl = getRelativeLocaleUrl(lang, "projects");
+const blogUrl = getRelativeLocaleUrl(lang, "blog");
+const pathname = Astro.url.pathname;
+const isHome = pathname === homeUrl || pathname === homeUrl.replace(/\/$/, "");
+const isProjects = pathname.startsWith(projectsUrl);
+const isBlog = pathname.startsWith(blogUrl);
+const activeNavId = isProjects
+  ? "projects"
+  : isBlog
+    ? "blog"
+    : isHome
+      ? "home"
+      : null;
+const pageCurrentId = isProjects ? "projects" : isBlog ? "blog" : null;
 
 const NAV_LINKS = [
-  { href: homeUrl, label: t("nav.home") },
-  { href: `${homeUrl}#about`, label: t("nav.about") },
-  { href: `${homeUrl}#education`, label: t("nav.education") },
-  { href: `${homeUrl}#experience`, label: t("nav.experience") },
-  { href: getRelativeLocaleUrl(lang, "projects"), label: t("nav.projects") },
-  { href: `${homeUrl}#skills`, label: t("nav.skills") },
-  { href: getRelativeLocaleUrl(lang, "blog"), label: t("nav.blog") },
+  { id: "home", href: homeUrl, label: t("nav.home") },
+  { id: "about", href: `${homeUrl}#about`, label: t("nav.about") },
+  { id: "education", href: `${homeUrl}#education`, label: t("nav.education") },
+  {
+    id: "experience",
+    href: `${homeUrl}#experience`,
+    label: t("nav.experience"),
+  },
+  { id: "projects", href: projectsUrl, label: t("nav.projects") },
+  { id: "skills", href: `${homeUrl}#skills`, label: t("nav.skills") },
+  { id: "blog", href: blogUrl, label: t("nav.blog") },
 ];
 ---
 
@@ -44,9 +62,16 @@ const NAV_LINKS = [
         </summary>
         <ul class="dropdown-content menu menu-sm bg-base-200 text-base-content rounded-box w-36 p-2 shadow-2xl border border-base-content/10 z-50">
           <li class="menu-title text-xs">{t("nav.title")}</li>
-          {NAV_LINKS.map(({ href, label }) => (
+          {NAV_LINKS.map(({ id, href, label }) => (
             <li>
-              <a href={href}>{label}</a>
+              <a
+                href={href}
+                data-nav-section={id}
+                aria-current={id === pageCurrentId ? "page" : undefined}
+                class:list={[{ "nav-link-active": id === activeNavId }]}
+              >
+                {label}
+              </a>
             </li>
           ))}
         </ul>
@@ -62,11 +87,16 @@ const NAV_LINKS = [
     <!-- Navbar Center: Navigation links (desktop) -->
     <div class="navbar-center hidden lg:flex">
       <ul class="menu menu-horizontal px-1 gap-1">
-        {NAV_LINKS.map(({ href, label }) => (
+        {NAV_LINKS.map(({ id, href, label }) => (
           <li>
             <a
               href={href}
-              class="font-medium hover:text-primary transition-colors duration-200"
+              data-nav-section={id}
+              aria-current={id === pageCurrentId ? "page" : undefined}
+              class:list={[
+                "font-medium hover:text-primary transition-colors duration-200",
+                { "nav-link-active": id === activeNavId },
+              ]}
             >
               {label}
             </a>

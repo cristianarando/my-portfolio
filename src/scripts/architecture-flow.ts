@@ -1,4 +1,5 @@
 import type { ArchitectureScenario } from "../data/architecture-flows";
+import { playUiTick, scrambleElement } from "./ui-effects.ts";
 
 const TRACE_INTERVAL_MS = 3200;
 
@@ -203,6 +204,7 @@ export function setupArchitectureFlow(
     const nextKey = `${scenario.id}:${currentNode.id}`;
     if (shouldAnimate && renderedKey && renderedKey !== nextKey) {
       animatePanelRefresh(inspectorEl);
+      scrambleElement(telemetryEl, currentNode.telemetry, signal);
     }
     renderedKey = nextKey;
   };
@@ -211,11 +213,15 @@ export function setupArchitectureFlow(
     stopAutoTrace();
     activeScenarioIndex = Math.max(0, Math.min(index, scenarios.length - 1));
     activeNodeIndex = 0;
+    playUiTick("tick");
     render(true);
   };
 
   const selectNode = (index: number, stopPlayback = true) => {
-    if (stopPlayback) stopAutoTrace();
+    if (stopPlayback) {
+      stopAutoTrace();
+      playUiTick("tick");
+    }
     const nodes = scenarios[activeScenarioIndex]?.nodes ?? [];
     if (nodes.length === 0) return;
     activeNodeIndex = ((index % nodes.length) + nodes.length) % nodes.length;
@@ -293,6 +299,7 @@ export function setupArchitectureFlow(
     () => {
       stopAutoTrace();
       activeNodeIndex = 0;
+      playUiTick("tick");
       render(true);
     },
     { signal },

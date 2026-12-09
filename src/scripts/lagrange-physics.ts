@@ -1,3 +1,5 @@
+import { playUiTick, scrambleElement } from "./ui-effects.ts";
+
 export type LagrangePointId = "L1" | "L2" | "L3" | "L4" | "L5";
 
 export interface OrbitalState {
@@ -495,6 +497,8 @@ export function setupLagrangeSimulation(
         event.stopPropagation();
         setActiveHighlight(id);
         loadOrbit(createPresetOrbit(id), id);
+        playUiTick("tick");
+        scrambleElement(regimeEl, REGIME_LABELS[id], signal);
       },
       { signal },
     );
@@ -507,6 +511,8 @@ export function setupLagrangeSimulation(
           keyEvent.preventDefault();
           setActiveHighlight(id);
           loadOrbit(createPresetOrbit(id), id);
+          playUiTick("tick");
+          scrambleElement(regimeEl, REGIME_LABELS[id], signal);
         }
       },
       { signal },
@@ -552,6 +558,8 @@ export function setupLagrangeSimulation(
 
       setActiveHighlight(null);
       loadOrbit(createInjectedProbe(svgX, svgY), "CUSTOM");
+      playUiTick("tick");
+      scrambleElement(regimeEl, REGIME_LABELS.CUSTOM, signal);
     },
     { signal },
   );
@@ -561,6 +569,8 @@ export function setupLagrangeSimulation(
     () => {
       setActiveHighlight(null);
       loadOrbit(createPresetOrbit("L4"), "L4");
+      playUiTick("tick");
+      scrambleElement(regimeEl, REGIME_LABELS.L4, signal);
     },
     { signal },
   );

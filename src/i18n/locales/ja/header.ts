@@ -16,4 +16,7 @@ export const header = {
   "theme.sunset": "サンセット",
   "theme.aurora": "オーロラ",
   "theme.cyberslate": "サイバースレート",
+  "theme.uiSound": "UIサウンド",
+  "theme.soundOn": "オン",
+  "theme.soundOff": "オフ",
 } as const;

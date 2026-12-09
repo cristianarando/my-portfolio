@@ -179,6 +179,82 @@ export function initInteractions(signal: AbortSignal): () => void {
   });
   updateScrollState();
 
+  // ── 5. Home Section Scrollspy (lightweight IntersectionObserver) ──
+  const spyIds = [
+    "home",
+    "about",
+    "education",
+    "experience",
+    "projects",
+    "skills",
+    "blog",
+  ] as const;
+  const homeSection = document.getElementById("home");
+  const aboutSection = document.getElementById("about");
+  if (homeSection && aboutSection && "IntersectionObserver" in window) {
+    const spySections = spyIds
+      .map((id) => document.getElementById(id))
+      .filter((el): el is HTMLElement => el !== null);
+    const navLinks = [
+      ...document.querySelectorAll<HTMLElement>("[data-nav-section]"),
+    ];
+    const visible = new Set<string>();
+    let currentSpy = "home";
+
+    const setActiveNav = (activeId: string) => {
+      if (currentSpy === activeId) return;
+      currentSpy = activeId;
+      for (const link of navLinks) {
+        link.classList.toggle(
+          "nav-link-active",
+          link.dataset.navSection === activeId,
+        );
+      }
+    };
+
+    const pickActiveSection = () => {
+      if (window.scrollY < 48) {
+        setActiveNav("home");
+        return;
+      }
+      if (visible.size === 0) return;
+      const anchor = window.innerHeight * 0.35;
+      let bestId = currentSpy;
+      let bestDist = Infinity;
+      for (const id of visible) {
+        const section = document.getElementById(id);
+        if (!section) continue;
+        const dist = Math.abs(section.getBoundingClientRect().top - anchor);
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestId = id;
+        }
+      }
+      setActiveNav(bestId);
+    };
+
+    const spyObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) visible.add(entry.target.id);
+          else visible.delete(entry.target.id);
+        }
+        pickActiveSection();
+      },
+      { rootMargin: "-28% 0px -55% 0px", threshold: [0, 0.15] },
+    );
+
+    spySections.forEach((sec) => spyObserver.observe(sec));
+    window.addEventListener(
+      "scroll",
+      () => {
+        if (window.scrollY < 48) setActiveNav("home");
+      },
+      { passive: true, signal },
+    );
+    cleanups.push(() => spyObserver.disconnect());
+  }
+
   return () => {
     cleanups.forEach((c) => c());
   };

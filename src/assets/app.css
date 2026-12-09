@@ -1,7 +1,11 @@
 @import "tailwindcss";
 @import "@fontsource-variable/inter";
+@import "@fontsource-variable/jetbrains-mono";
 @theme {
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono:
+    "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, Monaco,
+    Consolas, monospace;
 }
 
 html {
@@ -396,4 +400,122 @@ html {
 
 html.preload {
   scroll-behavior: auto;
+}
+
+/* Header active section & subpage luminous hairline indicator */
+[data-nav-section] {
+  position: relative;
+}
+.nav-link-active {
+  color: var(--color-primary) !important;
+}
+@media (min-width: 1024px) {
+  .navbar-center [data-nav-section]::after {
+    content: "";
+    position: absolute;
+    left: 0.75rem;
+    right: 0.75rem;
+    bottom: 0.2rem;
+    height: 1.5px;
+    border-radius: 9999px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      var(--color-primary),
+      transparent
+    );
+    opacity: 0;
+    transform: scaleX(0.45);
+    transition:
+      opacity 0.24s ease,
+      transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+  }
+  .navbar-center [data-nav-section].nav-link-active::after {
+    opacity: 0.95;
+    transform: scaleX(1);
+  }
+}
+
+/* Editorial whitepaper print mode */
+@media print {
+  @page {
+    margin: 1.6cm;
+  }
+  html,
+  body {
+    background: #ffffff !important;
+    color: #111111 !important;
+  }
+  #main-header,
+  footer,
+  #cosmic-backdrop,
+  [data-cosmic-quasars],
+  #reader-tools,
+  .portfolio-chat,
+  #toc-fab,
+  #toc_modal,
+  #article-toc,
+  #cmd-palette-modal,
+  #monolith-dialog,
+  .giscus-wrapper,
+  #related-articles,
+  .quasar-alpha-trigger,
+  .copy-code-btn,
+  [data-arch-play],
+  [data-arch-next],
+  [data-arch-reset] {
+    display: none !important;
+  }
+  main#main-content,
+  #article-grid {
+    display: block !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  .prose,
+  .reader-article,
+  p,
+  li,
+  h1,
+  h2,
+  h3,
+  h4,
+  blockquote,
+  code,
+  pre,
+  figcaption {
+    color: #111111 !important;
+    -webkit-text-fill-color: #111111 !important;
+    background-image: none !important;
+  }
+  .prose a {
+    color: #111111 !important;
+    text-decoration: underline !important;
+  }
+  [data-spotlight],
+  .card,
+  [data-arch-inspector],
+  pre,
+  blockquote {
+    background: #ffffff !important;
+    border-color: #d4d4d8 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+  }
+  .badge {
+    background: #f4f4f5 !important;
+    color: #18181b !important;
+    border: 1px solid #d4d4d8 !important;
+  }
+  pre,
+  figure,
+  table,
+  blockquote,
+  [data-arch-inspector] {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
 }

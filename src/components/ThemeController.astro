@@ -28,7 +28,7 @@ const THEMES = [
     </div>
     <ChevronDown />
   </summary>
-  <div class="dropdown-content bg-base-200 text-base-content rounded-box mt-3 max-h-[calc(100vh-10rem)] overflow-y-auto overflow-x-hidden border border-base-content/10 shadow-2xl z-50 w-44">
+  <div class="dropdown-content bg-base-200 text-base-content rounded-box mt-3 max-h-[calc(100vh-10rem)] overflow-y-auto overflow-x-hidden border border-base-content/10 shadow-2xl z-50 w-48">
     <ul class="menu menu-sm">
       <li class="menu-title text-xs whitespace-nowrap">{t("theme.title")}</li>
       {THEMES.map(({ key, labelKey }) => (
@@ -52,6 +52,34 @@ const THEMES = [
           </button>
         </li>
       ))}
+      <li class="mt-1 pt-1 border-t border-base-content/10">
+        <button
+          type="button"
+          class="flex items-center justify-between gap-2 px-2 w-full"
+          data-toggle-ui-sound
+          data-on-label={t("theme.soundOn")}
+          data-off-label={t("theme.soundOff")}
+          aria-pressed="false"
+        >
+          <span class="flex items-center gap-2 font-normal">
+            <svg
+              class="size-3.5 opacity-75 shrink-0"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              aria-hidden="true"
+            >
+              <path d="M11 5 6 9H2v6h4l5 4V5z"></path>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            </svg>
+            <span>{t("theme.uiSound")}</span>
+          </span>
+          <span data-ui-sound-state class="badge badge-xs font-mono opacity-75">
+            {t("theme.soundOff")}
+          </span>
+        </button>
+      </li>
     </ul>
   </div>
 </details>

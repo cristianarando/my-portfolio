@@ -1,5 +1,6 @@
 import { navigate } from "astro:transitions/client";
 import { onPageLoad } from "./page-lifecycle";
+import { isUiSoundEnabled, playUiTick, toggleUiSound } from "./ui-effects.ts";
 import {
   normalizeText,
   scoreSearchEntry,
@@ -130,6 +131,20 @@ export function initCommandPalette(): void {
         badge: quickLabel,
         subtitle: "Light · Business · Sunset · Aurora · Cyberslate",
         run: cycleTheme,
+      },
+      {
+        id: "act-sound",
+        title: d.actSound || "UI Sound",
+        badge: quickLabel,
+        subtitle: `${d.soundOn || "On"} / ${d.soundOff || "Off"}`,
+        keywords: "sound audio mute ui tick",
+        run: () => {
+          const enabled = toggleUiSound();
+          const stateLabel = enabled ? d.soundOn || "On" : d.soundOff || "Off";
+          status.textContent = `${d.actSound || "UI Sound"}: ${stateLabel}`;
+          window.dispatchEvent(new CustomEvent("ui-sound-change"));
+          if (isUiSoundEnabled()) playUiTick("confirm");
+        },
       },
       {
         id: "act-email",
@@ -314,6 +329,7 @@ export function initCommandPalette(): void {
         modal.close();
         return;
       }
+      playUiTick("open");
       input.value = "";
       renderList();
       modal.showModal();
