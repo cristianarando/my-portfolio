@@ -2,6 +2,11 @@ import { fluenttube } from "./fluenttube.ts";
 import type { ProjectCopy } from "../../../data/projects";
 
 export const projectCopy = {
+  "my-portfolio": {
+    title: "Portfolio Engine (cristianarando.dev)",
+    description:
+      "Astro 7 SSG、unsafe-inlineなしの厳格なCSP、BM25＋BGE-M3ハイブリッド検索、Satori製Open Graph画像生成、ビルド後自動監査を備えた5言語エンジニアリングポートフォリオ＆デジタルツイン。",
+  },
   microstore: {
     title: "Microstore by Blueshift",
     description:

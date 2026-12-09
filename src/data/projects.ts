@@ -3,6 +3,24 @@ import { SITE } from "../config/site.ts";
 
 export const projectCatalog = [
   {
+    id: "my-portfolio",
+    tech: [
+      "Astro",
+      "TypeScript",
+      "Tailwind CSS",
+      "Three.js",
+      "WebGL 2.0",
+      "Cloudflare Workers AI",
+      "Vercel",
+    ],
+    category: "fullstack",
+    github: "https://github.com/cristianarando/my-portfolio",
+    live: SITE.url,
+    image: "/src/assets/images/projects/my-portfolio.webp",
+    featured: false,
+    date: "2026-12-08",
+  },
+  {
     id: "microstore",
     tech: ["TypeScript", "React", "Node.js", "Hono", "SQLite", "Vite", "SSE"],
     category: "fullstack",

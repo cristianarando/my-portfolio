@@ -16,6 +16,20 @@ export const caseStudiesByLang: Record<
   Record<ProjectId, CaseStudyData>
 > = {
   en: {
+    "my-portfolio": {
+      problem:
+        "A personal engineering portfolio often becomes a static brochure that hides architectural decisions, mixes localized content incoherently, or opens XSS surfaces through unsafe inline scripts. cristianarando.dev addresses this as a deterministic 5-locale publishing engine combined with an evidence-grounded Digital Twin.",
+      architecture: [
+        "Astro 7 SSG generates all localized routes (/en/, /es/, /de/, /ru/, /ja/), MDX essays, Satori Open Graph PNGs (1200x630), RSS feeds, /llms.txt, and static search indexes without client-side routing lock-in.",
+        "Strict Content-Security-Policy with zero unsafe-inline scripts and external script bundling paired with Vercel Edge Accept-Language redirects (0-5 ms overhead).",
+        "Hybrid RAG Digital Twin backend uniting BM25 lexical scoring with Int8 quantized BGE-M3 dense vectors and Cloudflare Workers AI claim-quote verification.",
+        "Build-time and CI safeguards (check-i18n, tsc --noEmit, rag:eval offline recall harness, and JSDOM post-build HTML/XML/CSP auditor) enforcing structural invariants on every change.",
+      ],
+      tradeoff:
+        "Compiling all 5 locales statically and validating HTML output with JSDOM after every build increases build work compared to unverified SPAs, but eliminates runtime template bottlenecks and guarantees deterministic CSP and metadata integrity at the edge.",
+      lesson:
+        "Treat a portfolio with the same architectural rigor as production systems: keep content, i18n, telemetry, and grounded retrieval verifiable through reproducible tests rather than hand-waved assertions.",
+    },
     microstore: {
       problem:
         "When a customer orders the last item online, the cashier at that branch needs to know whether it is still available to sell.",
@@ -146,6 +160,20 @@ export const caseStudiesByLang: Record<
     },
   },
   es: {
+    "my-portfolio": {
+      problem:
+        "Un portafolio de ingeniería suele reducirse a un folleto estático que oculta decisiones arquitectónicas, desalinea traducciones o introduce riesgos XSS mediante scripts en línea. cristianarando.dev resuelve esto como un motor editorial determinista en 5 idiomas con un Gemelo Digital respaldado por evidencias.",
+      architecture: [
+        "Astro 7 SSG compila todas las rutas localizadas (/en/, /es/, /de/, /ru/, /ja/), ensayos MDX, tarjetas Open Graph con Satori (1200x630), fuentes RSS, /llms.txt e índices estáticos de búsqueda.",
+        "Content-Security-Policy estricta sin scripts unsafe-inline y redirecciones por cabecera Accept-Language en el enrutador Edge de Vercel sin arranque en frío.",
+        "Motor Hybrid RAG del Gemelo Digital que combina puntuación léxica BM25 con vectores cuantizados BGE-M3 (Int8) y verificación de citas textuales en Cloudflare Workers AI.",
+        "Salvaguardas automatizadas en CI (check-i18n, tsc --noEmit, evaluación rag:eval sin conexión y auditor JSDOM post-build) verificando enlaces, metadatos e invariantes CSP.",
+      ],
+      tradeoff:
+        "Compilar estáticamente 5 idiomas y auditar el árbol HTML generado con JSDOM exige más trabajo en tiempo de build que una SPA convencional, pero elimina latencia de renderizado en servidor y garantiza cumplimiento estricto de CSP y metadatos.",
+      lesson:
+        "Aplicar la misma disciplina arquitectónica al portafolio que a un sistema de producción —tratando i18n, SEO y recuperación RAG como contratos verificables— convierte la documentación técnica en evidencia viva.",
+    },
     microstore: {
       problem:
         "Cuando alguien pide en línea la última unidad de un producto, el cajero de esa sucursal necesita saber si todavía puede venderla en el mostrador.",
@@ -276,6 +304,20 @@ export const caseStudiesByLang: Record<
     },
   },
   de: {
+    "my-portfolio": {
+      problem:
+        "Viele Entwickler-Portfolios bleiben statische Broschüren ohne nachvollziehbare Architekturentscheidungen, inkonsistente Übersetzungen oder unsichere Inline-Skripte. cristianarando.dev begegnet dem als deterministische 5-Sprachen-Plattform mit einem beleggestützten Digital Twin.",
+      architecture: [
+        "Astro 7 SSG erzeugt sämtliche Sprachrouten (/en/, /es/, /de/, /ru/, /ja/), MDX-Essays, Satori-Open-Graph-Grafiken (1200x630), RSS-Feeds, /llms.txt und statische Suchindizes.",
+        "Strenge Content-Security-Policy ohne unsafe-inline und latenzfreie Accept-Language-Weiterleitungen im Vercel-Edge-Router.",
+        "Hybride RAG-Pipeline aus lexikalischem BM25-Ranking, Int8-quantisierten BGE-M3-Vektoren und Zitat-Verifikation über Cloudflare Workers AI.",
+        "Automatisierte CI-Prüfungen (check-i18n, tsc --noEmit, rag:eval sowie Post-Build-JSDOM-Auditor) zur Absicherung aller HTML-, XML- und CSP-Invarianten.",
+      ],
+      tradeoff:
+        "Die statische Kompilierung aller fünf Sprachen samt JSDOM-Post-Build-Prüfung verlängert den Build-Schritt gegenüber einfachen SPAs, verhindert jedoch Laufzeitfehler und garantiert durchgängige CSP- und Metadaten-Integrität.",
+      lesson:
+        "Dieselben Ingenieursmaßstäbe wie bei Produktivsystemen anzulegen — mit testbaren i18n-, Sicherheits- und Retrieval-Verträgen — macht Architekturqualität unmittelbar prüfbar.",
+    },
     microstore: {
       problem:
         "Bestellt ein Kunde das letzte Stück online, muss die Kasse der Filiale erkennen können, ob es vor Ort noch verkauft werden darf.",
@@ -406,6 +448,20 @@ export const caseStudiesByLang: Record<
     },
   },
   ru: {
+    "my-portfolio": {
+      problem:
+        "Портфолио инженеров часто остаются статичными визитками со скрытыми архитектурными решениями, рассинхронизированными переводами или небезопасными встроенными скриптами. cristianarando.dev решает эту задачу как детерминированная система на 5 языков с Цифровым двойником, опирающимся на проверяемые источники.",
+      architecture: [
+        "Astro 7 SSG генерирует все локализованные маршруты (/en/, /es/, /de/, /ru/, /ja/), MDX-статьи, Open Graph-карточки через Satori (1200x630), RSS-ленты, /llms.txt и статический индекс поиска.",
+        "Строгая политика Content-Security-Policy без unsafe-inline и мгновенная маршрутизация Accept-Language на уровне Edge-роутера Vercel без холодного старта.",
+        "Гибридный движок RAG, объединяющий лексический поиск BM25, квантованные эмбеддинги BGE-M3 (Int8) и верификацию цитат через Cloudflare Workers AI.",
+        "Автоматизированный контроль качества в CI (check-i18n, tsc --noEmit, оффлайн-оценка rag:eval и пост-сборочный JSDOM-аудитор HTML/XML/CSP).",
+      ],
+      tradeoff:
+        "Статическая сборка пяти языковых версий с полной JSDOM-проверкой выходного HTML увеличивает время сборки по сравнению с обычной SPA, но гарантирует нулевые накладные расходы в рантайме и строгую целостность CSP.",
+      lesson:
+        "Применение тех же инженерных стандартов и автотестов к собственному портфолио превращает документацию системных компромиссов в проверяемый артефакт.",
+    },
     microstore: {
       problem:
         "Когда покупатель заказывает последний экземпляр товара онлайн, кассиру нужно знать, можно ли ещё продать его в магазине.",
@@ -536,6 +592,20 @@ export const caseStudiesByLang: Record<
     },
   },
   ja: {
+    "my-portfolio": {
+      problem:
+        "一般的なエンジニア向けポートフォリオは設計判断が読み取れない静的パンフレットに留まりやすく、翻訳のずれやインラインスクリプトによるXSSリスクを抱えがちです。cristianarando.dev は検証可能な根拠に基づくデジタルツインを備えた5言語対応の決定論的Webシステムとして構築しました。",
+      architecture: [
+        "Astro 7 SSG が5言語の全ルート（/en/、/es/、/de/、/ru/、/ja/）、MDX技術記事、SatoriによるOpen Graph画像（1200x630）、RSSフィード、/llms.txt、検索インデックスを一括生成します。",
+        "unsafe-inlineを完全に排除した厳格なContent-Security-Policyと、コールドスタートゼロのVercel Edge Accept-Languageリダイレクトを組み合わせました。",
+        "BM25の語彙検索とInt8量子化BGE-M3ベクトルを融合し、Cloudflare Workers AIで出典引用を検証するハイブリッドRAGデジタルツインを搭載しています。",
+        "CIパイプライン（check-i18n、tsc --noEmit、オフラインrag:eval、JSDOMによるビルド後HTML/XML/CSP監査）が設計不変条件を継続的に検証します。",
+      ],
+      tradeoff:
+        "5言語すべての静的ビルドとJSDOMによる全出力ページ検証は単純なSPAよりビルド負荷が増えるものの、エッジ配信時の実行コストをなくしCSPおよびメタデータの整合性を保証できます。",
+      lesson:
+        "ポートフォリオ自体にも本番システムと同等の自動テストと境界検証を適用することで、i18n・セキュリティ・RAG精度を客観的に維持できます。",
+    },
     microstore: {
       problem:
         "最後の1点にオンライン注文が入ったとき、店頭の担当者は、その商品を目の前のお客様に販売できるか判断する必要があります。",

@@ -1,6 +1,7 @@
 ---
 import { useTranslations, getProjectsForLang } from "../../i18n/utils";
 import ProjectCard from "../ui/cards/ProjectCard.astro";
+import ProjectComparator from "./ProjectComparator.astro";
 import PageHeading from "../ui/PageHeading.astro";
 import ListControls from "../ui/ListControls.astro";
 import ListFooter from "../ui/ListFooter.astro";
@@ -28,6 +29,8 @@ const availableCategories = (
     title={t("projects.title")}
     description={t("projects.subtitlePage")}
   />
+
+  <ProjectComparator />
 
   <ListControls
     searchInputId="projects-search"
@@ -91,10 +94,12 @@ const availableCategories = (
 
 <script>
   import { initListManager } from "../../scripts/list-manager";
+  import { initProjectComparator } from "../../scripts/project-comparator";
   import { onPageLoad } from "../../scripts/page-lifecycle";
   import { getListViewClasses } from "../../utils/list";
 
   onPageLoad((signal) => {
+    initProjectComparator(signal);
     initListManager(
       {
         containerId: "projects-container",
@@ -107,7 +112,7 @@ const availableCategories = (
         listBtnId: "view-list-btn",
         noResultsId: "no-results-state",
         paginationId: "pagination-controls",
-        itemsPerPage: 10,
+        itemsPerPage: 12,
         hasFeatured: true,
         dateRangeSelectId: "projects-date-range",
         customDateContainerId: "projects-custom-date-container",

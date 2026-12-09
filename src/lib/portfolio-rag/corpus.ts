@@ -78,6 +78,18 @@ const englishSections = {
 } as const;
 
 const projectAliases: Record<ProjectId, string[]> = {
+  "my-portfolio": [
+    "my-portfolio",
+    "portfolio engine",
+    "cristianarando.dev",
+    "digital twin",
+    "hybrid rag",
+    "bge-m3",
+    "astro",
+    "strict csp",
+    "workers ai",
+    "satori og",
+  ],
   fluenttube: [
     "fluentube",
     "british english",

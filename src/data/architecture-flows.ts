@@ -27,6 +27,7 @@ export interface ProjectArchitectureFlow {
 
 type ArchFlowProjectId = Extract<
   ProjectId,
+  | "my-portfolio"
   | "onelink-saas"
   | "fluenttube"
   | "crowdsafe-physics"
@@ -38,6 +39,125 @@ const flowsByLang: Record<
   Record<ArchFlowProjectId, ArchitectureScenario[]>
 > = {
   en: {
+    "my-portfolio": [
+      {
+        id: "rag-pipeline",
+        label: "Hybrid RAG Evidence Pipeline",
+        badge: "Retrieval · Grounded Citations",
+        description:
+          "Digital Twin queries flow through deterministic normalization, lexical+vector fusion, and strict quote-grounded verification.",
+        nodes: [
+          {
+            id: "chat-island",
+            layer: "Browser UI",
+            title: "Digital Twin Client",
+            tech: "TypeScript · Safe DOM",
+            telemetry: "No innerHTML",
+            summary:
+              "Submits the visitor question and bounded conversation turns without injecting raw HTML or unsafe inline scripts.",
+            contract:
+              "POST /api/portfolio-chat/ { question, locale, history? }",
+            invariant:
+              "Session restore validates every URL scheme and strips arbitrary markup via DOM text nodes.",
+          },
+          {
+            id: "edge-api",
+            layer: "API Boundary",
+            title: "Portfolio Chat Endpoint",
+            tech: "Astro Server Endpoint · Rate Guard",
+            telemetry: "IP Hash + CORS",
+            summary:
+              "Validates locale, request payload size, and per-client rate windows before dispatching retrieval against the canonical corpus.",
+            contract: "validateChatRequest(req) -> { query, locale, turns }",
+            invariant:
+              "Abuse guards trigger clean client retry countdowns without leaking infrastructure errors.",
+          },
+          {
+            id: "hybrid-retriever",
+            layer: "Retrieval Core",
+            title: "BM25 + Int8 BGE-M3",
+            tech: "Reciprocal Rank Fusion",
+            telemetry: "Top-K Passages",
+            summary:
+              "Combines alias-aware BM25 lexical scoring with precomputed Int8 quantized BGE-M3 embeddings over the canonical English corpus.",
+            contract: "retrieveEvidence(query) -> RankedPassages[]",
+            invariant:
+              "Private easter-egg metadata and ungrounded URLs are structurally excluded from the canonical index.",
+          },
+          {
+            id: "grounded-verifier",
+            layer: "LLM Verifier",
+            title: "Workers AI Claim Check",
+            tech: "Cloudflare Workers AI · Fallback",
+            telemetry: "Quote Entailment",
+            summary:
+              "Cross-checks synthesized claims against retrieved passages and falls back cleanly to raw evidence matches if AI quota limits hit.",
+            contract:
+              "verifyClaims(draft, passages) -> RagResult(answered | matches)",
+            invariant:
+              "Zero-evidence queries abstain instead of fabricating facts beyond the published corpus.",
+          },
+        ],
+      },
+      {
+        id: "static-csp-build",
+        label: "Strict CSP & Static Build Audit",
+        badge: "Build-Time · Zero Inline JS",
+        description:
+          "Every deployment passes static generation, Satori image synthesis, and JSDOM verification before serving at the edge.",
+        nodes: [
+          {
+            id: "astro-ssg",
+            layer: "Static Compiler",
+            title: "Astro 7 + 5-Locale Content",
+            tech: "Vite · Tailwind 4 · MDX",
+            telemetry: "5 Locales",
+            summary:
+              "Builds static HTML pages for English, Spanish, German, Russian, and Japanese from shared type-checked i18n and Zod schemas.",
+            contract: "astro build -> .vercel/output/static/{en,es,de,ru,ja}/",
+            invariant:
+              "check-i18n blocks builds whenever any locale drifts from English keys or interpolation placeholders.",
+          },
+          {
+            id: "asset-gen",
+            layer: "Static Artifacts",
+            title: "Satori OG + llms.txt Feeds",
+            tech: "Sharp · Satori · RSS",
+            telemetry: "Build-Time Assets",
+            summary:
+              "Generates 1200x630 Open Graph cards, multi-language RSS/sitemaps, llms.txt, llms-full.txt, and structured portfolio.json.",
+            contract: "GET /og/[...route].png + /llms.txt + /portfolio.json",
+            invariant:
+              "assetsInlineLimit: 0 guarantees scripts compile into cacheable external chunks.",
+          },
+          {
+            id: "jsdom-audit",
+            layer: "Post-Build Gate",
+            title: "JSDOM CSP & Link Auditor",
+            tech: "check-build.mjs",
+            telemetry: "100% HTML Sweep",
+            summary:
+              "Parses every emitted HTML and XML file to verify headings, JSON-LD, hreflang targets, internal anchors, and zero inline scripts.",
+            contract:
+              "assertZeroInlineScripts(html) && assertAllLinksResolve()",
+            invariant:
+              "Any inline executable script, on* attribute, or dangling anchor fails CI immediately.",
+          },
+          {
+            id: "vercel-edge",
+            layer: "Edge CDN",
+            title: "Vercel Static & Header Router",
+            tech: "vercel.json · Edge Rules",
+            telemetry: "0ms Cold Start",
+            summary:
+              "Serves immutable assets and routes root requests via Accept-Language edge header rules without waking serverless compute.",
+            contract: "GET / (Accept-Language) -> 307 /{locale}/ + Strict CSP",
+            invariant:
+              "script-src enforces same-origin bundles with strict security headers across every response.",
+          },
+        ],
+      },
+    ],
     "onelink-saas": [
       {
         id: "cache-hit",
@@ -509,6 +629,126 @@ const flowsByLang: Record<
     ],
   },
   es: {
+    "my-portfolio": [
+      {
+        id: "rag-pipeline",
+        label: "Pipeline Hybrid RAG con Evidencias",
+        badge: "Recuperación · Citas Verificadas",
+        description:
+          "Las consultas al Gemelo Digital pasan por normalización determinista, fusión léxica+vectorial y verificación estricta contra citas.",
+        nodes: [
+          {
+            id: "chat-island",
+            layer: "Interfaz",
+            title: "Cliente Digital Twin",
+            tech: "TypeScript · DOM Seguro",
+            telemetry: "Sin innerHTML",
+            summary:
+              "Envía la pregunta y el historial acotado de conversación sin inyectar HTML crudo ni scripts inline.",
+            contract:
+              "POST /api/portfolio-chat/ { question, locale, history? }",
+            invariant:
+              "La restauración de sesión valida cada esquema de URL y renderiza solo nodos de texto seguros.",
+          },
+          {
+            id: "edge-api",
+            layer: "Frontera API",
+            title: "Endpoint Portfolio Chat",
+            tech: "Astro Endpoint · Rate Limit",
+            telemetry: "Hash IP + CORS",
+            summary:
+              "Valida idioma, tamaño del payload y ventanas de límite por cliente antes de consultar el corpus canónico.",
+            contract: "validateChatRequest(req) -> { query, locale, turns }",
+            invariant:
+              "Los límites de abuso activan cuentas regresivas en cliente sin exponer errores internos.",
+          },
+          {
+            id: "hybrid-retriever",
+            layer: "Núcleo RAG",
+            title: "BM25 + Int8 BGE-M3",
+            tech: "Reciprocal Rank Fusion",
+            telemetry: "Top-K Pasajes",
+            summary:
+              "Combina relevancia léxica BM25 consciente de alias con embeddings Int8 BGE-M3 precalculados sobre el corpus.",
+            contract: "retrieveEvidence(query) -> RankedPassages[]",
+            invariant:
+              "El contenido privado o no publicado queda estructuralmente excluido del índice canónico.",
+          },
+          {
+            id: "grounded-verifier",
+            layer: "Verificador LLM",
+            title: "Verificación Workers AI",
+            tech: "Cloudflare Workers AI · Fallback",
+            telemetry: "Citas Auditadas",
+            summary:
+              "Contrasta cada afirmación contra los extractos recuperados y degrada limpiamente a coincidencias directas si se agota la cuota.",
+            contract:
+              "verifyClaims(draft, passages) -> RagResult(answered | matches)",
+            invariant:
+              "Las preguntas sin respaldo en el corpus se abstienen en lugar de inventar hechos.",
+          },
+        ],
+      },
+      {
+        id: "static-csp-build",
+        label: "Auditoría CSP Estricta y Build Estático",
+        badge: "Tiempo de Build · Cero JS Inline",
+        description:
+          "Cada despliegue atraviesa generación estática, síntesis de imágenes Satori y verificación JSDOM antes de llegar al Edge.",
+        nodes: [
+          {
+            id: "astro-ssg",
+            layer: "Compilador",
+            title: "Astro 7 + Contenido 5 Idiomas",
+            tech: "Vite · Tailwind 4 · MDX",
+            telemetry: "5 Idiomas",
+            summary:
+              "Genera páginas HTML estáticas para inglés, español, alemán, ruso y japonés desde esquemas Zod e i18n tipados.",
+            contract: "astro build -> .vercel/output/static/{en,es,de,ru,ja}/",
+            invariant:
+              "check-i18n detiene la compilación si algún idioma difiere de las claves o marcadores base en inglés.",
+          },
+          {
+            id: "asset-gen",
+            layer: "Artefactos",
+            title: "Satori OG + llms.txt",
+            tech: "Sharp · Satori · RSS",
+            telemetry: "Recursos Estáticos",
+            summary:
+              "Produce tarjetas Open Graph 1200x630, sitemaps/RSS multilingües, llms.txt, llms-full.txt y portfolio.json.",
+            contract: "GET /og/[...route].png + /llms.txt + /portfolio.json",
+            invariant:
+              "assetsInlineLimit: 0 obliga a compilar los scripts en fragmentos externos cacheables.",
+          },
+          {
+            id: "jsdom-audit",
+            layer: "Puerta Post-Build",
+            title: "Auditor JSDOM CSP y Enlaces",
+            tech: "check-build.mjs",
+            telemetry: "100% Páginas",
+            summary:
+              "Analiza todo HTML y XML generado para validar jerarquía h1, JSON-LD, hreflang, anclas internas y cero scripts inline.",
+            contract:
+              "assertZeroInlineScripts(html) && assertAllLinksResolve()",
+            invariant:
+              "Cualquier script ejecutable en línea, atributo on* o enlace roto falla CI de inmediato.",
+          },
+          {
+            id: "vercel-edge",
+            layer: "Red Edge",
+            title: "Vercel Edge & Cabeceras",
+            tech: "vercel.json · Reglas CDN",
+            telemetry: "0ms Arranque",
+            summary:
+              "Entrega activos inmutables y enruta la raíz según Accept-Language directamente en Edge CDN sin cómputo serverless.",
+            contract:
+              "GET / (Accept-Language) -> 307 /{locale}/ + CSP Estricta",
+            invariant:
+              "script-src exige origen propio estricto y cabeceras de endurecimiento en cada respuesta.",
+          },
+        ],
+      },
+    ],
     "onelink-saas": [
       {
         id: "cache-hit",
@@ -980,6 +1220,125 @@ const flowsByLang: Record<
     ],
   },
   de: {
+    "my-portfolio": [
+      {
+        id: "rag-pipeline",
+        label: "Hybrid-RAG Evidenz-Pipeline",
+        badge: "Retrieval · Geprüfte Zitate",
+        description:
+          "Digital-Twin-Anfragen durchlaufen deterministische Normalisierung, lexikalisch-vektorielle Fusion und Zitatprüfung.",
+        nodes: [
+          {
+            id: "chat-island",
+            layer: "Browser-UI",
+            title: "Digital-Twin-Client",
+            tech: "TypeScript · Sicheres DOM",
+            telemetry: "Kein innerHTML",
+            summary:
+              "Übermittelt Besucherfragen und begrenzte Gesprächsverläufe ohne unsichere Inline-Skripte.",
+            contract:
+              "POST /api/portfolio-chat/ { question, locale, history? }",
+            invariant:
+              "Die Sitzungswiederherstellung prüft jedes URL-Schema und rendert ausschließlich Textknoten.",
+          },
+          {
+            id: "edge-api",
+            layer: "API-Grenze",
+            title: "Portfolio-Chat-Endpunkt",
+            tech: "Astro Endpoint · Rate-Limit",
+            telemetry: "IP-Hash + CORS",
+            summary:
+              "Validiert Sprache, Nutzlastgröße und Client-Kontingente vor dem Zugriff auf das kanonische Korpus.",
+            contract: "validateChatRequest(req) -> { query, locale, turns }",
+            invariant:
+              "Schutzgrenzen aktivieren saubere Client-Countdowns ohne Preisgabe interner Infrastrukturfehler.",
+          },
+          {
+            id: "hybrid-retriever",
+            layer: "Retrieval-Kern",
+            title: "BM25 + Int8 BGE-M3",
+            tech: "Reciprocal Rank Fusion",
+            telemetry: "Top-K Passagen",
+            summary:
+              "Kombiniert aliasbewusstes BM25-Scoring mit quantisierten Int8-BGE-M3-Vektoren über das englische Korpus.",
+            contract: "retrieveEvidence(query) -> RankedPassages[]",
+            invariant:
+              "Nicht öffentliche Details und ungeprüfte Pfade bleiben strukturell vom Index ausgeschlossen.",
+          },
+          {
+            id: "grounded-verifier",
+            layer: "LLM-Prüfung",
+            title: "Workers-AI-Verifikation",
+            tech: "Cloudflare Workers AI · Fallback",
+            telemetry: "Zitatprüfung",
+            summary:
+              "Prüft generierte Aussagen gegen abgerufene Zitate und fällt bei Kontingentlimits sauber auf direkte Treffer zurück.",
+            contract:
+              "verifyClaims(draft, passages) -> RagResult(answered | matches)",
+            invariant:
+              "Fragen ohne Korpusbeleg führen zu sauberer Enthaltung statt spekulativer Antworten.",
+          },
+        ],
+      },
+      {
+        id: "static-csp-build",
+        label: "Strenge CSP & Statisches Build-Audit",
+        badge: "Build-Zeit · Kein Inline-JS",
+        description:
+          "Jedes Deployment durchläuft statische Kompilierung, Satori-Bildgenerierung und JSDOM-Prüfung vor der Edge-Auslieferung.",
+        nodes: [
+          {
+            id: "astro-ssg",
+            layer: "Static Compiler",
+            title: "Astro 7 + 5-Sprachen-Inhalte",
+            tech: "Vite · Tailwind 4 · MDX",
+            telemetry: "5 Sprachen",
+            summary:
+              "Erzeugt statisches HTML für EN, ES, DE, RU und JA aus typgeprüften i18n-Modulen und Zod-Schemas.",
+            contract: "astro build -> .vercel/output/static/{en,es,de,ru,ja}/",
+            invariant:
+              "check-i18n verhindert Builds bei fehlenden Schlüsseln oder Platzhaltern gegenüber Englisch.",
+          },
+          {
+            id: "asset-gen",
+            layer: "Build-Artefakte",
+            title: "Satori OG + llms.txt Feeds",
+            tech: "Sharp · Satori · RSS",
+            telemetry: "Statische Dateien",
+            summary:
+              "Generiert 1200x630 Open-Graph-Karten, mehrsprachige Sitemaps/RSS, llms.txt, llms-full.txt und portfolio.json.",
+            contract: "GET /og/[...route].png + /llms.txt + /portfolio.json",
+            invariant:
+              "assetsInlineLimit: 0 erzwingt externe, unveränderlich cachebare Skript-Chunks.",
+          },
+          {
+            id: "jsdom-audit",
+            layer: "Post-Build-Gate",
+            title: "JSDOM CSP- & Link-Auditor",
+            tech: "check-build.mjs",
+            telemetry: "100% HTML-Prüfung",
+            summary:
+              "Prüft jede generierte HTML- und XML-Datei auf Überschriften, JSON-LD, hreflang, Anker und Inline-Skripte.",
+            contract:
+              "assertZeroInlineScripts(html) && assertAllLinksResolve()",
+            invariant:
+              "Jedes ausführbare Inline-Skript, on*-Attribut oder tote Ziel lässt CI sofort fehlschlagen.",
+          },
+          {
+            id: "vercel-edge",
+            layer: "Edge CDN",
+            title: "Vercel Edge & Header-Router",
+            tech: "vercel.json · Edge-Regeln",
+            telemetry: "0 ms Kaltstart",
+            summary:
+              "Liefert unveränderliche Assets aus und leitet Root-Anfragen über Accept-Language direkt am Edge ohne Compute weiter.",
+            contract: "GET / (Accept-Language) -> 307 /{locale}/ + Strenge CSP",
+            invariant:
+              "script-src erlaubt ausschließlich Same-Origin-Bundles mit gehärteten Sicherheitsheadern.",
+          },
+        ],
+      },
+    ],
     "onelink-saas": [
       {
         id: "cache-hit",
@@ -1451,6 +1810,125 @@ const flowsByLang: Record<
     ],
   },
   ru: {
+    "my-portfolio": [
+      {
+        id: "rag-pipeline",
+        label: "Конвейер Hybrid RAG с цитатами",
+        badge: "Поиск · Проверка фактов",
+        description:
+          "Запросы к Цифровому двойнику проходят нормализацию, гибридное ранжирование BM25+векторы и проверку цитат.",
+        nodes: [
+          {
+            id: "chat-island",
+            layer: "Интерфейс",
+            title: "Клиент Digital Twin",
+            tech: "TypeScript · Безопасный DOM",
+            telemetry: "Без innerHTML",
+            summary:
+              "Отправляет вопрос и ограниченную историю диалога без вставки сырого HTML или встроенных скриптов.",
+            contract:
+              "POST /api/portfolio-chat/ { question, locale, history? }",
+            invariant:
+              "При восстановлении сессии проверяется каждая схема URL, а текст выводится только через textContent.",
+          },
+          {
+            id: "edge-api",
+            layer: "Граница API",
+            title: "Эндпоинт Portfolio Chat",
+            tech: "Astro Endpoint · Rate Limit",
+            telemetry: "Хэш IP + CORS",
+            summary:
+              "Проверяет локаль, размер запроса и лимиты частоты обращений перед поиском по каноническому корпусу.",
+            contract: "validateChatRequest(req) -> { query, locale, turns }",
+            invariant:
+              "При достижении лимитов клиент получает таймер ожидания без раскрытия внутренних ошибок.",
+          },
+          {
+            id: "hybrid-retriever",
+            layer: "Ядро Поиска",
+            title: "BM25 + Int8 BGE-M3",
+            tech: "Reciprocal Rank Fusion",
+            telemetry: "Top-K Фрагменты",
+            summary:
+              "Объединяет лексическое ранжирование BM25 с предвычисленными квантованными эмбеддингами Int8 BGE-M3.",
+            contract: "retrieveEvidence(query) -> RankedPassages[]",
+            invariant:
+              "Скрытые метаданные и неподтверждённые ссылки структурно исключены из канонического индекса.",
+          },
+          {
+            id: "grounded-verifier",
+            layer: "Верификатор LLM",
+            title: "Проверка Workers AI",
+            tech: "Cloudflare Workers AI · Fallback",
+            telemetry: "Сверка Цитат",
+            summary:
+              "Сверяет тезисы ответа с найденными цитатами и переключается на прямые совпадения при исчерпании квоты.",
+            contract:
+              "verifyClaims(draft, passages) -> RagResult(answered | matches)",
+            invariant:
+              "При отсутствии подтверждения в корпусе система честно воздерживается от ответа.",
+          },
+        ],
+      },
+      {
+        id: "static-csp-build",
+        label: "Строгая CSP и Аудит Сборки",
+        badge: "Этап Сборки · 0 Inline JS",
+        description:
+          "Перед выкладкой каждый релиз проходит статическую генерацию, рендер Satori и полный разбор в JSDOM.",
+        nodes: [
+          {
+            id: "astro-ssg",
+            layer: "Компилятор",
+            title: "Astro 7 + 5 Локалей",
+            tech: "Vite · Tailwind 4 · MDX",
+            telemetry: "5 Языков",
+            summary:
+              "Собирает статический HTML для 5 языков из строго типизированных словарей i18n и схем Zod.",
+            contract: "astro build -> .vercel/output/static/{en,es,de,ru,ja}/",
+            invariant:
+              "check-i18n блокирует сборку при расхождении ключей или плейсхолдеров с английской базой.",
+          },
+          {
+            id: "asset-gen",
+            layer: "Артефакты",
+            title: "Satori OG + llms.txt",
+            tech: "Sharp · Satori · RSS",
+            telemetry: "Статика CDN",
+            summary:
+              "Создаёт карточки Open Graph 1200x630, мультиязычные sitemap/RSS, llms.txt, llms-full.txt и portfolio.json.",
+            contract: "GET /og/[...route].png + /llms.txt + /portfolio.json",
+            invariant:
+              "assetsInlineLimit: 0 гарантирует вынос скриптов во внешние кэшируемые модули.",
+          },
+          {
+            id: "jsdom-audit",
+            layer: "Пост-билд Валидатор",
+            title: "Аудитор JSDOM CSP и Ссылок",
+            tech: "check-build.mjs",
+            telemetry: "100% Страниц",
+            summary:
+              "Разбирает весь сгенерированный HTML/XML, проверяя заголовки, JSON-LD, hreflang, якоря и отсутствие inline-скриптов.",
+            contract:
+              "assertZeroInlineScripts(html) && assertAllLinksResolve()",
+            invariant:
+              "Любой встроенный исполняемый скрипт, атрибут on* или битая ссылка немедленно прерывают CI.",
+          },
+          {
+            id: "vercel-edge",
+            layer: "Edge CDN",
+            title: "Роутер и Заголовки Vercel",
+            tech: "vercel.json · Edge Правила",
+            telemetry: "0 мс Старт",
+            summary:
+              "Раздаёт неизменяемые ассеты и перенаправляет корень по Accept-Language прямо на Edge без холодного запуска.",
+            contract: "GET / (Accept-Language) -> 307 /{locale}/ + Строгая CSP",
+            invariant:
+              "script-src разрешает исключительно скрипты текущего домена со строгими заголовками безопасности.",
+          },
+        ],
+      },
+    ],
     "onelink-saas": [
       {
         id: "cache-hit",
@@ -1922,6 +2400,125 @@ const flowsByLang: Record<
     ],
   },
   ja: {
+    "my-portfolio": [
+      {
+        id: "rag-pipeline",
+        label: "根拠付きハイブリッドRAGパイプライン",
+        badge: "検索 · 引用検証",
+        description:
+          "デジタルツインへの質問は決定論的正規化、語彙＋ベクトル統合検索、厳格な引用検証を経て回答されます。",
+        nodes: [
+          {
+            id: "chat-island",
+            layer: "ブラウザ UI",
+            title: "Digital Twin クライアント",
+            tech: "TypeScript · 安全な DOM",
+            telemetry: "innerHTML不使用",
+            summary:
+              "生HTMLやインラインスクリプトを挿入せず、質問と制限付きの会話履歴を安全に送信します。",
+            contract:
+              "POST /api/portfolio-chat/ { question, locale, history? }",
+            invariant:
+              "セッション復元時は全URLスキームを検証し、textContentのみでDOMを構築します。",
+          },
+          {
+            id: "edge-api",
+            layer: "API 境界",
+            title: "Portfolio Chat エンドポイント",
+            tech: "Astro Endpoint · レート制御",
+            telemetry: "IPハッシュ + CORS",
+            summary:
+              "正規コーパス検索の前に、ロケール・ペイロードサイズ・クライアント別レート制限を検証します。",
+            contract: "validateChatRequest(req) -> { query, locale, turns }",
+            invariant:
+              "制限到達時は内部エラーを露出せず、クライアントへ待機カウントダウンを返します。",
+          },
+          {
+            id: "hybrid-retriever",
+            layer: "検索コア",
+            title: "BM25 + Int8 BGE-M3",
+            tech: "Reciprocal Rank Fusion",
+            telemetry: "上位Kパッセージ",
+            summary:
+              "エイリアス対応BM25語彙スコアと事前計算済みInt8量子化BGE-M3ベクトルを統合して検索します。",
+            contract: "retrieveEvidence(query) -> RankedPassages[]",
+            invariant:
+              "非公開情報や検証外の参照先は正規コーパスインデックスから構造的に除外されます。",
+          },
+          {
+            id: "grounded-verifier",
+            layer: "LLM 検証",
+            title: "Workers AI 引用チェッカー",
+            tech: "Cloudflare Workers AI · フォールバック",
+            telemetry: "引用整合確認",
+            summary:
+              "生成された主張を取得済み引用と照合し、AI枠上限時には一致ソース一覧へ滑らかにフォールバックします。",
+            contract:
+              "verifyClaims(draft, passages) -> RagResult(answered | matches)",
+            invariant:
+              "コーパス内に根拠が存在しない質問に対しては推測せず明確に回答を控えます。",
+          },
+        ],
+      },
+      {
+        id: "static-csp-build",
+        label: "厳格なCSPと静的ビルド監査",
+        badge: "ビルド時検証 · インラインJSゼロ",
+        description:
+          "すべてのデプロイは静的生成、Satori画像生成、JSDOM監査を通過した上でEdge CDNから配信されます。",
+        nodes: [
+          {
+            id: "astro-ssg",
+            layer: "静的コンパイラ",
+            title: "Astro 7 + 5言語コンテンツ",
+            tech: "Vite · Tailwind 4 · MDX",
+            telemetry: "5言語生成",
+            summary:
+              "型チェック済みのi18n辞書とZodスキーマから、英・西・独・露・日5言語の静的HTMLを生成します。",
+            contract: "astro build -> .vercel/output/static/{en,es,de,ru,ja}/",
+            invariant:
+              "英語基準とキーまたはプレースホルダが一致しない場合、check-i18nがビルドを停止します。",
+          },
+          {
+            id: "asset-gen",
+            layer: "静的成果物",
+            title: "Satori OG + llms.txt",
+            tech: "Sharp · Satori · RSS",
+            telemetry: "ビルド時生成",
+            summary:
+              "1200x630 Open Graph画像、多言語RSS・サイトマップ、llms.txt、llms-full.txt、portfolio.jsonを生成します。",
+            contract: "GET /og/[...route].png + /llms.txt + /portfolio.json",
+            invariant:
+              "assetsInlineLimit: 0 によりスクリプトを必ず外部キャッシュ可能なチャンクへ分離します。",
+          },
+          {
+            id: "jsdom-audit",
+            layer: "ビルド後ゲート",
+            title: "JSDOM CSP・リンク監査",
+            tech: "check-build.mjs",
+            telemetry: "全ページ走査",
+            summary:
+              "生成された全HTMLとXMLを解析し、見出し・JSON-LD・hreflang・内部アンカー・インラインJS有無を検証します。",
+            contract:
+              "assertZeroInlineScripts(html) && assertAllLinksResolve()",
+            invariant:
+              "インライン実行スクリプトやon*属性、リンク切れが1件でもあれば即座にCIを失敗させます。",
+          },
+          {
+            id: "vercel-edge",
+            layer: "Edge CDN",
+            title: "Vercel 静的配信＆ヘッダールーティング",
+            tech: "vercel.json · Edgeルール",
+            telemetry: "コールドスタート 0ms",
+            summary:
+              "サーバーレス起動なしでAccept-Languageヘッダーに応じたEdgeリダイレクトと不変アセット配信を行います。",
+            contract: "GET / (Accept-Language) -> 307 /{locale}/ + 厳格CSP",
+            invariant:
+              "script-srcは同一オリジンの外部バンドルのみを許可し全応答にセキュリティヘッダーを付与します。",
+          },
+        ],
+      },
+    ],
     "onelink-saas": [
       {
         id: "cache-hit",
