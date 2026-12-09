@@ -31,8 +31,8 @@ export const home = {
   "about.p3":
     "Ich beschäftige mich aktiv mit Softwarearchitektur und Systemdesign-Praktiken, einschließlich API-Design, Clean-Architecture-Prinzipien, agilen Methoden und mehr. Ergänzend dazu vertiefe ich mein Verständnis durch Fachliteratur zur Strukturierung und Weiterentwicklung skalierbarer Systeme.",
   "about.location": "Cochabamba, Bolivien",
-  "about.expValue": "1+",
-  "about.expTitle": "Jahre Erfahrung",
+  "about.expValue": "10+",
+  "about.expTitle": "Produktivsysteme",
   "about.passionValue": "100%",
   "about.passionTitle": "Analytischer Fokus",
   "about.stratValue": "S+",

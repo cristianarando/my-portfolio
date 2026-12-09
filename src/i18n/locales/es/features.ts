@@ -63,6 +63,9 @@ export const features = {
   payload: "Tamaño de datos (KB)",
   labNote:
     "Modelo ilustrativo: las cifras son supuestos, no mediciones de este sitio.",
+  labStages: ["Navegador", "API", "Base de datos", "Respuesta"],
+  labAssumptions:
+    "Supuestos: una tasa de transferencia de 1 MB/s, 40 ms de latencia de red y 20 ms de procesamiento en el servidor. Aumentar el tamaño del payload modifica el coste de transferencia, no el coste asumido del servidor. Sigue el paso resaltado para ver dónde aparece cada coste.",
   results: "resultados",
   english: "Esta explicación editorial está disponible actualmente en inglés.",
   caseStudyTheProblem: "El problema",

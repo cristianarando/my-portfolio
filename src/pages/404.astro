@@ -1,5 +1,21 @@
 ---
 import Layout from "../layouts/Layout.astro";
+import { ui, locales } from "../i18n/ui";
+import { featureCopy } from "../i18n/features";
+import SearchIcon from "../assets/icons/search.svg";
+
+const i18n404 = Object.fromEntries(
+  locales.map((lang) => [
+    lang,
+    {
+      title: ui[lang]["404.title"],
+      subtitle: ui[lang]["404.subtitle"],
+      button: ui[lang]["404.button"],
+      search: featureCopy(lang).search,
+      homeUrl: `/${lang}/`,
+    },
+  ]),
+);
 ---
 
 <Layout
@@ -9,6 +25,7 @@ import Layout from "../layouts/Layout.astro";
 >
   <main
     id="main-content"
+    data-i18n={JSON.stringify(i18n404)}
     class="min-h-screen text-base-content flex flex-col items-center justify-center p-4 relative overflow-hidden"
   >
     <!-- Ambient Cosmic Nebula Glows -->
@@ -28,80 +45,80 @@ import Layout from "../layouts/Layout.astro";
           id="error-title"
           class="text-xl md:text-2xl font-extrabold tracking-tight"
         >
-          Page Not Found
+          {ui.en["404.title"]}
         </h2>
         <p
           id="error-subtitle"
           class="text-xs md:text-sm opacity-70 leading-relaxed"
         >
-          The page you are looking for does not exist or has been moved.
+          {ui.en["404.subtitle"]}
         </p>
       </div>
 
-      <div class="pt-4">
+      <div class="pt-4 flex flex-wrap items-center justify-center gap-3">
         <a
           id="back-button"
           href="/en/"
           class="btn btn-primary gap-2 transition-all hover:scale-105"
         >
-          Back to Home
+          {ui.en["404.button"]}
         </a>
+        <button
+          id="search-404-button"
+          type="button"
+          data-cmd-open="true"
+          class="btn btn-outline gap-2 border-base-content/20 hover:border-primary/40 transition-all"
+          aria-keyshortcuts="Control+k Meta+k"
+        >
+          <SearchIcon class="size-4 shrink-0" aria-hidden="true" />
+          <span id="search-404-label">{featureCopy("en").search}</span>
+          <kbd
+            class="hidden sm:inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono bg-base-300/70 border border-base-content/15 rounded opacity-75"
+            aria-hidden="true"
+          >
+            ⌘K
+          </kbd>
+        </button>
       </div>
     </div>
   </main>
 </Layout>
 
 <script>
-  const translations = {
-    en: {
-      title: "Page Not Found",
-      subtitle:
-        "The page you are looking for does not exist or has been moved.",
-      button: "Back to Home",
-      homeUrl: "/en/",
-    },
-    es: {
-      title: "Página no encontrada",
-      subtitle: "La página que buscas no existe o ha sido movida.",
-      button: "Volver al inicio",
-      homeUrl: "/es/",
-    },
-    de: {
-      title: "Seite nicht gefunden",
-      subtitle:
-        "Die von Ihnen gesuchte Seite existiert nicht oder wurde verschoben.",
-      button: "Zurück zur Startseite",
-      homeUrl: "/de/",
-    },
-    ja: {
-      title: "ページが見つかりません",
-      subtitle: "お探しのページは存在しないか、移動された可能性があります。",
-      button: "ホームに戻る",
-      homeUrl: "/ja/",
-    },
-    ru: {
-      title: "Страница не найдена",
-      subtitle:
-        "Страница, которую вы ищете, не существует или была перемещена.",
-      button: "На главную",
-      homeUrl: "/ru/",
-    },
-  };
+  import { onPageLoad } from "../scripts/page-lifecycle";
 
-  function localize404() {
-    const pathname = window.location.pathname;
-    const match = pathname.match(/^\/(en|es|de|ja|ru)(\/|$)/);
+  interface ErrorCopy {
+    title: string;
+    subtitle: string;
+    button: string;
+    search: string;
+    homeUrl: string;
+  }
+
+  onPageLoad(() => {
+    const main = document.getElementById("main-content");
+    const raw = main?.dataset.i18n;
+    if (!raw) return;
+
+    let translations: Record<string, ErrorCopy>;
+    try {
+      translations = JSON.parse(raw) as Record<string, ErrorCopy>;
+    } catch {
+      return;
+    }
+
+    const match = window.location.pathname.match(/^\/(en|es|de|ja|ru)(\/|$)/);
     const lang = match ? match[1] : "en";
-    const content =
-      translations[lang as keyof typeof translations] || translations.en;
+    const content = translations[lang] || translations.en;
+    if (!content) return;
 
     const titleEl = document.getElementById("error-title");
     const subtitleEl = document.getElementById("error-subtitle");
     const buttonEl = document.getElementById(
       "back-button",
-    ) as HTMLAnchorElement;
+    ) as HTMLAnchorElement | null;
+    const searchLabelEl = document.getElementById("search-404-label");
 
-    if (!titleEl) return;
     document.documentElement.lang = lang;
     if (titleEl) titleEl.textContent = content.title;
     if (subtitleEl) subtitleEl.textContent = content.subtitle;
@@ -109,8 +126,6 @@ import Layout from "../layouts/Layout.astro";
       buttonEl.textContent = content.button;
       buttonEl.href = content.homeUrl;
     }
-  }
-
-  localize404();
-  document.addEventListener("astro:page-load", localize404);
+    if (searchLabelEl) searchLabelEl.textContent = content.search;
+  });
 </script>

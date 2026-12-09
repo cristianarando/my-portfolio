@@ -31,8 +31,8 @@ export const home = {
   "about.p3":
     "API設計、クリーンアーキテクチャの原則、アジャイル開発手法など、ソフトウェアアーキテクチャやシステム設計の実践について積極的に学んでいます。また、技術書籍を通じて、スケーラブルなシステムがどのように構築され、進化していくのかについて理解を深めています。",
   "about.location": "ボリビア、コチャバンバ",
-  "about.expValue": "1+",
-  "about.expTitle": "年の経験",
+  "about.expValue": "10+",
+  "about.expTitle": "公開システム",
   "about.passionValue": "100%",
   "about.passionTitle": "分析的フォーカス",
   "about.stratValue": "S+",

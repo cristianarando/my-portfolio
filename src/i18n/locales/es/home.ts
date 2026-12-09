@@ -31,8 +31,8 @@ export const home = {
   "about.p3":
     "Estudio activamente arquitectura de software y prácticas de diseño de sistemas, incluyendo diseño de APIs, principios de Clean Architecture, Metodologías Ágiles y más. Complemento esto con literatura técnica para profundizar mi comprensión sobre cómo se estructuran y evolucionan los sistemas escalables.",
   "about.location": "Cochabamba, Bolivia",
-  "about.expValue": "1+",
-  "about.expTitle": "Años de Experiencia",
+  "about.expValue": "10+",
+  "about.expTitle": "Sistemas Desplegados",
   "about.passionValue": "100%",
   "about.passionTitle": "Enfoque Analítico",
   "about.stratValue": "S+",

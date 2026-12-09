@@ -63,6 +63,9 @@ export const features = {
   restart: "Neustart",
   payload: "Datengröße (KB)",
   labNote: "Illustratives Modell: Annahmen, keine Messungen dieser Website.",
+  labStages: ["Browser", "API", "Datenbank", "Antwort"],
+  labAssumptions:
+    "Annahmen: eine Übertragungsrate von 1 MB/s, 40 ms Netzwerklatenz und 20 ms Serverarbeit. Eine größere Nutzlast erhöht die Übertragungskosten, ändert aber nicht die angenommene Serverzeit. Folgen Sie dem hervorgehobenen Schritt, um zu sehen, wo welche Kosten entstehen.",
   results: "Ergebnisse",
   english: "Diese redaktionelle Erklärung ist derzeit auf Englisch verfügbar.",
   caseStudyTheProblem: "Das Problem",

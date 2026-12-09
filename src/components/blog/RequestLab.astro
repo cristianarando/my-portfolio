@@ -23,8 +23,8 @@ const c = featureCopy(Astro.locals.lang);
         value="100"
       />
     </label>
-    <ol class="grid grid-cols-2 sm:grid-cols-4 gap-2" lang="en">
-      {["Browser", "API", "Database", "Response"].map((stage, i) => (
+    <ol class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+      {c.labStages.map((stage, i) => (
         <li
           class="lab-stage rounded-lg border border-base-300 p-3 text-xs"
           data-stage={i}
@@ -47,12 +47,7 @@ const c = featureCopy(Astro.locals.lang);
         {c.restart}
       </button>
     </div>
-    <p lang="en" class="text-xs md:text-sm opacity-80">
-      Assumptions: a 1 MB/s transfer rate, 40 ms of network latency, and 20 ms
-      of server work. Increasing the payload changes the transfer cost; it does
-      not change the assumed server cost. Follow the highlighted step to see
-      where each cost appears.
-    </p>
+    <p class="text-xs md:text-sm opacity-80">{c.labAssumptions}</p>
   </div>
 </details>
 <script>

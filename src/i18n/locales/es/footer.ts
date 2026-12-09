@@ -11,4 +11,7 @@ export const footer = {
   "footer.backToTop": "Volver arriba",
   "footer.email": "Email",
   "footer.links": "Enlaces",
+  "footer.copyEmail": "Copiar correo",
+  "footer.copied": "¡Copiado al portapapeles!",
+  "footer.sendMsg": "Enviar mensaje",
 } as const;

@@ -34,8 +34,8 @@ export const home = {
 
   "about.location": "Cochabamba, Bolivia",
 
-  "about.expValue": "1+",
-  "about.expTitle": "Years of Experience",
+  "about.expValue": "10+",
+  "about.expTitle": "Deployed Systems",
   "about.passionValue": "100%",
   "about.passionTitle": "Analytical Focus",
   "about.stratValue": "S+",

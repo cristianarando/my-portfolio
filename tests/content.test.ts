@@ -60,6 +60,37 @@ test("vercel.json CSP enforces strict portfolio-only script-src without unsafe-i
   );
   assert.ok(robotsHeader, "CV X-Robots-Tag header must exist");
   assert.equal(robotsHeader.value, "noindex, nofollow");
+
+  assert.ok(
+    Array.isArray(vercel.redirects),
+    "vercel.json redirects must exist",
+  );
+  for (const locale of ["es", "de", "ja", "ru"]) {
+    const rule = vercel.redirects.find(
+      (r: {
+        source: string;
+        destination: string;
+        permanent: boolean;
+        has?: Array<{ type: string; key: string; value: string }>;
+      }) =>
+        r.source === "/" &&
+        r.destination === `/${locale}/` &&
+        r.permanent === false &&
+        r.has?.some(
+          (h) =>
+            h.type === "header" &&
+            h.key === "accept-language" &&
+            new RegExp(h.value).test(`${locale}-XX,en;q=0.8`),
+        ),
+    );
+    assert.ok(rule, `Edge accept-language redirect for /${locale}/ must exist`);
+  }
+  const fallbackRedirect = vercel.redirects.at(-1);
+  assert.deepEqual(fallbackRedirect, {
+    source: "/",
+    destination: "/en/",
+    permanent: false,
+  });
 });
 
 test("getReadingPaths localizes all reading paths across all supported locales", async () => {

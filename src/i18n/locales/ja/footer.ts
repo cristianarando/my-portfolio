@@ -11,4 +11,7 @@ export const footer = {
   "footer.backToTop": "トップへ戻る",
   "footer.email": "メール",
   "footer.links": "リンク集",
+  "footer.copyEmail": "メールをコピー",
+  "footer.copied": "クリップボードにコピーしました!",
+  "footer.sendMsg": "メッセージを送信",
 } as const;

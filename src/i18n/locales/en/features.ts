@@ -63,6 +63,9 @@ export const features = {
   payload: "Payload size (KB)",
   labNote:
     "An illustrative model: the numbers are assumptions, not measurements of this website.",
+  labStages: ["Browser", "API", "Database", "Response"],
+  labAssumptions:
+    "Assumptions: a 1 MB/s transfer rate, 40 ms of network latency, and 20 ms of server work. Increasing the payload changes the transfer cost; it does not change the assumed server cost. Follow the highlighted step to see where each cost appears.",
   results: "results",
   english: "This editorial explanation is currently available in English.",
   caseStudyTheProblem: "The problem",

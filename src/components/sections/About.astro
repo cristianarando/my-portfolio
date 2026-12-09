@@ -4,9 +4,11 @@ import SectionHeading from "../ui/SectionHeading.astro";
 import { Image } from "astro:assets";
 import meImage from "../../assets/images/me.webp";
 import { SITE } from "../../config/site";
+import { projectCatalog } from "../../data/projects";
 
 const { lang } = Astro.locals;
 const t = useTranslations(lang);
+const deployedCount = projectCatalog.length;
 ---
 
 <section
@@ -66,8 +68,12 @@ const t = useTranslations(lang);
             <circle cx="35" cy="80" r="2" fill="currentColor" />
           </svg>
           <div class="stat-value text-primary text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight">
-            <span class="stat-counter" data-target="1" data-suffix="+">
-              {t("about.expValue")}
+            <span
+              class="stat-counter"
+              data-target={String(deployedCount)}
+              data-suffix="+"
+            >
+              {`${deployedCount}+`}
             </span>
           </div>
           <div class="stat-title text-base-content/80 text-xs md:text-sm mt-1.5 whitespace-normal leading-tight font-medium">
