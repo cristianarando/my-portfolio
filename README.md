@@ -25,7 +25,7 @@
 
 [Test link](https://pagespeed.web.dev/analysis/https-cristianarando-dev/2z6eo1odfv?hl=en&form_factor=mobile/)
 
-[Features](#-features) · [Tech Stack](#-tech-stack) · [Getting Started](#-getting-started) · [Project Structure](#-project-structure) · [Deployment](#-deployment) · [Contributing](#-contributing)
+[Features](#-features) · [Tech Stack](#-tech-stack) · [Design System](DESIGN.md) · [Getting Started](#-getting-started) · [Project Structure](#-project-structure) · [Deployment](#-deployment) · [Contributing](#-contributing)
 
 </div>
 
@@ -41,7 +41,8 @@
 - **Projects Gallery** — Filterable project cards with category filtering (Frontend/Backend/Fullstack), search, sorting, pagination, and grid/list toggle
 - **Skills Matrix** — Categorized tech skills displayed in an icon-driven card grid with descriptions
 - **Education Hub** — Tabbed interface with Academic Background, Certifications (category selector), and Language Proficiency sections
-- **Uses Page** — Dedicated `/uses` page documenting hardware, software tools, and office setup across all 5 languages
+- **Uses Page** — Dedicated `/uses` page redesigned as an ultra-minimalist Fastfetch system telemetry blueprint across all 5 languages
+- **Machine-Readable Discovery** — Build-time static `/llms.txt`, `/llms-full.txt`, `/portfolio.json`, and `/.well-known/security.txt` endpoints
 
 ### 📝 Blog Engine
 
@@ -59,7 +60,7 @@
 - Adjustable article typography, reading width, and focus mode with local preferences
 - Saved articles, section-aware reading restoration, and completion tracking
 - Site-wide full-text search with localized results and skill evidence links
-- Seven project case studies, ordered reading paths, and a searchable bookshelf derived from existing articles
+- All 11 project architectural case studies, architectural trade-off comparator, ordered reading paths, and a searchable bookshelf derived from existing articles
 - An interactive request journey inside the framework comparison article
 - Passage links and visible article revision notes
 
@@ -74,8 +75,10 @@
 
 ### 🎨 Design System
 
-- **4 Themes** — Light, Business (dark), Dracula, Forest — with system preference detection and localStorage persistence
-- **Custom daisyUI Themes** — Handcrafted monochromatic color palettes using oklch color space for both light and dark modes
+See [DESIGN.md](DESIGN.md) for the complete visual and engineering specification.
+
+- **5 Themes** — Light, Business (dark), Sunset, Aurora, Cyberslate — with system preference detection and `localStorage` persistence
+- **Custom daisyUI Themes** — Handcrafted `oklch` color palettes across light and dark modes with `Inter Variable` + `JetBrains Mono Variable`
 - **Flash-free theme loading** — Blocking, same-origin script prevents FOUC by applying the theme before first paint
 - **Preload animation suppression** — CSS `.preload` class disables transitions during page load to eliminate non-composited animation warnings
 
@@ -152,7 +155,7 @@ graph TD
 
 ### Prerequisites
 
-- **Node.js** ≥ 22.23.4 (Node 24 recommended; see `.nvmrc`)
+- **Node.js** ≥ 26.0.0 (`26` Active LTS pinned in `.nvmrc`)
 - **pnpm 10.34.7** (pinned in `package.json`)
 
 ### Installation
@@ -324,7 +327,7 @@ graph LR
 | **Build Output Audit**    | `pnpm check:build`              | Verifies HTML, XML, CSP compliance, JSON-LD, OG images, & links       |
 | **Dependency Audit**      | `pnpm audit --audit-level=high` | Checks dependency tree for high/critical CVEs                         |
 
-The pipeline runs on **Node.js 24** with **pnpm 10.34.7** and uses `--frozen-lockfile` to guarantee reproducible installs.
+The pipeline runs on **Node.js 26** with **pnpm 10.34.7** and uses `--frozen-lockfile` to guarantee reproducible installs.
 
 > [!TIP]
 > **Before pushing or opening a PR**, run the verification suite locally to ensure the GitHub Actions workflow passes cleanly:

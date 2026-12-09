@@ -425,6 +425,37 @@ for (const lang of ["en", "es", "de", "ru", "ja"]) {
     `${lang}: indexed articles`,
   );
 }
+for (const staticArtifact of [
+  "llms.txt",
+  "llms-full.txt",
+  "portfolio.json",
+  ".well-known/security.txt",
+]) {
+  await access(path.join(root, staticArtifact)).catch(() =>
+    assert.fail(`Missing static machine-readable artifact: ${staticArtifact}`),
+  );
+}
+const secretLeakPattern = /monolith|quasar alpha|1:4:9|\b2001\b/i;
+for (const textFile of ["llms.txt", "llms-full.txt", "portfolio.json"]) {
+  const raw = await readFile(path.join(root, textFile), "utf8");
+  assert.equal(
+    secretLeakPattern.test(raw),
+    false,
+    `${textFile}: must not leak hidden easter-egg identifiers`,
+  );
+}
+const portfolioSnapshot = JSON.parse(
+  await readFile(path.join(root, "portfolio.json"), "utf8"),
+);
+assert.equal(
+  portfolioSnapshot.projects.length,
+  11,
+  "portfolio.json must include all 11 projects",
+);
+assert.ok(
+  portfolioSnapshot.articles.length >= 8,
+  "portfolio.json must include published English articles",
+);
 // Compare the rendered author portrait on non-home OG cards.
 const portraitSource = await sharp(path.resolve("src/assets/images/me.webp"))
   .resize(56, 56, { fit: "cover" })

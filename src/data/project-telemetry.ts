@@ -330,7 +330,7 @@ const telemetryByLang: Record<Lang, Record<ProjectId, ProjectTelemetry>> = {
         {
           label: "Framework",
           value: "Django MVT",
-          detail: "Python full-stack monolith",
+          detail: "Modular Python web application",
         },
         {
           label: "Database",
@@ -353,7 +353,7 @@ const telemetryByLang: Record<Lang, Record<ProjectId, ProjectTelemetry>> = {
         concurrency: "WSGI/ASGI request-bound Django transactions",
         realtime: "Server-rendered HTML forms & tables",
         security: "Django CSRF, ORM parametrization & admin auth",
-        footprint: "Cohesive Django monolith + single PostgreSQL DB",
+        footprint: "Cohesive Django MVT app + single PostgreSQL DB",
         coreTradeoff:
           "Integrated Django admin speeds up tournament CRUD delivery while limiting rich asynchronous live interactions.",
       },
