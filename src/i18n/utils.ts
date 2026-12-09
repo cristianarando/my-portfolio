@@ -11,6 +11,7 @@ import type {
   SkillCategory,
   ExperienceItem,
   UsesCategory,
+  UsesBlueprint,
 } from "@types";
 
 // ── Types ──
@@ -87,3 +88,6 @@ export const getExperienceForLang = (lang: Lang): ExperienceItem[] =>
 
 export const getUsesForLang = (lang: Lang): UsesCategory[] =>
   getLocaleData<UsesCategory[]>(lang, "uses", "uses");
+
+export const getUsesBlueprintForLang = (lang: Lang): UsesBlueprint =>
+  getLocaleData<UsesBlueprint>(lang, "uses", "usesBlueprint");

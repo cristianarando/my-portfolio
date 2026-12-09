@@ -1,4 +1,4 @@
-import type { UsesCategory } from "../../../types";
+import type { UsesBlueprint, UsesCategory } from "../../../types";
 
 export const uses: UsesCategory[] = [
   {
@@ -48,22 +48,24 @@ export const uses: UsesCategory[] = [
       },
     ],
   },
-  {
-    id: "office",
-    name: "Büroausstattung",
-    items: [
-      {
-        name: "Individueller Holzschreibtisch",
-        description:
-          "Geräumiger Schreibtisch, maßgefertigt aus lokalem Kiefernholz mit integrierter Kabelführung.",
-      },
-      {
-        name: "Ergonomischer Bürostuhl",
-        description:
-          "Netzstuhl mit hoher Rückenlehne, verstellbarer Lendenwirbelstütze und Armlehnen für lange Codierungssitzungen.",
-      },
-    ],
-  },
 ];
+
+export const usesBlueprint: UsesBlueprint = {
+  telemetryEyebrow: "// SYSTEM-TELEMETRIE (FASTFETCH BLUEPRINT)",
+  publicReposTitle: "Öffentliche Repositories",
+  rows: [
+    { label: "HOST", value: "ASUS TUF Dash F15" },
+    {
+      label: "CPU / GPU",
+      value: "Intel Core i5 11. Gen. · NVIDIA RTX 3050 · 16 GB RAM",
+    },
+    { label: "DISPLAY", value: 'ASUS 27" IPS' },
+    { label: "TASTATUR", value: "Redragon Kumara" },
+    { label: "TERMINAL", value: "Warp Terminal" },
+    { label: "EDITOR", value: "Visual Studio Code · JetBrains Mono" },
+    { label: "KI-TOOLS", value: "Antigravity & Claude Code" },
+    { label: "WISSEN", value: "Obsidian (Zettelkasten)" },
+  ],
+};
 
 export default uses;

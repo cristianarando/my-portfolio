@@ -93,3 +93,10 @@ export interface UsesCategory {
   name: string;
   items: UsesItem[];
 }
+
+/** Localized Fastfetch-style telemetry blueprint data for the /uses page. */
+export interface UsesBlueprint {
+  telemetryEyebrow: string;
+  publicReposTitle: string;
+  rows: Array<{ label: string; value: string }>;
+}

@@ -1,4 +1,4 @@
-import type { UsesCategory } from "../../../types";
+import type { UsesBlueprint, UsesCategory } from "../../../types";
 
 export const uses: UsesCategory[] = [
   {
@@ -48,22 +48,24 @@ export const uses: UsesCategory[] = [
       },
     ],
   },
-  {
-    id: "office",
-    name: "Mobiliario y Entorno",
-    items: [
-      {
-        name: "Escritorio de Madera Personalizado",
-        description:
-          "Escritorio espacioso construido a medida con madera de pino local y gestión de cables integrada.",
-      },
-      {
-        name: "Silla de Oficina Ergonómica",
-        description:
-          "Silla de malla con respaldo alto, soporte lumbar ajustable y reposabrazos para largas jornadas de programación.",
-      },
-    ],
-  },
 ];
+
+export const usesBlueprint: UsesBlueprint = {
+  telemetryEyebrow: "// TELEMETRÍA DEL SISTEMA (FASTFETCH BLUEPRINT)",
+  publicReposTitle: "Repositorios Públicos",
+  rows: [
+    { label: "EQUIPO", value: "ASUS TUF Dash F15" },
+    {
+      label: "CPU / GPU",
+      value: "Intel Core i5 11.ª gen. · NVIDIA RTX 3050 · 16 GB RAM",
+    },
+    { label: "MONITOR", value: 'ASUS 27" IPS' },
+    { label: "TECLADO", value: "Redragon Kumara" },
+    { label: "TERMINAL", value: "Warp Terminal" },
+    { label: "EDITOR", value: "Visual Studio Code · JetBrains Mono" },
+    { label: "HERRAMIENTAS IA", value: "Antigravity & Claude Code" },
+    { label: "CONOCIMIENTO", value: "Obsidian (Zettelkasten)" },
+  ],
+};
 
 export default uses;

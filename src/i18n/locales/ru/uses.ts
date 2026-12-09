@@ -1,4 +1,4 @@
-import type { UsesCategory } from "../../../types";
+import type { UsesBlueprint, UsesCategory } from "../../../types";
 
 export const uses: UsesCategory[] = [
   {
@@ -48,22 +48,24 @@ export const uses: UsesCategory[] = [
       },
     ],
   },
-  {
-    id: "office",
-    name: "Офисное окружение",
-    items: [
-      {
-        name: "Деревянный стол на заказ",
-        description:
-          "Просторный письменный стол, изготовленный на заказ из местной сосны, со встроенным кабель-менеджментом.",
-      },
-      {
-        name: "Эргономичное офисное кресло",
-        description:
-          "Сетчатое кресло с высокой спинкой, регулируемой поясничной поддержкой и подлокотниками для длительной работы.",
-      },
-    ],
-  },
 ];
+
+export const usesBlueprint: UsesBlueprint = {
+  telemetryEyebrow: "// ТЕЛЕМЕТРИЯ СИСТЕМЫ (FASTFETCH BLUEPRINT)",
+  publicReposTitle: "Открытые репозитории",
+  rows: [
+    { label: "ХОСТ", value: "ASUS TUF Dash F15" },
+    {
+      label: "CPU / GPU",
+      value: "Intel Core i5 11-го пок. · NVIDIA RTX 3050 · 16 ГБ RAM",
+    },
+    { label: "ДИСПЛЕЙ", value: 'ASUS 27" IPS' },
+    { label: "КЛАВИАТУРА", value: "Redragon Kumara" },
+    { label: "ТЕРМИНАЛ", value: "Warp Terminal" },
+    { label: "РЕДАКТОР", value: "Visual Studio Code · JetBrains Mono" },
+    { label: "ИИ-ИНСТРУМЕНТЫ", value: "Antigravity & Claude Code" },
+    { label: "БАЗА ЗНАНИЙ", value: "Obsidian (Zettelkasten)" },
+  ],
+};
 
 export default uses;

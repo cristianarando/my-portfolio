@@ -4,7 +4,7 @@ import Header from "@components/Header.astro";
 import Footer from "@components/Footer.astro";
 import Divider from "@components/ui/Divider.astro";
 import { getLocaleStaticPaths } from "@config/paths";
-import { useTranslations, getUsesForLang } from "@i18n/utils";
+import { useTranslations, getUsesBlueprintForLang } from "@i18n/utils";
 import { getRelativeLocaleUrl } from "astro:i18n";
 
 export function getStaticPaths() {
@@ -13,7 +13,18 @@ export function getStaticPaths() {
 
 const { lang } = Astro.locals;
 const t = useTranslations(lang);
-const usesCategories = getUsesForLang(lang);
+const blueprint = getUsesBlueprintForLang(lang);
+
+const PUBLIC_REPOS = [
+  {
+    label: "github/obsidian-notes",
+    href: "https://github.com/cristianarando/obsidian-notes",
+  },
+  {
+    label: "github/my-portfolio",
+    href: "https://github.com/cristianarando/my-portfolio",
+  },
+] as const;
 ---
 
 <Layout
@@ -128,60 +139,56 @@ const usesCategories = getUsesForLang(lang);
 
     <Divider />
 
-    <!-- Gear Categories List -->
-    <div class="space-y-14 mt-4">
-      {usesCategories.map((category) => (
-        <section class="space-y-6">
-          <div class="flex items-center gap-3 border-b border-base-content/10 pb-3">
-            <span class="w-1.5 h-1.5 rounded-full bg-base-content/70 shrink-0"></span>
-            <h2 class="text-base md:text-xl font-bold text-base-content tracking-tight">
-              {category.name}
-            </h2>
-          </div>
+    <!-- Ultra-Minimalist System Telemetry (Fastfetch) Blueprint -->
+    <section aria-labelledby="uses-telemetry-heading" class="mt-6 space-y-4">
+      <h2
+        id="uses-telemetry-heading"
+        class="text-xs font-mono uppercase tracking-[0.16em] text-base-content/65"
+      >
+        {blueprint.telemetryEyebrow}
+      </h2>
 
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {category.items.map((item) => (
-              <div
-                data-spotlight="true"
-                class="card relative overflow-hidden bg-base-200/90 md:bg-base-200/55 md:backdrop-blur-md border border-base-content/10 p-6 hover:border-base-content/30 hover:-translate-y-1 transition-all duration-300 group rounded-2xl"
+      <div
+        data-spotlight="true"
+        class="relative overflow-hidden rounded-2xl bg-base-200/90 md:bg-base-200/50 md:backdrop-blur-md border border-base-content/10 p-6 md:p-8 grid grid-cols-1 lg:grid-cols-[1.5fr_1fr] gap-8 items-start"
+      >
+        <!-- Left Column: Monospace Fastfetch Key-Value Specs -->
+        <dl class="space-y-2.5 font-mono text-xs md:text-[13px] relative z-10">
+          {blueprint.rows.map((row) => (
+            <div class="grid grid-cols-[112px_1fr] sm:grid-cols-[136px_1fr] gap-3 items-baseline border-b border-base-content/5 pb-2 last:border-b-0 last:pb-0">
+              <dt class="text-[11px] uppercase tracking-wider text-base-content/55">
+                {row.label}
+              </dt>
+              <dd class="text-base-content/90 font-medium break-words">
+                {row.value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+
+        <!-- Right Column: Public Repositories -->
+        <div class="lg:border-l lg:border-base-content/10 lg:pl-8 space-y-3 relative z-10">
+          <h3 class="text-[11px] font-mono uppercase tracking-[0.16em] text-base-content/60">
+            {blueprint.publicReposTitle}
+          </h3>
+          <div class="flex flex-col items-start gap-2.5">
+            {PUBLIC_REPOS.map((repo) => (
+              <a
+                href={repo.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl font-mono text-xs bg-base-100/75 border border-base-content/15 text-base-content/85 hover:border-primary/45 hover:text-primary transition-colors"
               >
-                <!-- Subtle Monochromatic Orbital Arc Watermark -->
-                <svg
-                  class="absolute -bottom-4 -right-4 w-24 h-24 text-base-content opacity-10 group-hover:opacity-30 transition-opacity duration-500 pointer-events-none select-none"
-                  viewBox="0 0 80 80"
-                  fill="none"
-                  aria-hidden="true"
-                >
-                  <circle
-                    cx="60"
-                    cy="60"
-                    r="32"
-                    stroke="currentColor"
-                    stroke-width="0.6"
-                    stroke-dasharray="2 3"
-                  ></circle>
-                  <circle cx="28" cy="60" r="1.5" fill="currentColor"></circle>
-                </svg>
-
-                <h3 class="font-bold text-sm md:text-base group-hover:text-primary transition-colors relative z-10 flex items-center gap-2">
-                  <span class="w-1.5 h-1.5 rounded-full bg-base-content/60 shrink-0"></span>
-                  {item.link ? (
-                    <a href={item.link} class="link link-hover">
-                      {item.name}
-                    </a>
-                  ) : (
-                    <span>{item.name}</span>
-                  )}
-                </h3>
-                <p class="text-xs md:text-sm opacity-80 leading-relaxed mt-2.5 relative z-10">
-                  {item.description}
-                </p>
-              </div>
+                <span>{repo.label}</span>
+                <span aria-hidden="true" class="opacity-70">
+                  ↗
+                </span>
+              </a>
             ))}
           </div>
-        </section>
-      ))}
-    </div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <Footer />

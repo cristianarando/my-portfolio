@@ -1,4 +1,4 @@
-import type { UsesCategory } from "../../../types";
+import type { UsesBlueprint, UsesCategory } from "../../../types";
 
 export const uses: UsesCategory[] = [
   {
@@ -48,22 +48,24 @@ export const uses: UsesCategory[] = [
       },
     ],
   },
-  {
-    id: "office",
-    name: "Office Setup",
-    items: [
-      {
-        name: "Custom Wooden Desk",
-        description:
-          "Spacious desk custom built from local pine wood with integrated cable management.",
-      },
-      {
-        name: "Ergonomic Office Chair",
-        description:
-          "High-back mesh chair featuring adjustable lumbar support and armrests for long coding sessions.",
-      },
-    ],
-  },
 ];
+
+export const usesBlueprint: UsesBlueprint = {
+  telemetryEyebrow: "// SYSTEM TELEMETRY (FASTFETCH BLUEPRINT)",
+  publicReposTitle: "Public Repositories",
+  rows: [
+    { label: "HOST", value: "ASUS TUF Dash F15" },
+    {
+      label: "CPU / GPU",
+      value: "Intel Core i5 11th Gen · NVIDIA RTX 3050 · 16 GB RAM",
+    },
+    { label: "DISPLAY", value: 'ASUS 27" IPS' },
+    { label: "KEYBOARD", value: "Redragon Kumara" },
+    { label: "TERMINAL", value: "Warp Terminal" },
+    { label: "EDITOR", value: "Visual Studio Code · JetBrains Mono" },
+    { label: "AI TOOLS", value: "Antigravity & Claude Code" },
+    { label: "KNOWLEDGE", value: "Obsidian (Zettelkasten)" },
+  ],
+};
 
 export default uses;
