@@ -2,9 +2,12 @@
 import { getRelativeLocaleUrl } from "astro:i18n";
 import { useTranslations, getProjectsForLang } from "../../i18n/utils";
 import { featureCopy } from "../../i18n/features";
-import { getAllProjectTelemetry } from "../../data/project-telemetry";
+import {
+  getAllProjectTelemetry,
+  type ComparisonAxes,
+} from "../../data/project-telemetry";
+import type { ProjectId } from "../../data/projects";
 import type { ComparatorProjectEntry } from "../../scripts/project-comparator";
-import type { ComparisonAxes } from "../../data/project-telemetry";
 
 const { lang } = Astro.locals;
 const t = useTranslations(lang);
@@ -17,7 +20,7 @@ const comparatorEntries: ComparatorProjectEntry[] = projects.map((project) => ({
   title: project.title,
   categoryLabel: t(`projects.${project.category}`),
   href: getRelativeLocaleUrl(lang, `projects/${project.id}`),
-  axes: telemetryMap[project.id].axes,
+  axes: telemetryMap[project.id as ProjectId].axes,
 }));
 
 const defaultA =
