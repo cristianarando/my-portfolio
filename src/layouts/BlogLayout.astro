@@ -3,6 +3,8 @@ import Layout from "@layouts/Layout.astro";
 import Header from "@components/Header.astro";
 import Footer from "@components/Footer.astro";
 import ReadingProgressBar from "@components/blog/ReadingProgressBar.astro";
+import { chatByLang } from "@i18n/chat";
+import type { Lang } from "@i18n/utils";
 import type { CollectionEntry } from "astro:content";
 
 interface Props {
@@ -11,6 +13,14 @@ interface Props {
 }
 
 const { post, wordCount } = Astro.props;
+const chatCopy = chatByLang[post.data.lang as Lang] ?? chatByLang.en;
+const chatContext = {
+  label: chatCopy.contextLabel.replace("{title}", post.data.title),
+  prompts: [
+    chatCopy.contextPostSummary.replace("{title}", post.data.title),
+    chatCopy.contextPostSystems.replace("{title}", post.data.title),
+  ],
+};
 ---
 
 <Layout
@@ -26,6 +36,7 @@ const { post, wordCount } = Astro.props;
   category={post.data.category}
   wordCount={wordCount}
   faq={post.data.faq}
+  chatContext={chatContext}
 >
   <ReadingProgressBar />
   <Header />

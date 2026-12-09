@@ -27,6 +27,7 @@ interface Props {
   noindex?: boolean;
   author?: string;
   faq?: Array<{ question: string; answer: string }>;
+  chatContext?: { label: string; prompts: readonly string[] };
 }
 
 const lang = getLang(Astro.currentLocale);
@@ -85,6 +86,10 @@ const t = useTranslations(lang);
     </div>
     <CommandPalette />
     <MonolithPortal />
-    <PortfolioChat lang={lang} article={Astro.props.type === "article"} />
+    <PortfolioChat
+      lang={lang}
+      article={Astro.props.type === "article"}
+      chatContext={Astro.props.chatContext}
+    />
   </body>
 </html>

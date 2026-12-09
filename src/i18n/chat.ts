@@ -27,6 +27,11 @@ export type ChatCopy = {
   error: string;
   source: string;
   quoteToggle: string;
+  contextLabel: string;
+  contextProjectArch: string;
+  contextProjectTradeoffs: string;
+  contextPostSummary: string;
+  contextPostSystems: string;
   repoLink: string;
   liveLink: string;
   githubLink: string;

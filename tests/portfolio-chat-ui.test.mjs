@@ -40,11 +40,19 @@ function mountChat({
   locale = "en",
   avatarSrc = "/_astro/twin.webp",
   mobile = false,
+  contextPrompts = [],
   storage = createMemoryStorage(),
   fetchImpl = async () => {
     throw new Error("Unexpected fetch");
   },
 } = {}) {
+  const contextHtml = contextPrompts.length
+    ? `<div data-chat-context>${contextPrompts
+        .map(
+          (q) => `<button type="button" data-chat-example="${q}">${q}</button>`,
+        )
+        .join("")}</div>`
+    : "";
   const dom = new JSDOM(
     `<!doctype html><html><body>
       <section data-portfolio-chat data-locale="${locale}" data-avatar-src="${avatarSrc}" data-chat-copy="">
@@ -54,6 +62,7 @@ function mountChat({
           <button type="button" data-chat-expand aria-pressed="false">Expand</button>
           <button type="button" data-chat-close>Close</button>
           <div data-chat-history>
+            ${contextHtml}
             <div data-chat-examples>
               <button type="button" data-chat-example="How does FluentTube work?">Example</button>
             </div>
@@ -231,7 +240,22 @@ test("chat UI renders clean prose, twin avatar, and discreet deduplicated chips 
 
   const answerBubble = bubbles[1];
   assert.equal(answerBubble.querySelectorAll("p > a.badge").length, 0);
-  assert.equal(answerBubble.querySelector("details"), null);
+  const quotesDetails = answerBubble.querySelector(
+    "details.portfolio-chat__quotes",
+  );
+  assert.ok(
+    quotesDetails,
+    "verified quotes accordion renders when claims exist",
+  );
+  assert.equal(quotesDetails.open, false, "quotes accordion starts collapsed");
+  assert.match(
+    quotesDetails.querySelector("summary")?.textContent ?? "",
+    /3 · Inspect verified excerpts/,
+  );
+  assert.equal(
+    quotesDetails.querySelectorAll("blockquote.portfolio-chat__quote").length,
+    3,
+  );
   assert.match(answerBubble.textContent, /local-first English practice/i);
 
   const internalChips = [
@@ -612,8 +636,10 @@ test("chat UI renders conversational replies and custom insufficient_evidence re
   assert.equal(bubbles1.length, 4);
   assert.equal(bubbles1[1].textContent, responses[0].reply);
   assert.equal(bubbles1[1].querySelectorAll("a").length, 0);
+  assert.equal(bubbles1[1].querySelector("details"), null);
   assert.equal(bubbles1[3].textContent, responses[1].reply);
   assert.equal(bubbles1[3].querySelectorAll("a").length, 0);
+  assert.equal(bubbles1[3].querySelector("details"), null);
   view1.cleanup();
 
   // Simulated navigation restores conversational bubbles safely
@@ -892,5 +918,69 @@ test("chat UI formats multi-paragraph prose, bullet lists, and bold emphasis wit
       "The Brothers Karamazov",
     ],
   );
+  view.cleanup();
+});
+
+test("chat UI submits page-aware context pills and deduplicates/escapes verified claim quotes", async () => {
+  let submittedQuestion = "";
+  const payload = {
+    mode: "hybrid-rag",
+    status: "answered",
+    corpus: "en:v1",
+    reply: "OneLink decouples writes through BullMQ.",
+    claims: [
+      {
+        text: "Claim one.",
+        sourceId: "en:project:onelink-saas:architecture",
+        quote: "Redis 7 Stack + BullMQ for async click ingestion.",
+      },
+      {
+        text: "Duplicate quote should collapse.",
+        sourceId: "en:project:onelink-saas:architecture",
+        quote: "Redis 7 Stack + BullMQ for async click ingestion.",
+      },
+      {
+        text: "Malicious script string stays inert text.",
+        sourceId: "en:project:onelink-saas:overview",
+        quote: "<script>alert(1)</script> safe excerpt",
+      },
+    ],
+    sources: [
+      {
+        id: "en:project:onelink-saas:architecture",
+        entity: "onelink-saas",
+        title: "OneLink SaaS",
+        href: "/en/projects/onelink-saas/",
+        section: "Architecture",
+        quote: "Redis 7 Stack + BullMQ for async click ingestion.",
+      },
+    ],
+  };
+
+  const view = mountChat({
+    contextPrompts: ["How is OneLink SaaS architected?"],
+    fetchImpl: async (_url, init) => {
+      submittedQuestion = JSON.parse(String(init.body)).question;
+      return new Response(JSON.stringify(payload), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    },
+  });
+
+  view.openButton.click();
+  const contextPill = view.doc.querySelector(
+    "[data-chat-context] [data-chat-example]",
+  );
+  assert.ok(contextPill);
+  contextPill.click();
+  await new Promise((resolve) => setTimeout(resolve, 25));
+
+  assert.equal(submittedQuestion, "How is OneLink SaaS architected?");
+  const bubble = view.messages.querySelectorAll(".portfolio-chat__bubble")[1];
+  const quotes = bubble.querySelectorAll("blockquote.portfolio-chat__quote");
+  assert.equal(quotes.length, 2, "duplicate quotes collapsed to unique set");
+  assert.equal(bubble.querySelectorAll("script").length, 0);
+  assert.match(quotes[1].textContent ?? "", /<script>alert\(1\)<\/script>/);
   view.cleanup();
 });

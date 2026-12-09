@@ -30,6 +30,11 @@ type Copy = Record<
   | "error"
   | "source"
   | "quoteToggle"
+  | "contextLabel"
+  | "contextProjectArch"
+  | "contextProjectTradeoffs"
+  | "contextPostSummary"
+  | "contextPostSystems"
   | "repoLink"
   | "liveLink"
   | "githubLink"
@@ -683,6 +688,58 @@ export function initPortfolioChat() {
       }
     }
 
+    function appendQuotes(
+      bubble: HTMLElement,
+      claims: RagResult["claims"],
+      sources: RagResult["sources"],
+    ) {
+      if (!claims.length) return;
+      const sourceById = new Map(sources.map((source) => [source.id, source]));
+      const seenQuotes = new Set<string>();
+      const items: Array<{ quote: string; source?: EvidenceItem }> = [];
+
+      for (const claim of claims) {
+        const quote = claim.quote.trim();
+        if (!quote || seenQuotes.has(quote)) continue;
+        seenQuotes.add(quote);
+        items.push({ quote, source: sourceById.get(claim.sourceId) });
+        if (items.length >= 4) break;
+      }
+      if (!items.length) return;
+
+      const details = document.createElement("details");
+      details.className = "portfolio-chat__quotes";
+
+      const summary = document.createElement("summary");
+      summary.className = "portfolio-chat__quotes-summary";
+      summary.textContent = `\u2713 ${items.length} · ${c.quoteToggle}`;
+      details.append(summary);
+
+      const list = document.createElement("div");
+      list.className = "portfolio-chat__quotes-list";
+
+      for (const item of items) {
+        const blockquote = document.createElement("blockquote");
+        blockquote.className = "portfolio-chat__quote";
+
+        if (item.source) {
+          const cite = document.createElement("cite");
+          cite.className = "portfolio-chat__quote-cite";
+          cite.textContent = `${item.source.title} · ${item.source.section}`;
+          blockquote.append(cite);
+        }
+
+        const textSpan = document.createElement("span");
+        textSpan.className = "portfolio-chat__quote-text";
+        textSpan.textContent = `\u201C${item.quote}\u201D`;
+        blockquote.append(textSpan);
+        list.append(blockquote);
+      }
+
+      details.append(list);
+      bubble.append(details);
+    }
+
     function draw(result: RagResult) {
       const daily = result.notice?.kind === "daily_quota";
       const bubble = speech(
@@ -700,6 +757,7 @@ export function initPortfolioChat() {
           result.reply?.trim() ||
           result.claims.map((claim) => claim.text).join("\n\n");
         appendFormattedProse(bubble, prose);
+        appendQuotes(bubble, result.claims, result.sources);
         appendChips(bubble, result.sources);
       } else if (!daily && result.status === "conversational") {
         appendFormattedProse(bubble, result.reply ?? "");
@@ -871,18 +929,20 @@ export function initPortfolioChat() {
       },
       { signal },
     );
-    required("examples").addEventListener(
-      "click",
-      (event) => {
-        const button = (event.target as HTMLElement).closest<HTMLButtonElement>(
-          "[data-chat-example]",
-        );
-        if (button?.dataset.chatExample) {
-          void submit(button.dataset.chatExample);
-        }
-      },
-      { signal },
-    );
+    const handleSuggestedClick = (event: MouseEvent) => {
+      const button = (event.target as HTMLElement).closest<HTMLButtonElement>(
+        "[data-chat-example]",
+      );
+      if (button?.dataset.chatExample) {
+        void submit(button.dataset.chatExample);
+      }
+    };
+    required("examples").addEventListener("click", handleSuggestedClick, {
+      signal,
+    });
+    root
+      .querySelector<HTMLElement>("[data-chat-context]")
+      ?.addEventListener("click", handleSuggestedClick, { signal });
     return () => {
       tearingDown = true;
       active?.abort();

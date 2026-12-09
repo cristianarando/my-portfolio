@@ -28,6 +28,12 @@ export const chat = {
   error: "No pude cargar el chat. Inténtalo otra vez o usa el buscador.",
   source: "Ver fuente",
   quoteToggle: "Ver citas verificadas",
+  contextLabel: "Contexto: {title}",
+  contextProjectArch: "¿Cómo está diseñada la arquitectura de {title}?",
+  contextProjectTradeoffs: "¿Cuáles son los principales trade-offs en {title}?",
+  contextPostSummary: "Resume la tesis principal de {title}",
+  contextPostSystems:
+    "¿Cómo se conecta {title} con el trabajo de ingeniería de Cristian?",
   repoLink: "Repositorio",
   liveLink: "Demo en vivo",
   githubLink: "GitHub",

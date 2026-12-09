@@ -26,6 +26,12 @@ export const chat = {
   error: "I couldn’t load the chat. Try again or use portfolio search.",
   source: "View source",
   quoteToggle: "Inspect verified excerpts",
+  contextLabel: "Context: {title}",
+  contextProjectArch: "How is {title} architected?",
+  contextProjectTradeoffs: "What are the key trade-offs in {title}?",
+  contextPostSummary: "Summarize the main thesis of {title}",
+  contextPostSystems:
+    "How does {title} connect to Cristian's engineering work?",
   repoLink: "Repository",
   liveLink: "Live demo",
   githubLink: "GitHub",

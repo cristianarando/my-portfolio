@@ -28,6 +28,12 @@ export const chat = {
     "チャットを読み込めませんでした。再試行するかサイト内検索をご利用ください。",
   source: "ソースを見る",
   quoteToggle: "検証済みの引用を表示",
+  contextLabel: "コンテキスト: {title}",
+  contextProjectArch: "{title} のアーキテクチャ構成はどうなっていますか？",
+  contextProjectTradeoffs: "{title} における主な設計トレードオフは何ですか？",
+  contextPostSummary: "『{title}』の要点を要約してください",
+  contextPostSystems:
+    "『{title}』はクリスティアンのシステム開発にどうつながっていますか？",
   repoLink: "リポジトリ",
   liveLink: "ライブデモ",
   githubLink: "GitHub",

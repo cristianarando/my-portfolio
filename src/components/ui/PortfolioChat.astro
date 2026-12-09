@@ -7,8 +7,9 @@ import twinAvatar from "../../assets/images/digital-twin-avatar.webp";
 interface Props {
   lang: Lang;
   article: boolean;
+  chatContext?: { label: string; prompts: readonly string[] };
 }
-const { lang, article } = Astro.props;
+const { lang, article, chatContext } = Astro.props;
 const c = chatByLang[lang];
 const avatar = await getImage({
   src: twinAvatar,
@@ -159,6 +160,24 @@ const avatar = await getImage({
             {c.intro}
           </p>
         </div>
+        {chatContext && chatContext.prompts.length > 0 && (
+          <div class="portfolio-chat__context mt-2.5" data-chat-context>
+            <p class="portfolio-chat__context-label font-mono">
+              {chatContext.label}
+            </p>
+            <div class="grid gap-1.5">
+              {chatContext.prompts.map((question) => (
+                <button
+                  class="portfolio-chat__context-pill"
+                  type="button"
+                  data-chat-example={question}
+                >
+                  {question}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         <div class="grid gap-1.5 mt-2.5" data-chat-examples>
           {c.examples.map((question) => (
             <button
@@ -375,6 +394,94 @@ const avatar = await getImage({
       var(--color-base-content) 38%,
       transparent
     );
+  }
+  .portfolio-chat__context {
+    padding: 0.55rem 0.65rem;
+    border-radius: 0.75rem;
+    border: 1px solid color-mix(in oklch, var(--color-primary) 24%, transparent);
+    background: color-mix(in oklch, var(--color-primary) 6%, transparent);
+  }
+  .portfolio-chat__context-label {
+    font-size: 0.66rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--color-primary);
+    opacity: 0.88;
+    margin-bottom: 0.4rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .portfolio-chat__context-pill {
+    width: 100%;
+    text-align: left;
+    border-radius: 0.6rem;
+    border: 1px solid
+      color-mix(in oklch, var(--color-base-content) 14%, transparent);
+    background: color-mix(in oklch, var(--color-base-100) 72%, transparent);
+    padding: 0.42rem 0.65rem;
+    font-size: 0.74rem;
+    line-height: 1.35;
+    color: var(--color-base-content);
+    cursor: pointer;
+    transition:
+      background-color 0.15s ease,
+      border-color 0.15s ease;
+  }
+  .portfolio-chat__context-pill:hover {
+    border-color: color-mix(in oklch, var(--color-primary) 45%, transparent);
+    background: color-mix(in oklch, var(--color-base-200) 88%, transparent);
+  }
+  .portfolio-chat :global(.portfolio-chat__quotes) {
+    margin-top: 0.6rem;
+    padding-top: 0.45rem;
+    border-top: 1px dashed
+      color-mix(in oklch, var(--color-base-content) 12%, transparent);
+  }
+  .portfolio-chat :global(.portfolio-chat__quotes-summary) {
+    cursor: pointer;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.02em;
+    color: color-mix(in oklch, var(--color-base-content) 72%, transparent);
+    user-select: none;
+    list-style: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+  .portfolio-chat
+    :global(.portfolio-chat__quotes-summary::-webkit-details-marker) {
+    display: none;
+  }
+  .portfolio-chat :global(.portfolio-chat__quotes-summary:hover) {
+    color: var(--color-primary);
+  }
+  .portfolio-chat :global(.portfolio-chat__quotes-list) {
+    margin-top: 0.45rem;
+    display: grid;
+    gap: 0.45rem;
+  }
+  .portfolio-chat :global(.portfolio-chat__quote) {
+    margin: 0;
+    padding: 0.38rem 0.6rem;
+    border-left: 2px solid
+      color-mix(in oklch, var(--color-primary) 40%, transparent);
+    background: color-mix(in oklch, var(--color-base-100) 55%, transparent);
+    border-radius: 0 0.45rem 0.45rem 0;
+    display: grid;
+    gap: 0.18rem;
+  }
+  .portfolio-chat :global(.portfolio-chat__quote-cite) {
+    font-style: normal;
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    color: color-mix(in oklch, var(--color-base-content) 62%, transparent);
+  }
+  .portfolio-chat :global(.portfolio-chat__quote-text) {
+    font-size: 0.72rem;
+    line-height: 1.45;
+    color: color-mix(in oklch, var(--color-base-content) 86%, transparent);
   }
   @media (max-width: 30rem) {
     .portfolio-chat__dialog {

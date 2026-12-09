@@ -29,6 +29,12 @@ export const chat = {
     "Der Chat konnte nicht geladen werden. Versuche es erneut oder nutze die Suche.",
   source: "Quelle ansehen",
   quoteToggle: "Geprüfte Auszüge ansehen",
+  contextLabel: "Kontext: {title}",
+  contextProjectArch: "Wie ist die Architektur von {title} aufgebaut?",
+  contextProjectTradeoffs: "Welche zentralen Trade-offs stecken in {title}?",
+  contextPostSummary: "Fasse die Kernthese von {title} zusammen",
+  contextPostSystems:
+    "Wie hängt {title} mit Cristians Systemarchitektur-Arbeit zusammen?",
   repoLink: "Repository",
   liveLink: "Live-Demo",
   githubLink: "GitHub",

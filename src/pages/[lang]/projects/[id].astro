@@ -5,6 +5,7 @@ import Footer from "../../../components/Footer.astro";
 import ReadingProgressBar from "../../../components/blog/ReadingProgressBar.astro";
 import ProjectDetail from "../../../components/projects/ProjectDetail.astro";
 import { getProjectsForLang, type Lang } from "../../../i18n/utils";
+import { chatByLang } from "../../../i18n/chat";
 import { languages } from "../../../i18n/ui";
 import { projectCatalog } from "../../../data/projects";
 import fallbackImage from "../../../assets/images/website.webp";
@@ -22,6 +23,14 @@ const images = import.meta.glob<{ default: ImageMetadata }>(
 const imageImporter = images[project.image];
 const imageModule = imageImporter ? await imageImporter() : null;
 const projectImage = imageModule?.default || fallbackImage;
+const chatCopy = chatByLang[lang as Lang] ?? chatByLang.en;
+const chatContext = {
+  label: chatCopy.contextLabel.replace("{title}", project.title),
+  prompts: [
+    chatCopy.contextProjectArch.replace("{title}", project.title),
+    chatCopy.contextProjectTradeoffs.replace("{title}", project.title),
+  ],
+};
 ---
 
 <Layout
@@ -30,6 +39,7 @@ const projectImage = imageModule?.default || fallbackImage;
   image={projectImage}
   imageAlt={project.title}
   type="article"
+  chatContext={chatContext}
 >
   <ReadingProgressBar />
   <Header />
