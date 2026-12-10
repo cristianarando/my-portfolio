@@ -29,6 +29,7 @@ interface Props {
   author?: string;
   faq?: Array<{ question: string; answer: string }>;
   chatContext?: { label: string; prompts: readonly string[] };
+  hideChat?: boolean;
 }
 
 const lang = getLang(Astro.currentLocale);
@@ -88,10 +89,12 @@ const t = useTranslations(lang);
     <CommandPalette />
     <QuasarAlphaTrigger />
     <MonolithPortal />
-    <PortfolioChat
-      lang={lang}
-      article={Astro.props.type === "article"}
-      chatContext={Astro.props.chatContext}
-    />
+    {!Astro.props.hideChat && (
+      <PortfolioChat
+        lang={lang}
+        article={Astro.props.type === "article"}
+        chatContext={Astro.props.chatContext}
+      />
+    )}
   </body>
 </html>

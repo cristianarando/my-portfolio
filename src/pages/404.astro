@@ -11,6 +11,11 @@ const i18n404 = Object.fromEntries(
       title: ui[lang]["404.title"],
       subtitle: ui[lang]["404.subtitle"],
       button: ui[lang]["404.button"],
+      sector: ui[lang]["404.sector"],
+      probes: ui[lang]["404.probes"],
+      reset: ui[lang]["404.reset"],
+      dragHint: ui[lang]["404.dragHint"],
+      launchVelocity: ui[lang]["404.launchVelocity"],
       search: featureCopy(lang).search,
       homeUrl: `/${lang}/`,
     },
@@ -22,25 +27,57 @@ const i18n404 = Object.fromEntries(
   title="404 | Page Not Found"
   description="Page not found"
   noindex={true}
+  hideChat={true}
 >
   <main
     id="main-content"
     data-i18n={JSON.stringify(i18n404)}
-    class="min-h-screen text-base-content flex flex-col items-center justify-center p-4 relative overflow-hidden"
+    data-launch-label={ui.en["404.launchVelocity"]}
+    class="min-h-screen text-base-content flex flex-col items-center justify-center p-4 relative overflow-hidden select-none"
   >
-    <!-- Ambient Cosmic Nebula Glows -->
-    <div class="absolute top-1/4 left-1/4 w-75 h-75 rounded-full bg-primary/5 blur-[80px] pointer-events-none"></div>
-    <div class="absolute bottom-1/4 right-1/4 w-87.5 h-87.5 rounded-full bg-secondary/3 blur-[100px] pointer-events-none"></div>
+    <!-- Interactive 2D Gravity Well Canvas -->
+    <canvas
+      data-gravity-404
+      class="absolute inset-0 w-full h-full cursor-crosshair touch-none z-0"
+      aria-hidden="true"
+    ></canvas>
 
-    <div class="z-10 text-center max-w-lg space-y-6">
-      <div class="relative inline-block">
-        <h1 class="text-8xl md:text-9xl font-extrabold tracking-widest bg-linear-to-r from-primary via-neutral-content to-secondary bg-clip-text text-transparent opacity-90 select-none">
-          404
-        </h1>
-        <div class="absolute inset-0 bg-linear-to-r from-primary/20 via-neutral-content/20 to-secondary/20 blur-xl -z-10"></div>
+    <!-- Top Observatory HUD -->
+    <div class="absolute top-4 inset-x-4 md:inset-x-8 flex flex-wrap items-center justify-between gap-2 z-20 pointer-events-none">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-base-content/15 bg-base-200/75 backdrop-blur-md font-mono text-[10px] tracking-wider uppercase text-base-content/75">
+        <span class="size-1.5 rounded-full bg-primary animate-pulse"></span>
+        <span id="sector-404-label">{ui.en["404.sector"]}</span>
       </div>
 
-      <div class="space-y-2">
+      <div class="inline-flex items-center gap-2.5 px-3 py-1 rounded-full border border-base-content/15 bg-base-200/75 backdrop-blur-md font-mono text-[10px] tracking-wider uppercase text-base-content/80 pointer-events-auto">
+        <span>
+          <span id="probes-404-label">{ui.en["404.probes"]}</span>:{" "}
+          <strong data-gravity-count class="text-primary">
+            03
+          </strong>
+        </span>
+        <span class="h-3 w-px bg-base-content/15" aria-hidden="true"></span>
+        <button
+          type="button"
+          data-gravity-reset
+          data-sound-custom
+          class="inline-flex items-center gap-1 hover:text-primary transition-colors cursor-pointer"
+        >
+          <span aria-hidden="true">↺</span>
+          <span id="reset-404-label">{ui.en["404.reset"]}</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="z-10 text-center max-w-lg space-y-5 pointer-events-none mt-12">
+      <div class="relative inline-flex items-center justify-center">
+        <h1 class="text-7xl sm:text-8xl md:text-9xl font-extrabold tracking-widest bg-linear-to-r from-primary via-neutral-content to-secondary bg-clip-text text-transparent opacity-95 select-none">
+          404
+        </h1>
+        <div class="absolute -inset-6 rounded-full bg-radial from-primary/12 via-transparent to-transparent blur-xl -z-10"></div>
+      </div>
+
+      <div class="space-y-2 pt-2">
         <h2
           id="error-title"
           class="text-xl md:text-2xl font-extrabold tracking-tight"
@@ -49,13 +86,19 @@ const i18n404 = Object.fromEntries(
         </h2>
         <p
           id="error-subtitle"
-          class="text-xs md:text-sm opacity-70 leading-relaxed"
+          class="text-xs md:text-sm opacity-75 leading-relaxed"
         >
           {ui.en["404.subtitle"]}
         </p>
+        <p
+          id="drag-404-hint"
+          class="text-[11px] font-mono text-base-content/55 tracking-wide"
+        >
+          {ui.en["404.dragHint"]}
+        </p>
       </div>
 
-      <div class="pt-4 flex flex-wrap items-center justify-center gap-3">
+      <div class="pt-3 flex flex-wrap items-center justify-center gap-3 pointer-events-auto">
         <a
           id="back-button"
           href="/en/"
@@ -67,7 +110,7 @@ const i18n404 = Object.fromEntries(
           id="search-404-button"
           type="button"
           data-cmd-open="true"
-          class="btn btn-outline gap-2 border-base-content/20 hover:border-primary/40 transition-all"
+          class="btn btn-outline gap-2 border-base-content/20 hover:border-primary/40 bg-base-100/60 backdrop-blur-sm transition-all"
           aria-keyshortcuts="Control+k Meta+k"
         >
           <SearchIcon class="size-4 shrink-0" aria-hidden="true" />
@@ -86,46 +129,59 @@ const i18n404 = Object.fromEntries(
 
 <script>
   import { onPageLoad } from "../scripts/page-lifecycle";
+  import { initGravity404 } from "../scripts/gravity-404";
 
   interface ErrorCopy {
     title: string;
     subtitle: string;
     button: string;
+    sector: string;
+    probes: string;
+    reset: string;
+    dragHint: string;
+    launchVelocity: string;
     search: string;
     homeUrl: string;
   }
 
-  onPageLoad(() => {
+  onPageLoad((signal) => {
     const main = document.getElementById("main-content");
     const raw = main?.dataset.i18n;
-    if (!raw) return;
-
-    let translations: Record<string, ErrorCopy>;
-    try {
-      translations = JSON.parse(raw) as Record<string, ErrorCopy>;
-    } catch {
-      return;
+    if (raw && main) {
+      try {
+        const translations = JSON.parse(raw) as Record<string, ErrorCopy>;
+        const match = window.location.pathname.match(
+          /^\/(en|es|de|ja|ru)(\/|$)/,
+        );
+        const lang = match ? match[1] : "en";
+        const content = translations[lang] || translations.en;
+        if (content) {
+          document.documentElement.lang = lang;
+          main.dataset.launchLabel = content.launchVelocity;
+          const setText = (id: string, value: string) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = value;
+          };
+          setText("error-title", content.title);
+          setText("error-subtitle", content.subtitle);
+          setText("sector-404-label", content.sector);
+          setText("probes-404-label", content.probes);
+          setText("reset-404-label", content.reset);
+          setText("drag-404-hint", content.dragHint);
+          setText("search-404-label", content.search);
+          const buttonEl = document.getElementById(
+            "back-button",
+          ) as HTMLAnchorElement | null;
+          if (buttonEl) {
+            buttonEl.textContent = content.button;
+            buttonEl.href = content.homeUrl;
+          }
+        }
+      } catch {
+        /* Fallback to English default copy. */
+      }
     }
 
-    const match = window.location.pathname.match(/^\/(en|es|de|ja|ru)(\/|$)/);
-    const lang = match ? match[1] : "en";
-    const content = translations[lang] || translations.en;
-    if (!content) return;
-
-    const titleEl = document.getElementById("error-title");
-    const subtitleEl = document.getElementById("error-subtitle");
-    const buttonEl = document.getElementById(
-      "back-button",
-    ) as HTMLAnchorElement | null;
-    const searchLabelEl = document.getElementById("search-404-label");
-
-    document.documentElement.lang = lang;
-    if (titleEl) titleEl.textContent = content.title;
-    if (subtitleEl) subtitleEl.textContent = content.subtitle;
-    if (buttonEl) {
-      buttonEl.textContent = content.button;
-      buttonEl.href = content.homeUrl;
-    }
-    if (searchLabelEl) searchLabelEl.textContent = content.search;
+    initGravity404(signal);
   });
 </script>

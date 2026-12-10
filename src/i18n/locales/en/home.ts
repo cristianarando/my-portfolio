@@ -158,6 +158,11 @@ export const home = {
   "404.subtitle":
     "The page you are looking for does not exist or has been moved.",
   "404.button": "Back to Home",
+  "404.sector": "SECTOR 404 // GRAVITY WELL",
+  "404.probes": "Orbiting probes",
+  "404.reset": "Reset",
+  "404.dragHint": "Drag anywhere to slingshot a probe into orbit",
+  "404.launchVelocity": "LAUNCH · v =",
   "accessibility.skipToContent": "Skip to main content",
   "blog.fallbackWarning":
     "This article is not available in English. Showing the version in {lang}.",

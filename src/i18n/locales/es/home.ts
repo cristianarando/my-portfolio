@@ -144,6 +144,11 @@ export const home = {
   "404.title": "Página no encontrada",
   "404.subtitle": "La página que buscas no existe o ha sido movida.",
   "404.button": "Volver al inicio",
+  "404.sector": "SECTOR 404 // POZO GRAVITATORIO",
+  "404.probes": "Sondas en órbita",
+  "404.reset": "Reiniciar",
+  "404.dragHint": "Arrastra en el espacio para lanzar una sonda en órbita",
+  "404.launchVelocity": "LANZAR · v =",
   "accessibility.skipToContent": "Saltar al contenido principal",
   "blog.fallbackWarning":
     "Este artículo no está disponible en Español. Mostrando la versión en {lang}.",

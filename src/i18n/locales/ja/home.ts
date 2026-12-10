@@ -143,6 +143,11 @@ export const home = {
   "404.title": "ページが見つかりません",
   "404.subtitle": "お探しのページは存在しないか、移動された可能性があります。",
   "404.button": "ホームに戻る",
+  "404.sector": "SECTOR 404 // 重力井戸",
+  "404.probes": "周回プローブ",
+  "404.reset": "リセット",
+  "404.dragHint": "ドラッグしてプローブを軌道へ射出",
+  "404.launchVelocity": "射出 · v =",
   "accessibility.skipToContent": "メインコンテンツにスキップ",
   "blog.fallbackWarning":
     "この記事は日本語では利用できません。{lang}のバージョンを表示しています。",

@@ -147,6 +147,11 @@ export const home = {
   "404.subtitle":
     "Die von Ihnen gesuchte Seite existiert nicht oder wurde verschoben.",
   "404.button": "Zurück zur Startseite",
+  "404.sector": "SEKTOR 404 // GRAVITATIONSFELD",
+  "404.probes": "Sonden im Orbit",
+  "404.reset": "Zurücksetzen",
+  "404.dragHint": "Ziehen, um eine Sonde in den Orbit zu katapultieren",
+  "404.launchVelocity": "START · v =",
   "accessibility.skipToContent": "Zum Hauptinhalt springen",
   "blog.fallbackWarning":
     "Dieser Artikel ist nicht auf Deutsch verfügbar. Es wird die Version in {lang} angezeigt.",
