@@ -18,17 +18,10 @@ const pathname = Astro.url.pathname;
 const isHome = pathname === homeUrl || pathname === homeUrl.replace(/\/$/, "");
 const isProjects = pathname.startsWith(projectsUrl);
 const isBlog = pathname.startsWith(blogUrl);
-const activeNavId = isProjects
-  ? "projects"
-  : isBlog
-    ? "blog"
-    : isHome
-      ? "home"
-      : null;
+const activeNavId = isProjects ? "projects" : isBlog ? "blog" : null;
 const pageCurrentId = isProjects ? "projects" : isBlog ? "blog" : null;
 
 const NAV_LINKS = [
-  { id: "home", href: homeUrl, label: t("nav.home") },
   { id: "about", href: `${homeUrl}#about`, label: t("nav.about") },
   { id: "education", href: `${homeUrl}#education`, label: t("nav.education") },
   {
@@ -78,7 +71,9 @@ const NAV_LINKS = [
       </details>
       <a
         href={homeUrl}
-        class="lg:text-xl font-bold ml-2 lg:ml-0 whitespace-nowrap"
+        aria-current={isHome ? "page" : undefined}
+        title={t("nav.home")}
+        class="lg:text-xl font-bold ml-2 lg:ml-0 whitespace-nowrap hover:text-primary transition-colors"
       >
         {t("home.name")}
       </a>

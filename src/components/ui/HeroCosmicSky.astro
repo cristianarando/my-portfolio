@@ -26,17 +26,17 @@ const distantStars = Array.from({ length: 165 }, () => {
 });
 ---
 
-<!-- Ambient Galactic Dust Band (Pure CSS radial gradients, zero expensive feGaussianBlur passes) -->
+<!-- Ambient Galactic Dust Band & Interactive Nebula Spotlight (Masked vertically so light never clips against header or divider) -->
 <div
-  class="hero-galactic-band absolute inset-0 pointer-events-none opacity-45"
+  class="hero-atmosphere-mask absolute inset-0 pointer-events-none"
   aria-hidden="true"
-></div>
-
-<!-- Interactive Cosmic Nebula Spotlight (Follows mouse, adapts to theme colors) -->
-<div
-  class="absolute inset-0 pointer-events-none opacity-0 group-hover/hero:opacity-100 transition-opacity duration-700"
-  style="background: radial-gradient(800px circle at var(--mouse-x) var(--mouse-y), color-mix(in oklch, var(--color-primary) 10%, transparent) 0%, color-mix(in oklch, var(--color-secondary) 3%, transparent) 50%, transparent 80%);"
-></div>
+>
+  <div class="hero-galactic-band absolute inset-0 opacity-45"></div>
+  <div
+    class="absolute inset-0 opacity-0 group-hover/hero:opacity-100 transition-opacity duration-700"
+    style="background: radial-gradient(580px circle at var(--mouse-x) var(--mouse-y), color-mix(in oklch, var(--color-primary) 9%, transparent) 0%, color-mix(in oklch, var(--color-secondary) 3%, transparent) 42%, transparent 72%);"
+  ></div>
+</div>
 
 <!-- Crisp Distant Starfield along Galactic Plane -->
 <svg
@@ -64,6 +64,23 @@ const distantStars = Array.from({ length: 165 }, () => {
 </svg>
 
 <style>
+  .hero-atmosphere-mask {
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      transparent 0%,
+      black 16%,
+      black 82%,
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to bottom,
+      transparent 0%,
+      black 16%,
+      black 82%,
+      transparent 100%
+    );
+  }
+
   .hero-galactic-band {
     background:
       radial-gradient(

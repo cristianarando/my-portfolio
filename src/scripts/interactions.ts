@@ -181,7 +181,6 @@ export function initInteractions(signal: AbortSignal): () => void {
 
   // ── 5. Home Section Scrollspy (lightweight IntersectionObserver) ──
   const spyIds = [
-    "home",
     "about",
     "education",
     "experience",
@@ -199,22 +198,22 @@ export function initInteractions(signal: AbortSignal): () => void {
       ...document.querySelectorAll<HTMLElement>("[data-nav-section]"),
     ];
     const visible = new Set<string>();
-    let currentSpy = "home";
+    let currentSpy: string | null = null;
 
-    const setActiveNav = (activeId: string) => {
+    const setActiveNav = (activeId: string | null) => {
       if (currentSpy === activeId) return;
       currentSpy = activeId;
       for (const link of navLinks) {
         link.classList.toggle(
           "nav-link-active",
-          link.dataset.navSection === activeId,
+          activeId !== null && link.dataset.navSection === activeId,
         );
       }
     };
 
     const pickActiveSection = () => {
       if (window.scrollY < 48) {
-        setActiveNav("home");
+        setActiveNav(null);
         return;
       }
       if (visible.size === 0) return;
@@ -248,7 +247,7 @@ export function initInteractions(signal: AbortSignal): () => void {
     window.addEventListener(
       "scroll",
       () => {
-        if (window.scrollY < 48) setActiveNav("home");
+        if (window.scrollY < 48) setActiveNav(null);
       },
       { passive: true, signal },
     );
