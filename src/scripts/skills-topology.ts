@@ -97,6 +97,9 @@ export function setupSkillsTopology(
   const inspectorProjects = root.querySelector<HTMLElement>(
     "[data-topo-projects]",
   );
+  const projectCountEl = root.querySelector<HTMLElement>(
+    "[data-topo-project-count]",
+  );
   const inspectorEmpty = root.querySelector<HTMLElement>("[data-topo-empty]");
   const evidenceLink = root.querySelector<HTMLAnchorElement>(
     "[data-topo-evidence-link]",
@@ -144,6 +147,10 @@ export function setupSkillsTopology(
         )
       : node.projects;
 
+    if (projectCountEl) {
+      projectCountEl.textContent = String(filtered.length);
+    }
+
     if (inspectorEmpty) {
       inspectorEmpty.hidden = filtered.length > 0;
     }
@@ -153,14 +160,16 @@ export function setupSkillsTopology(
       link.href = project.url;
       link.setAttribute("data-topo-project-card", project.id);
       link.className =
-        "group block rounded-xl border border-base-content/12 bg-base-200/60 hover:border-primary/45 hover:bg-base-100/90 p-3 transition-all";
+        "group flex flex-col justify-between rounded-xl border border-base-content/12 bg-base-200/60 hover:border-primary/45 hover:bg-base-100/90 p-2.5 transition-all";
+
+      const topBlock = document.createElement("div");
 
       const topRow = document.createElement("div");
-      topRow.className = "flex items-center justify-between gap-2 mb-1.5";
+      topRow.className = "flex items-center justify-between gap-2 mb-1";
 
       const badge = document.createElement("span");
       badge.className =
-        "badge badge-xs badge-outline border-primary/40 text-primary font-mono";
+        "badge badge-xs badge-outline border-primary/40 text-primary font-mono text-[9.5px]";
       badge.textContent = categoryLabels[project.category] || project.category;
 
       const arrow = document.createElement("span");
@@ -173,22 +182,30 @@ export function setupSkillsTopology(
 
       const titleEl = document.createElement("div");
       titleEl.className =
-        "text-xs md:text-sm font-semibold text-base-content group-hover:text-primary transition-colors leading-snug mb-2";
+        "text-xs font-semibold text-base-content group-hover:text-primary transition-colors leading-snug line-clamp-1 mb-1.5";
       titleEl.textContent = project.title;
+
+      topBlock.append(topRow, titleEl);
 
       const tagsWrap = document.createElement("div");
       tagsWrap.className = "flex flex-wrap gap-1";
-      for (const matched of project.matchedSkills) {
+      const orderedSkills = activeSkill
+        ? [
+            activeSkill,
+            ...project.matchedSkills.filter((skill) => skill !== activeSkill),
+          ]
+        : project.matchedSkills;
+      for (const matched of orderedSkills.slice(0, 3)) {
         const tag = document.createElement("span");
         const isHighlighted = matched === activeSkill;
         tag.className = isHighlighted
-          ? "px-1.5 py-0.5 rounded text-[10px] font-mono bg-primary text-primary-content font-semibold"
-          : "px-1.5 py-0.5 rounded text-[10px] font-mono bg-base-300/75 text-base-content/75";
+          ? "px-1.5 py-0.5 rounded text-[9.5px] font-mono bg-primary text-primary-content font-semibold"
+          : "px-1.5 py-0.5 rounded text-[9.5px] font-mono bg-base-300/75 text-base-content/75";
         tag.textContent = matched;
         tagsWrap.append(tag);
       }
 
-      link.append(topRow, titleEl, tagsWrap);
+      link.append(topBlock, tagsWrap);
       inspectorProjects.append(link);
     }
   };
@@ -217,8 +234,8 @@ export function setupSkillsTopology(
         const selected = activeSkill === skillValue;
         btn.setAttribute("aria-pressed", selected ? "true" : "false");
         btn.className = selected
-          ? "px-2.5 py-1 rounded-full text-[11px] font-mono border border-primary bg-primary text-primary-content font-semibold transition-colors cursor-pointer"
-          : "px-2.5 py-1 rounded-full text-[11px] font-mono border border-base-content/15 bg-base-200/70 text-base-content/85 hover:border-primary/45 transition-colors cursor-pointer";
+          ? "px-2.5 py-0.5 rounded-full text-[11px] font-mono border border-primary bg-primary text-primary-content font-semibold transition-colors cursor-pointer"
+          : "px-2.5 py-0.5 rounded-full text-[11px] font-mono border border-base-content/15 bg-base-200/70 text-base-content/85 hover:border-primary/45 transition-colors cursor-pointer";
         btn.textContent = label;
         btn.addEventListener(
           "click",
@@ -251,7 +268,7 @@ export function setupSkillsTopology(
         btn.type = "button";
         btn.setAttribute("data-topo-jump", neighbor.id);
         btn.className =
-          "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono border border-base-content/15 bg-base-200/70 text-base-content/85 hover:border-primary/50 hover:text-primary transition-colors cursor-pointer";
+          "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-mono border border-base-content/15 bg-base-200/70 text-base-content/85 hover:border-primary/50 hover:text-primary transition-colors cursor-pointer";
 
         const star = document.createElement("span");
         star.setAttribute("aria-hidden", "true");
