@@ -2,7 +2,19 @@ const SOUND_STORAGE_KEY = "portfolio-ui-sound";
 const SCRAMBLE_GLYPHS = "0123456789ABCDEF/:._-";
 const activeScrambles = new WeakMap<HTMLElement, () => void>();
 
+export type UiSoundKind =
+  | "tick"
+  | "click"
+  | "confirm"
+  | "open"
+  | "close"
+  | "toggle-on"
+  | "toggle-off"
+  | "receive";
+
 let sharedAudioCtx: AudioContext | null = null;
+let memorySoundEnabled = true;
+let lastSoundTimestamp = 0;
 
 function getStorage(): Storage | null {
   try {
@@ -32,13 +44,20 @@ function prefersReducedMotion(): boolean {
 
 export function isUiSoundEnabled(): boolean {
   try {
-    return getStorage()?.getItem(SOUND_STORAGE_KEY) === "1";
+    const storage = getStorage();
+    if (!storage) return memorySoundEnabled;
+    const raw = storage.getItem(SOUND_STORAGE_KEY);
+    if (raw === null) return true;
+    const enabled = raw !== "0";
+    memorySoundEnabled = enabled;
+    return enabled;
   } catch {
-    return false;
+    return memorySoundEnabled;
   }
 }
 
 export function setUiSoundEnabled(enabled: boolean): void {
+  memorySoundEnabled = enabled;
   try {
     getStorage()?.setItem(SOUND_STORAGE_KEY, enabled ? "1" : "0");
   } catch {
@@ -52,59 +71,147 @@ export function toggleUiSound(): boolean {
   return next;
 }
 
+export function wasUiSoundPlayedRecently(windowMs = 60): boolean {
+  return Date.now() - lastSoundTimestamp < windowMs;
+}
+
+function getAudioContext(): AudioContext | null {
+  if (typeof window === "undefined") return null;
+  const AudioCtx =
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext?: typeof AudioContext })
+      .webkitAudioContext;
+  if (!AudioCtx) return null;
+  if (!sharedAudioCtx || sharedAudioCtx.state === "closed") {
+    sharedAudioCtx = new AudioCtx();
+  }
+  return sharedAudioCtx;
+}
+
+function scheduleSonarPulse(
+  ctx: AudioContext,
+  startOffsetSec: number,
+  fromHz: number,
+  toHz: number,
+  durationSec: number,
+  peakGain: number,
+  filterHz = 1850,
+): void {
+  const start = ctx.currentTime + startOffsetSec;
+  const stop = start + durationSec + 0.02;
+
+  const carrier = ctx.createOscillator();
+  const harmonic = ctx.createOscillator();
+  const filter = ctx.createBiquadFilter();
+  const gain = ctx.createGain();
+  const harmonicGain = ctx.createGain();
+
+  carrier.type = "sine";
+  carrier.frequency.setValueAtTime(fromHz, start);
+  carrier.frequency.exponentialRampToValueAtTime(
+    Math.max(80, toHz),
+    start + durationSec,
+  );
+
+  // Subtle upper-octave resonance gives a warm deep-space observatory ping.
+  harmonic.type = "triangle";
+  harmonic.frequency.setValueAtTime(fromHz * 1.5, start);
+  harmonic.frequency.exponentialRampToValueAtTime(
+    Math.max(120, toHz * 1.5),
+    start + durationSec,
+  );
+  harmonicGain.gain.setValueAtTime(0.22, start);
+
+  filter.type = "lowpass";
+  filter.frequency.setValueAtTime(filterHz, start);
+  filter.Q.setValueAtTime(1.4, start);
+
+  gain.gain.setValueAtTime(0.0001, start);
+  gain.gain.exponentialRampToValueAtTime(peakGain, start + 0.008);
+  gain.gain.exponentialRampToValueAtTime(0.0001, start + durationSec);
+
+  carrier.connect(filter);
+  harmonic.connect(harmonicGain).connect(filter);
+  filter.connect(gain).connect(ctx.destination);
+
+  carrier.onended = () => {
+    carrier.disconnect();
+    harmonic.disconnect();
+    harmonicGain.disconnect();
+    filter.disconnect();
+    gain.disconnect();
+  };
+
+  carrier.start(start);
+  harmonic.start(start);
+  carrier.stop(stop);
+  harmonic.stop(stop);
+}
+
+function renderSonarCue(ctx: AudioContext, kind: UiSoundKind): void {
+  switch (kind) {
+    case "toggle-on":
+      scheduleSonarPulse(ctx, 0.002, 520, 620, 0.048, 0.11, 1800);
+      scheduleSonarPulse(ctx, 0.048, 780, 920, 0.068, 0.13, 2100);
+      break;
+    case "toggle-off":
+      scheduleSonarPulse(ctx, 0.002, 600, 380, 0.062, 0.11, 1500);
+      break;
+    case "confirm":
+      scheduleSonarPulse(ctx, 0.002, 660, 740, 0.045, 0.11, 2000);
+      scheduleSonarPulse(ctx, 0.042, 988, 1080, 0.075, 0.13, 2200);
+      break;
+    case "open":
+      scheduleSonarPulse(ctx, 0.002, 420, 660, 0.068, 0.12, 1850);
+      break;
+    case "close":
+      scheduleSonarPulse(ctx, 0.002, 580, 380, 0.056, 0.11, 1550);
+      break;
+    case "receive":
+      scheduleSonarPulse(ctx, 0.002, 480, 560, 0.055, 0.1, 1750);
+      scheduleSonarPulse(ctx, 0.052, 720, 790, 0.085, 0.12, 1950);
+      break;
+    case "click":
+      scheduleSonarPulse(ctx, 0.002, 540, 440, 0.045, 0.11, 1650);
+      break;
+    case "tick":
+    default:
+      scheduleSonarPulse(ctx, 0.002, 680, 560, 0.042, 0.12, 1850);
+      break;
+  }
+}
+
 /**
- * Synthesizes an ultra-subtle 2-4ms mechanical telemetry tick via Web Audio API.
- * Strictly opt-in (silent unless enabled) and zero external assets.
+ * Synthesizes a subtle Deep Space Sonar telemetry cue via Web Audio API.
+ * Zero external assets; respects user toggle without blocking reduced visual motion.
  */
-export function playUiTick(kind: "tick" | "confirm" | "open" = "tick"): void {
-  if (typeof window === "undefined" || prefersReducedMotion()) return;
-  if (!isUiSoundEnabled()) return;
+export function playUiTick(
+  kind: UiSoundKind = "tick",
+  options?: { onlyIfUnlocked?: boolean; force?: boolean },
+): void {
+  if (typeof window === "undefined") return;
+  if (!options?.force && !isUiSoundEnabled()) return;
 
   try {
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext })
-        .webkitAudioContext;
-    if (!AudioCtx) return;
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    if (options?.onlyIfUnlocked && ctx.state !== "running") return;
 
-    if (!sharedAudioCtx || sharedAudioCtx.state === "closed") {
-      sharedAudioCtx = new AudioCtx();
-    }
-    const ctx = sharedAudioCtx;
+    lastSoundTimestamp = Date.now();
+
     if (ctx.state === "suspended") {
-      void ctx.resume().catch(() => {});
+      void ctx
+        .resume()
+        .then(() => {
+          if (ctx.state === "running") {
+            renderSonarCue(ctx, kind);
+          }
+        })
+        .catch(() => {});
+      return;
     }
 
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const filter = ctx.createBiquadFilter();
-    const gain = ctx.createGain();
-
-    const baseFreq = kind === "confirm" ? 980 : kind === "open" ? 640 : 760;
-    const duration = kind === "confirm" ? 0.004 : 0.0025;
-
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(baseFreq, now);
-    osc.frequency.exponentialRampToValueAtTime(
-      baseFreq * 0.65,
-      now + duration + 0.006,
-    );
-
-    filter.type = "lowpass";
-    filter.frequency.value = 1800;
-
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(0.032, now + 0.0008);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration + 0.008);
-
-    osc.connect(filter).connect(gain).connect(ctx.destination);
-    osc.onended = () => {
-      osc.disconnect();
-      filter.disconnect();
-      gain.disconnect();
-    };
-    osc.start(now);
-    osc.stop(now + duration + 0.01);
+    renderSonarCue(ctx, kind);
   } catch {
     /* Audio unavailable or blocked before gesture. */
   }

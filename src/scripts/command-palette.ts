@@ -1,6 +1,6 @@
 import { navigate } from "astro:transitions/client";
 import { onPageLoad } from "./page-lifecycle";
-import { isUiSoundEnabled, playUiTick, toggleUiSound } from "./ui-effects.ts";
+import { playUiTick, toggleUiSound } from "./ui-effects.ts";
 import {
   normalizeText,
   scoreSearchEntry,
@@ -143,7 +143,7 @@ export function initCommandPalette(): void {
           const stateLabel = enabled ? d.soundOn || "On" : d.soundOff || "Off";
           status.textContent = `${d.actSound || "UI Sound"}: ${stateLabel}`;
           window.dispatchEvent(new CustomEvent("ui-sound-change"));
-          if (isUiSoundEnabled()) playUiTick("confirm");
+          playUiTick(enabled ? "toggle-on" : "toggle-off", { force: true });
         },
       },
       {

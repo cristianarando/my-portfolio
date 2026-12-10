@@ -1,6 +1,11 @@
 import { onPageLoad } from "./page-lifecycle";
 import { initInteractions } from "./interactions";
-import { isUiSoundEnabled, playUiTick, toggleUiSound } from "./ui-effects.ts";
+import {
+  isUiSoundEnabled,
+  playUiTick,
+  toggleUiSound,
+  wasUiSoundPlayedRecently,
+} from "./ui-effects.ts";
 
 onPageLoad((signal) => {
   const interactionsCleanup = initInteractions(signal);
@@ -30,6 +35,7 @@ onPageLoad((signal) => {
           /* Theme still works without storage. */
         }
         updateThemeButtons();
+        playUiTick("confirm");
       },
       { signal },
     ),
@@ -37,6 +43,9 @@ onPageLoad((signal) => {
 
   const soundButtons = document.querySelectorAll<HTMLButtonElement>(
     "[data-toggle-ui-sound]",
+  );
+  const soundDots = document.querySelectorAll<HTMLElement>(
+    "[data-ui-sound-dot]",
   );
   const updateSoundButtons = () => {
     const enabled = isUiSoundEnabled();
@@ -51,6 +60,10 @@ onPageLoad((signal) => {
         badge.classList.toggle("opacity-75", !enabled);
       }
     });
+    soundDots.forEach((dot) => {
+      dot.classList.toggle("opacity-100", enabled);
+      dot.classList.toggle("opacity-0", !enabled);
+    });
   };
   updateSoundButtons();
   soundButtons.forEach((button) =>
@@ -60,7 +73,7 @@ onPageLoad((signal) => {
         const enabled = toggleUiSound();
         updateSoundButtons();
         window.dispatchEvent(new CustomEvent("ui-sound-change"));
-        if (enabled) playUiTick("confirm");
+        playUiTick(enabled ? "toggle-on" : "toggle-off", { force: true });
       },
       { signal },
     ),
@@ -84,15 +97,17 @@ onPageLoad((signal) => {
         },
         { signal },
       );
-      dropdown
-        .querySelectorAll("a, button")
-        .forEach((item) =>
-          item.addEventListener(
-            "click",
-            () => close(item.tagName === "BUTTON"),
-            { signal },
-          ),
-        );
+      dropdown.querySelectorAll("a, button").forEach((item) =>
+        item.addEventListener(
+          "click",
+          () => {
+            if (!item.hasAttribute("data-keep-dropdown-open")) {
+              close(item.tagName === "BUTTON");
+            }
+          },
+          { signal },
+        ),
+      );
       document.addEventListener(
         "click",
         (event) => {
@@ -101,6 +116,63 @@ onPageLoad((signal) => {
         { signal },
       );
     });
+
+  // Global delegated Deep Space Sonar audio cues for interactive site controls
+  document.addEventListener(
+    "click",
+    (event) => {
+      if (wasUiSoundPlayedRecently(80)) return;
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const control = target.closest<HTMLElement>(
+        "a, button, summary, [role='tab']",
+      );
+      if (!control) return;
+      if (
+        control.hasAttribute("disabled") ||
+        control.getAttribute("aria-disabled") === "true" ||
+        control.closest(
+          "[data-silent], [data-sound-custom], [data-monolith-stage]",
+        ) ||
+        control.matches("[data-toggle-ui-sound], [data-set-theme]")
+      ) {
+        return;
+      }
+
+      if (
+        control.tagName === "SUMMARY" ||
+        control.matches("[data-cmd-open], [data-chat-open]")
+      ) {
+        playUiTick("open");
+      } else if (control.matches("[data-chat-close]")) {
+        playUiTick("close");
+      } else if (
+        control.matches(
+          "[role='tab'], .cat-btn, .tag-btn, [data-skills-view-btn], [data-skill-filter], [data-topo-pill], [data-topo-jump]",
+        )
+      ) {
+        playUiTick("tick");
+      } else {
+        playUiTick("click");
+      }
+    },
+    { signal },
+  );
+
+  document.addEventListener(
+    "change",
+    (event) => {
+      if (wasUiSoundPlayedRecently(80)) return;
+      const target = event.target;
+      if (
+        target instanceof HTMLSelectElement &&
+        !target.closest("[data-silent], [data-sound-custom]")
+      ) {
+        playUiTick("tick");
+      }
+    },
+    { signal },
+  );
 
   document.querySelectorAll("pre").forEach((pre) => {
     const code = pre.querySelector("code");
@@ -118,6 +190,7 @@ onPageLoad((signal) => {
           await navigator.clipboard.writeText(code.textContent || "");
           if (signal.aborted) return;
           button.textContent = label("copied", "Copied!");
+          playUiTick("confirm");
           if (announce) announce.textContent = button.textContent;
           const timer = setTimeout(() => {
             button.textContent = label("copyCode", "Copy code");

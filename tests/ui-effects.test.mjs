@@ -56,7 +56,7 @@ test("scrambleElement assigns finalText synchronously, honors reduced motion, an
   }
 });
 
-test("toggleUiSound defaults to off and survives throwing storage cleanly", () => {
+test("toggleUiSound defaults to on (Deep Space Sonar) and survives throwing storage cleanly", () => {
   const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
   const map = new Map();
   const mockStorage = {
@@ -74,11 +74,15 @@ test("toggleUiSound defaults to off and survives throwing storage cleanly", () =
         matchMedia: () => ({ matches: false }),
       },
     });
+    assert.equal(isUiSoundEnabled(), true);
+    assert.equal(toggleUiSound(), false);
     assert.equal(isUiSoundEnabled(), false);
     assert.equal(toggleUiSound(), true);
     assert.equal(isUiSoundEnabled(), true);
     setUiSoundEnabled(false);
     assert.equal(isUiSoundEnabled(), false);
+    setUiSoundEnabled(true);
+    assert.equal(isUiSoundEnabled(), true);
 
     // Throwing storage must never crash callers or playUiTick
     Object.defineProperty(globalThis, "window", {
@@ -90,9 +94,12 @@ test("toggleUiSound defaults to off and survives throwing storage cleanly", () =
         matchMedia: () => ({ matches: false }),
       },
     });
-    assert.equal(isUiSoundEnabled(), false);
+    assert.equal(isUiSoundEnabled(), true);
+    assert.equal(toggleUiSound(), false);
     assert.equal(toggleUiSound(), true);
     assert.doesNotThrow(() => playUiTick("tick"));
+    assert.doesNotThrow(() => playUiTick("toggle-off", { force: true }));
+    assert.doesNotThrow(() => playUiTick("receive", { onlyIfUnlocked: true }));
   } finally {
     if (originalWindow) {
       Object.defineProperty(globalThis, "window", originalWindow);

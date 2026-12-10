@@ -20,11 +20,16 @@ const THEMES = [
     class="flex items-center gap-1.5 px-1.5 opacity-70 hover:opacity-100 transition-opacity duration-200 cursor-pointer group"
     aria-label={t("theme.title")}
   >
-    <div class="bg-base-100 group-hover:border-base-content/20 border-base-content/10 grid shrink-0 grid-cols-2 gap-0.5 rounded-md border p-1 transition-colors">
+    <div class="relative bg-base-100 group-hover:border-base-content/20 border-base-content/10 grid shrink-0 grid-cols-2 gap-0.5 rounded-md border p-1 transition-colors">
       <div class="bg-base-content size-1 rounded-full"></div>
       <div class="bg-primary size-1 rounded-full"></div>
       <div class="bg-secondary size-1 rounded-full"></div>
       <div class="bg-accent size-1 rounded-full"></div>
+      <span
+        data-ui-sound-dot
+        class="absolute -top-0.5 -right-0.5 size-1.5 rounded-full bg-primary ring-1 ring-base-100 transition-opacity duration-200"
+        aria-hidden="true"
+      ></span>
     </div>
     <ChevronDown />
   </summary>
@@ -57,9 +62,10 @@ const THEMES = [
           type="button"
           class="flex items-center justify-between gap-2 px-2 w-full"
           data-toggle-ui-sound
+          data-keep-dropdown-open
           data-on-label={t("theme.soundOn")}
           data-off-label={t("theme.soundOff")}
-          aria-pressed="false"
+          aria-pressed="true"
         >
           <span class="flex items-center gap-2 font-normal">
             <svg
@@ -75,8 +81,11 @@ const THEMES = [
             </svg>
             <span>{t("theme.uiSound")}</span>
           </span>
-          <span data-ui-sound-state class="badge badge-xs font-mono opacity-75">
-            {t("theme.soundOff")}
+          <span
+            data-ui-sound-state
+            class="badge badge-xs badge-primary font-mono"
+          >
+            {t("theme.soundOn")}
           </span>
         </button>
       </li>
