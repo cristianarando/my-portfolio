@@ -818,6 +818,8 @@ export async function startExperience({
 
   renderFrame(0);
   firstFrameReady = true;
+  await nextFrame();
+  session.check();
   onReady({
     seek: (value) => {
       if (presented && !signal.aborted) scroll.seek(value);

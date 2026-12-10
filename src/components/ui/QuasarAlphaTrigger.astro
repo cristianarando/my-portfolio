@@ -7,7 +7,7 @@ interface Props {
 
 const {
   class:
-    className = "absolute top-5 left-4 lg:top-8 lg:left-7 2xl:left-12 w-16 h-16 md:w-24 md:h-24 z-20",
+    className = "fixed top-[5.25rem] left-4 lg:left-7 2xl:left-12 w-16 h-16 md:w-24 md:h-24 z-30",
 } = Astro.props;
 
 const { lang } = Astro.locals;
@@ -22,7 +22,9 @@ const quasarCompanions = [
 
 <button
   type="button"
-  data-quasar-trigger="hero"
+  data-quasar-trigger="alpha"
+  data-quasar-id="alpha"
+  data-sound-custom
   data-near="false"
   aria-label={m.enterAria}
   class={`quasar-alpha-trigger items-center justify-center rounded-full cursor-pointer focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-4 ${className}`}
@@ -308,10 +310,19 @@ const quasarCompanions = [
     display: none;
     --quasar-tint: color-mix(in oklch, var(--color-primary) 35%, #ffffff);
     --quasar-accent: color-mix(in oklch, var(--color-accent) 30%, #ffffff);
-    opacity: 0.32;
+    opacity: 0.34;
     transition:
       opacity 0.45s ease,
       transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .quasar-alpha-trigger.is-scrolled {
+    opacity: 0.16;
+  }
+
+  :global(html[data-monolith-open="true"]) .quasar-alpha-trigger,
+  :global(html[data-monolith-open="true"]) .quasar-alpha-trigger * {
+    animation-play-state: paused !important;
   }
 
   :global([data-theme="light"]) .quasar-alpha-trigger {

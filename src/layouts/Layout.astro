@@ -10,6 +10,7 @@ import { useTranslations, getLang } from "@i18n/utils";
 import CosmicBackdrop from "@components/ui/CosmicBackdrop.astro";
 import CommandPalette from "@components/ui/CommandPalette.astro";
 import MonolithPortal from "@components/ui/MonolithPortal.astro";
+import QuasarAlphaTrigger from "@components/ui/QuasarAlphaTrigger.astro";
 import PortfolioChat from "@components/ui/PortfolioChat.astro";
 
 interface Props {
@@ -85,6 +86,7 @@ const t = useTranslations(lang);
       <slot />
     </div>
     <CommandPalette />
+    <QuasarAlphaTrigger />
     <MonolithPortal />
     <PortfolioChat
       lang={lang}

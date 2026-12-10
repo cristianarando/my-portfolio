@@ -2,7 +2,6 @@
 import { useTranslations } from "../../i18n/utils";
 import { SITE } from "../../config/site";
 import HeroCosmicSky from "../ui/HeroCosmicSky.astro";
-import QuasarAlphaTrigger from "../ui/QuasarAlphaTrigger.astro";
 import SocialLinks from "../ui/SocialLinks.astro";
 import FileTextIcon from "../../assets/icons/file-text.svg";
 import MailIcon from "../../assets/icons/mail.svg";
@@ -19,7 +18,6 @@ const cvPath = SITE.cv[lang] || SITE.cv.en;
   style="--mouse-x: 50%; --mouse-y: 50%;"
 >
   <HeroCosmicSky />
-  <QuasarAlphaTrigger />
 
   <div class="hero-content flex-col lg:flex-row gap-12 lg:gap-16 max-w-6xl w-full justify-between px-4 md:px-8 mx-auto z-10">
     <!-- Left Column: Text & CTAs -->

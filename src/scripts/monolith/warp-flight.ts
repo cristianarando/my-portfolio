@@ -12,6 +12,7 @@ uniform vec2 uCenter;
 uniform vec2 uPan;
 uniform float uRadius;
 uniform float uProgress;
+uniform float uTime;
 uniform vec3 uAccent;
 out vec4 fragColor;
 
@@ -69,10 +70,11 @@ void main() {
 
   // A dim horizon matches the atmospheric value of the basalt scene at handoff.
   float haze = exp(-abs(screen.y + 0.07) * 3.8);
-  float dust = noise2d(screen * vec2(4.5, 10.0) + vec2(6.0, 4.0));
+  float dust = noise2d(screen * vec2(4.5, 10.0) + vec2(6.0 + uTime * 0.14, 4.0 + uTime * 0.06));
+  float breath = 0.96 + 0.04 * sin(uTime * 1.35);
   vec3 space = vec3(0.0013, 0.0018, 0.0032);
   vec3 air = vec3(0.0016, 0.0022, 0.0044)
-           + vec3(0.0040, 0.0053, 0.0078) * haze * (0.52 + dust * 0.6);
+           + vec3(0.0040, 0.0053, 0.0078) * haze * (0.52 + dust * 0.6) * breath;
   vec3 light = mix(space, air, arrival);
 
   if (r > 0.98) {
@@ -249,6 +251,7 @@ export function startWarpFlight({
     const pan = gl.getUniformLocation(program, "uPan");
     const radius = gl.getUniformLocation(program, "uRadius");
     const progress = gl.getUniformLocation(program, "uProgress");
+    const timeUniform = gl.getUniformLocation(program, "uTime");
     gl.uniform3f(gl.getUniformLocation(program, "uAccent"), ...accentRgb);
 
     let initialRadius = 0;
@@ -256,7 +259,7 @@ export function startWarpFlight({
     let aspect = 1;
     let t = 0;
 
-    const draw = () => {
+    const draw = (elapsedSec = 0) => {
       const aim = Math.min(1, Math.max(0, (t - 0.06) / 0.69));
       const eased = aim * aim * (3 - 2 * aim);
       const x = (originX - 0.5) * aspect;
@@ -268,6 +271,7 @@ export function startWarpFlight({
         initialRadius * (finalRadius / initialRadius) ** (t * t * (2 - t)),
       );
       gl.uniform1f(progress, t);
+      gl.uniform1f(timeUniform, elapsedSec);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
 
@@ -313,11 +317,12 @@ export function startWarpFlight({
 
     const start = performance.now();
     const frame = (now: number) => {
+      const elapsedSec = (now - start) / 1000;
       t = Math.min(1, (now - start) / FLIGHT_MS);
-      draw();
-      if (t >= 0.72) cross();
-      if (t === 1) finish();
-      else if (!signal.aborted) raf = requestAnimationFrame(frame);
+      draw(elapsedSec);
+      if (t >= 0.94) cross();
+      if (t >= 1) finish();
+      if (!signal.aborted) raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
   });

@@ -528,6 +528,7 @@ test("desktop portal defers runtime chunks and avoids hot-path reflows and shade
     monolithSource,
     audioSource,
     heroSource,
+    layoutSource,
     heroCosmicSource,
     rigSource,
   ] = await Promise.all([
@@ -543,6 +544,7 @@ test("desktop portal defers runtime chunks and avoids hot-path reflows and shade
     ),
     readFile(path.resolve("src/scripts/monolith/monolith-audio.ts"), "utf8"),
     readFile(path.resolve("src/components/sections/Hero.astro"), "utf8"),
+    readFile(path.resolve("src/layouts/Layout.astro"), "utf8"),
     readFile(path.resolve("src/scripts/hero-cosmic.ts"), "utf8"),
     readFile(path.resolve("src/scripts/monolith/scene/CameraRig.js"), "utf8"),
   ]);
@@ -587,8 +589,9 @@ test("desktop portal defers runtime chunks and avoids hot-path reflows and shade
 
   // Pointer handlers stay modular and avoid per-event layout reads and idle Hero updates.
   assert.ok(heroSource.includes("HeroCosmicSky"));
-  assert.ok(heroSource.includes("QuasarAlphaTrigger"));
+  assert.ok(layoutSource.includes("QuasarAlphaTrigger"));
   assert.equal(heroCosmicSource.includes("quasar.offsetWidth"), false);
+  assert.equal(portalLoaderSource.includes("offsetWidth"), false);
   assert.ok(heroCosmicSource.includes('dataset.monolithOpen === "true"'));
   assert.ok(rigSource.includes("setRect(rect)"));
 });
