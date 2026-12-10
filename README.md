@@ -10,7 +10,7 @@
 [![daisyUI](https://img.shields.io/badge/daisyUI-5.7-5A0EF8?style=for-the-badge&logo=daisyui&logoColor=white)](https://daisyui.com)
 [![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![CI](https://img.shields.io/github/actions/workflow/status/cristianarando/my-portfolio/ci.yml?branch=main&style=for-the-badge&label=CI&logo=githubactions&logoColor=white)](https://github.com/cristianarando/my-portfolio/actions)
-[![License](https://img.shields.io/badge/License-MIT-22c55e?style=for-the-badge)](./LICENSE)
+[![License](https://img.shields.io/badge/License-CPAL--1.0-22c55e?style=for-the-badge)](./LICENSE)
 
 <br>
 
@@ -373,7 +373,7 @@ Contributions, issues, and feature requests are welcome! See [CONTRIBUTING.md](C
 
 ## 📄 License
 
-This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for details.
+This project is licensed under the **Common Public Attribution License Version 1.0 (CPAL-1.0)** — see the [LICENSE](LICENSE) file for details, including the attribution requirements in Exhibit B.
 
 ---
 
