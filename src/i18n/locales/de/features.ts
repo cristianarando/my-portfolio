@@ -126,4 +126,6 @@ export const features = {
   compareAxisFootprint: "Laufzeit-Footprint",
   compareAxisTradeoff: "Kern-Kompromiss",
   compareOpenCaseStudy: "Fallstudie öffnen",
+  comparePresetDistributed: "Verteilt vs Single-Node",
+  comparePresetPhysics: "GPU-Shader vs Physik",
 };

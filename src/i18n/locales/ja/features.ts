@@ -127,4 +127,6 @@ export const features = {
   compareAxisFootprint: "実行環境・フットプリント",
   compareAxisTradeoff: "設計上のトレードオフ",
   compareOpenCaseStudy: "ケーススタディを見る",
+  comparePresetDistributed: "分散構成 vs 単一ノード",
+  comparePresetPhysics: "GPUシェーダー vs 物理計算",
 };

@@ -125,4 +125,6 @@ export const features = {
   compareAxisFootprint: "Runtime Footprint",
   compareAxisTradeoff: "Core Trade-off",
   compareOpenCaseStudy: "Inspect Case Study",
+  comparePresetDistributed: "Distributed vs Single-Node",
+  comparePresetPhysics: "GPU Shader vs Physics",
 };

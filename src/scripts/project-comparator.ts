@@ -62,6 +62,17 @@ export function setupProjectComparator(
   const linkB = root.querySelector<HTMLAnchorElement>(
     '[data-compare-link="b"]',
   );
+  const mobileLabelsA = [
+    ...root.querySelectorAll<HTMLElement>('[data-compare-mobile-label="a"]'),
+  ];
+  const mobileLabelsB = [
+    ...root.querySelectorAll<HTMLElement>('[data-compare-mobile-label="b"]'),
+  ];
+  const presetBtns = [
+    ...root.querySelectorAll<HTMLButtonElement>("[data-compare-preset]"),
+  ];
+
+  const shortTitle = (title: string) => title.split(" - ")[0].trim();
 
   const resolveProject = (
     id: string | undefined,
@@ -76,10 +87,15 @@ export function setupProjectComparator(
     titleEl: HTMLElement | null,
     catEl: HTMLElement | null,
     linkEl: HTMLAnchorElement | null,
+    mobileLabels: HTMLElement[],
   ) => {
-    if (titleEl) titleEl.textContent = entry.title;
+    const short = shortTitle(entry.title);
+    if (titleEl) titleEl.textContent = short;
     if (catEl) catEl.textContent = entry.categoryLabel;
     if (linkEl) linkEl.setAttribute("href", safeInternalHref(entry.href));
+    for (const label of mobileLabels) {
+      label.textContent = short;
+    }
 
     for (const axis of AXIS_KEYS) {
       const cell = root.querySelector<HTMLElement>(
@@ -89,13 +105,29 @@ export function setupProjectComparator(
     }
   };
 
+  const syncPresets = (idA: string, idB: string) => {
+    for (const btn of presetBtns) {
+      const [pa, pb] = (btn.dataset.comparePreset || "").split(",");
+      const active = pa === idA && pb === idB;
+      btn.setAttribute("aria-pressed", String(active));
+      btn.classList.toggle("border-primary/50", active);
+      btn.classList.toggle("bg-primary/15", active);
+      btn.classList.toggle("text-primary", active);
+      btn.classList.toggle("font-semibold", active);
+      btn.classList.toggle("border-base-content/15", !active);
+      btn.classList.toggle("bg-base-100/50", !active);
+      btn.classList.toggle("text-base-content/75", !active);
+    }
+  };
+
   const sync = () => {
     const entryA = resolveProject(selectA.value, 0);
     const entryB = resolveProject(selectB.value, 1);
     selectA.value = entryA.id;
     selectB.value = entryB.id;
-    renderColumn("a", entryA, titleA, catA, linkA);
-    renderColumn("b", entryB, titleB, catB, linkB);
+    renderColumn("a", entryA, titleA, catA, linkA, mobileLabelsA);
+    renderColumn("b", entryB, titleB, catB, linkB, mobileLabelsB);
+    syncPresets(entryA.id, entryB.id);
   };
 
   toggleBtn.addEventListener(
@@ -104,7 +136,7 @@ export function setupProjectComparator(
       const nextExpanded = panel.hidden;
       panel.hidden = !nextExpanded;
       toggleBtn.setAttribute("aria-expanded", String(nextExpanded));
-      playUiTick(nextExpanded ? "open" : "tick");
+      playUiTick(nextExpanded ? "open" : "close");
     },
     { signal },
   );
@@ -125,6 +157,21 @@ export function setupProjectComparator(
       playUiTick("tick");
     },
     { signal },
+  );
+
+  presetBtns.forEach((btn) =>
+    btn.addEventListener(
+      "click",
+      () => {
+        const [idA, idB] = (btn.dataset.comparePreset || "").split(",");
+        if (!idA || !idB) return;
+        selectA.value = idA;
+        selectB.value = idB;
+        sync();
+        playUiTick("confirm");
+      },
+      { signal },
+    ),
   );
 
   swapBtn.addEventListener(

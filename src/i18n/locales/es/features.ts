@@ -126,4 +126,6 @@ export const features = {
   compareAxisFootprint: "Huella de Ejecución",
   compareAxisTradeoff: "Trade-off Central",
   compareOpenCaseStudy: "Ver Caso de Estudio",
+  comparePresetDistributed: "Distribuido vs Nodo Único",
+  comparePresetPhysics: "Shader GPU vs Física",
 };

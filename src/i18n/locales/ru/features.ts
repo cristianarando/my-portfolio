@@ -123,4 +123,6 @@ export const features = {
   compareAxisFootprint: "Требования среды",
   compareAxisTradeoff: "Ключевой компромисс",
   compareOpenCaseStudy: "Открыть разбор",
+  comparePresetDistributed: "Распределённый vs 1 узел",
+  comparePresetPhysics: "GPU-шейдер vs Физика",
 };

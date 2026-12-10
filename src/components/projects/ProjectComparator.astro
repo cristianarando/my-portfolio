@@ -31,13 +31,32 @@ const defaultB =
   comparatorEntries[1] ??
   comparatorEntries[0];
 
-const axisRows: ReadonlyArray<{ key: keyof ComparisonAxes; label: string }> = [
-  { key: "persistence", label: c.compareAxisPersistence },
-  { key: "concurrency", label: c.compareAxisConcurrency },
-  { key: "realtime", label: c.compareAxisRealtime },
-  { key: "security", label: c.compareAxisSecurity },
-  { key: "footprint", label: c.compareAxisFootprint },
-  { key: "coreTradeoff", label: c.compareAxisTradeoff },
+const axisRows: ReadonlyArray<{
+  key: keyof ComparisonAxes;
+  label: string;
+  icon: "db" | "cpu" | "pulse" | "shield" | "box" | "scale";
+}> = [
+  { key: "persistence", label: c.compareAxisPersistence, icon: "db" },
+  { key: "concurrency", label: c.compareAxisConcurrency, icon: "cpu" },
+  { key: "realtime", label: c.compareAxisRealtime, icon: "pulse" },
+  { key: "security", label: c.compareAxisSecurity, icon: "shield" },
+  { key: "footprint", label: c.compareAxisFootprint, icon: "box" },
+  { key: "coreTradeoff", label: c.compareAxisTradeoff, icon: "scale" },
+];
+
+const shortTitle = (title: string) => title.split(" - ")[0].trim();
+
+const presets: ReadonlyArray<{ a: ProjectId; b: ProjectId; label: string }> = [
+  {
+    a: "onelink-saas",
+    b: "reservation-microsystem",
+    label: c.comparePresetDistributed,
+  },
+  {
+    a: "kerr-spacetime-workstation",
+    b: "crowdsafe-physics",
+    label: c.comparePresetPhysics,
+  },
 ];
 ---
 
@@ -50,6 +69,7 @@ const axisRows: ReadonlyArray<{ key: keyof ComparisonAxes; label: string }> = [
   <div class="flex justify-center">
     <button
       type="button"
+      data-sound-custom
       class="btn btn-ghost btn-sm gap-2 rounded-full border border-base-content/15 hover:border-primary/40 bg-base-200/40 font-mono text-xs cursor-pointer"
       data-compare-toggle
       aria-expanded="false"
@@ -80,9 +100,9 @@ const axisRows: ReadonlyArray<{ key: keyof ComparisonAxes; label: string }> = [
     id="project-comparator-panel"
     data-compare-panel
     hidden
-    class="mt-5 rounded-2xl border border-base-content/15 bg-base-200/60 md:bg-base-200/40 md:backdrop-blur-md p-5 md:p-6 space-y-5"
+    class="mt-5 rounded-2xl border border-base-content/15 bg-base-200/60 md:bg-base-200/40 md:backdrop-blur-md p-4 md:p-6 space-y-4"
   >
-    <div class="flex flex-col md:flex-row md:items-end justify-between gap-3 border-b border-base-content/10 pb-4">
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-base-content/10 pb-4">
       <div class="space-y-1">
         <h2 class="text-base md:text-lg font-bold tracking-tight text-base-content">
           {c.compareTitle}
@@ -91,123 +111,262 @@ const axisRows: ReadonlyArray<{ key: keyof ComparisonAxes; label: string }> = [
           {c.compareSubtitle}
         </p>
       </div>
-      <button
-        id="compare-swap"
-        type="button"
-        data-compare-swap
-        class="btn btn-outline btn-xs md:btn-sm gap-1.5 font-mono self-start md:self-auto border-base-content/20 hover:border-primary/45 cursor-pointer"
-      >
-        <span aria-hidden="true">&#8644;</span>
-        <span>{c.compareSwap}</span>
-      </button>
-    </div>
-
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-      <div class="space-y-1.5">
-        <label
-          for="compare-select-a"
-          class="block text-[11px] font-mono uppercase tracking-wider text-base-content/60"
-        >
-          {c.compareProjectA}
-        </label>
-        <select
-          id="compare-select-a"
-          data-compare-select="a"
-          class="select select-bordered select-sm w-full bg-base-100/80 border-base-content/15 text-xs font-medium"
-        >
-          {comparatorEntries.map((entry) => (
-            <option value={entry.id} selected={entry.id === defaultA.id}>
-              {entry.title}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      <div class="space-y-1.5">
-        <label
-          for="compare-select-b"
-          class="block text-[11px] font-mono uppercase tracking-wider text-base-content/60"
-        >
-          {c.compareProjectB}
-        </label>
-        <select
-          id="compare-select-b"
-          data-compare-select="b"
-          class="select select-bordered select-sm w-full bg-base-100/80 border-base-content/15 text-xs font-medium"
-        >
-          {comparatorEntries.map((entry) => (
-            <option value={entry.id} selected={entry.id === defaultB.id}>
-              {entry.title}
-            </option>
-          ))}
-        </select>
-      </div>
-    </div>
-
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
-      <div class="flex items-center justify-between gap-2 rounded-xl border border-base-content/10 bg-base-100/45 px-3.5 py-2.5">
-        <div class="min-w-0">
-          <span
-            class="inline-block text-[10px] font-mono uppercase tracking-wider text-base-content/60"
-            data-compare-category="a"
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        {presets.map((preset) => (
+          <button
+            type="button"
+            data-sound-custom
+            data-compare-preset={`${preset.a},${preset.b}`}
+            aria-pressed={
+              preset.a === defaultA.id && preset.b === defaultB.id
+                ? "true"
+                : "false"
+            }
+            class:list={[
+              "px-2.5 py-1 rounded-full text-[11px] font-mono border transition-colors cursor-pointer",
+              preset.a === defaultA.id && preset.b === defaultB.id
+                ? "border-primary/50 bg-primary/15 text-primary font-semibold"
+                : "border-base-content/15 bg-base-100/50 text-base-content/75 hover:border-primary/40",
+            ]}
           >
-            {defaultA.categoryLabel}
+            {preset.label}
+          </button>
+        ))}
+        <button
+          id="compare-swap"
+          type="button"
+          data-sound-custom
+          data-compare-swap
+          class="btn btn-outline btn-xs md:btn-sm gap-1.5 font-mono border-base-content/20 hover:border-primary/45 cursor-pointer"
+        >
+          <span aria-hidden="true">&#8644;</span>
+          <span>{c.compareSwap}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Unified 1:1 Aligned Matrix (165px Axis Column + System A Column + System B Column on Desktop; Clean Cards on Mobile) -->
+    <div class="rounded-xl border border-base-content/12 bg-base-100/40 overflow-hidden divide-y divide-base-content/10">
+      <!-- Column Headers Row -->
+      <div class="grid grid-cols-1 md:grid-cols-[165px_1fr_1fr] divide-y md:divide-y-0 md:divide-x divide-base-content/10 bg-base-200/35">
+        <div class="hidden md:flex items-center px-4 py-3 text-[10px] font-mono uppercase tracking-widest text-base-content/50">
+          <span>
+            {c.compareProjectA} / {c.compareProjectB}
           </span>
-          <p
-            class="text-xs font-semibold text-base-content truncate"
-            data-compare-title="a"
-          >
-            {defaultA.title}
-          </p>
         </div>
-        <a
-          href={defaultA.href}
-          data-compare-link="a"
-          class="link link-hover text-[11px] font-mono text-primary shrink-0"
-        >
-          {c.compareOpenCaseStudy} &rarr;
-        </a>
+
+        <!-- System A Column Header -->
+        <div class="p-3.5 md:p-4 space-y-2 border-t-2 border-t-primary/65 bg-primary/[0.03]">
+          <div class="flex items-center justify-between gap-2">
+            <label
+              for="compare-select-a"
+              class="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-primary font-semibold"
+            >
+              <span class="inline-flex items-center justify-center w-4 h-4 rounded bg-primary text-primary-content text-[10px] font-bold">
+                A
+              </span>
+              <span>{c.compareProjectA}</span>
+            </label>
+            <span
+              class="text-[10px] font-mono uppercase tracking-wider text-base-content/60"
+              data-compare-category="a"
+            >
+              {defaultA.categoryLabel}
+            </span>
+          </div>
+          <select
+            id="compare-select-a"
+            data-sound-custom
+            data-compare-select="a"
+            class="select select-bordered select-sm w-full bg-base-100/90 border-base-content/15 text-xs font-medium"
+          >
+            {comparatorEntries.map((entry) => (
+              <option value={entry.id} selected={entry.id === defaultA.id}>
+                {entry.title}
+              </option>
+            ))}
+          </select>
+          <div class="flex items-center justify-between gap-2 pt-0.5">
+            <p
+              class="text-xs font-semibold text-base-content/90 leading-snug"
+              data-compare-title="a"
+            >
+              {shortTitle(defaultA.title)}
+            </p>
+            <a
+              href={defaultA.href}
+              data-compare-link="a"
+              class="link link-hover text-[11px] font-mono text-primary shrink-0"
+            >
+              {c.compareOpenCaseStudy} &rarr;
+            </a>
+          </div>
+        </div>
+
+        <!-- System B Column Header -->
+        <div class="p-3.5 md:p-4 space-y-2 border-t-2 border-t-info/60 bg-info/[0.03]">
+          <div class="flex items-center justify-between gap-2">
+            <label
+              for="compare-select-b"
+              class="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-info font-semibold"
+            >
+              <span class="inline-flex items-center justify-center w-4 h-4 rounded bg-info/20 border border-info/50 text-info text-[10px] font-bold">
+                B
+              </span>
+              <span>{c.compareProjectB}</span>
+            </label>
+            <span
+              class="text-[10px] font-mono uppercase tracking-wider text-base-content/60"
+              data-compare-category="b"
+            >
+              {defaultB.categoryLabel}
+            </span>
+          </div>
+          <select
+            id="compare-select-b"
+            data-sound-custom
+            data-compare-select="b"
+            class="select select-bordered select-sm w-full bg-base-100/90 border-base-content/15 text-xs font-medium"
+          >
+            {comparatorEntries.map((entry) => (
+              <option value={entry.id} selected={entry.id === defaultB.id}>
+                {entry.title}
+              </option>
+            ))}
+          </select>
+          <div class="flex items-center justify-between gap-2 pt-0.5">
+            <p
+              class="text-xs font-semibold text-base-content/90 leading-snug"
+              data-compare-title="b"
+            >
+              {shortTitle(defaultB.title)}
+            </p>
+            <a
+              href={defaultB.href}
+              data-compare-link="b"
+              class="link link-hover text-[11px] font-mono text-info shrink-0"
+            >
+              {c.compareOpenCaseStudy} &rarr;
+            </a>
+          </div>
+        </div>
       </div>
 
-      <div class="flex items-center justify-between gap-2 rounded-xl border border-base-content/10 bg-base-100/45 px-3.5 py-2.5">
-        <div class="min-w-0">
-          <span
-            class="inline-block text-[10px] font-mono uppercase tracking-wider text-base-content/60"
-            data-compare-category="b"
+      <!-- Axis Comparison Rows -->
+      {axisRows.map((row) => {
+        const isTradeoff = row.key === "coreTradeoff";
+        return (
+          <div
+            class:list={[
+              "grid grid-cols-1 md:grid-cols-[165px_1fr_1fr] md:divide-x divide-base-content/10 text-xs leading-relaxed",
+              isTradeoff && "bg-base-200/35",
+            ]}
           >
-            {defaultB.categoryLabel}
-          </span>
-          <p
-            class="text-xs font-semibold text-base-content truncate"
-            data-compare-title="b"
-          >
-            {defaultB.title}
-          </p>
-        </div>
-        <a
-          href={defaultB.href}
-          data-compare-link="b"
-          class="link link-hover text-[11px] font-mono text-primary shrink-0"
-        >
-          {c.compareOpenCaseStudy} &rarr;
-        </a>
-      </div>
-    </div>
+            <div class="flex items-center gap-2 px-3.5 pt-3 pb-1.5 md:p-3.5 font-mono text-[11px] uppercase tracking-wider text-base-content/70 font-semibold">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                class="w-3.5 h-3.5 shrink-0 opacity-75"
+                aria-hidden="true"
+              >
+                {row.icon === "db" && (
+                  <>
+                    <ellipse cx="12" cy="5" rx="9" ry="3" />
+                    <path d="M3 5v14a9 3 0 0 0 18 0V5" />
+                    <path d="M3 12a9 3 0 0 0 18 0" />
+                  </>
+                )}
+                {row.icon === "cpu" && (
+                  <>
+                    <rect width="16" height="16" x="4" y="4" rx="2" />
+                    <rect width="6" height="6" x="9" y="9" rx="1" />
+                    <path d="M9 1v3m6-3v3M9 20v3m6-3v3M20 9h3m-3 6h3M1 9h3m-3 6h3" />
+                  </>
+                )}
+                {row.icon === "pulse" && <path d="M22 12h-4l-3 9L9 3l-3 9H2" />}
+                {row.icon === "shield" && (
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10" />
+                )}
+                {row.icon === "box" && (
+                  <>
+                    <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+                    <path d="m3.3 7 8.7 5 8.7-5M12 22V12" />
+                  </>
+                )}
+                {row.icon === "scale" && (
+                  <>
+                    <path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z" />
+                    <path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z" />
+                    <path d="M7 21h10M12 3v18M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2" />
+                  </>
+                )}
+              </svg>
+              <span>{row.label}</span>
+            </div>
 
-    <div class="divide-y divide-base-content/10 rounded-xl border border-base-content/10 bg-base-100/35 overflow-hidden">
-      {axisRows.map((row) => (
-        <div class="grid grid-cols-1 md:grid-cols-[170px_1fr_1fr] gap-2 md:gap-4 p-3.5 text-xs leading-relaxed">
-          <div class="font-mono text-[11px] uppercase tracking-wider text-base-content/65 font-semibold">
-            {row.label}
+            <div class="px-3.5 pb-2 md:p-3.5">
+              <div
+                class:list={[
+                  "space-y-1",
+                  isTradeoff &&
+                    "rounded-lg border border-primary/20 bg-base-200/55 p-2.5",
+                ]}
+              >
+                <div class="flex md:hidden items-center gap-1.5 text-[10px] font-mono">
+                  <span class="px-1.5 py-0.5 rounded bg-primary/20 text-primary font-bold">
+                    A
+                  </span>
+                  <span
+                    class="text-base-content/75 font-medium truncate"
+                    data-compare-mobile-label="a"
+                  >
+                    {shortTitle(defaultA.title)}
+                  </span>
+                </div>
+                <div
+                  class="text-base-content/90"
+                  data-compare-cell={`a:${row.key}`}
+                >
+                  {defaultA.axes[row.key]}
+                </div>
+              </div>
+            </div>
+
+            <div class="px-3.5 pb-3 md:p-3.5">
+              <div
+                class:list={[
+                  "space-y-1",
+                  isTradeoff &&
+                    "rounded-lg border border-info/25 bg-info/[0.04] p-2.5",
+                ]}
+              >
+                <div class="flex md:hidden items-center gap-1.5 text-[10px] font-mono">
+                  <span class="px-1.5 py-0.5 rounded bg-info/20 text-info font-bold">
+                    B
+                  </span>
+                  <span
+                    class="text-base-content/75 font-medium truncate"
+                    data-compare-mobile-label="b"
+                  >
+                    {shortTitle(defaultB.title)}
+                  </span>
+                </div>
+                <div
+                  class="text-base-content/90"
+                  data-compare-cell={`b:${row.key}`}
+                >
+                  {defaultB.axes[row.key]}
+                </div>
+              </div>
+            </div>
           </div>
-          <div class="text-base-content/90" data-compare-cell={`a:${row.key}`}>
-            {defaultA.axes[row.key]}
-          </div>
-          <div class="text-base-content/90" data-compare-cell={`b:${row.key}`}>
-            {defaultB.axes[row.key]}
-          </div>
-        </div>
-      ))}
+        );
+      })}
     </div>
   </div>
 </section>

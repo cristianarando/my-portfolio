@@ -23,6 +23,7 @@ function buildComparatorFixture() {
     <section data-project-comparator>
       <button type="button" data-compare-toggle aria-expanded="false" aria-controls="project-comparator-panel">Compare</button>
       <div id="project-comparator-panel" data-compare-panel hidden>
+        <button type="button" data-compare-preset="kerr-spacetime-workstation,crowdsafe-physics" aria-pressed="false">Physics Preset</button>
         <button type="button" data-compare-swap>Swap</button>
         <select data-compare-select="a">
           ${entries.map((e) => `<option value="${e.id}" ${e.id === defaultA.id ? "selected" : ""}>${e.title}</option>`).join("")}
@@ -37,7 +38,9 @@ function buildComparatorFixture() {
         <p data-compare-title="b"></p>
         <a data-compare-link="b" href="#">Case Study</a>
         <div data-compare-cell="a:persistence"></div>
+        <span data-compare-mobile-label="a"></span>
         <div data-compare-cell="b:persistence"></div>
+        <span data-compare-mobile-label="b"></span>
         <div data-compare-cell="a:concurrency"></div>
         <div data-compare-cell="b:concurrency"></div>
         <div data-compare-cell="a:realtime"></div>
@@ -116,10 +119,14 @@ test("projectComparator starts collapsed, toggles panel, updates 6 axes on selec
       telemetryMap["kerr-spacetime-workstation"].axes.realtime,
     );
 
-    // Swap button exchanges A and B cleanly
+    // Swap button exchanges A and B cleanly (including mobile badges)
     $("[data-compare-swap]").click();
     assert.equal(selectA.value, "kerr-spacetime-workstation");
     assert.equal(selectB.value, "my-portfolio");
+    assert.equal(
+      $('[data-compare-mobile-label="a"]').textContent,
+      enProjectCopy["kerr-spacetime-workstation"].title.split(" - ")[0].trim(),
+    );
     assert.equal(
       $('[data-compare-link="a"]').getAttribute("href"),
       "/en/projects/kerr-spacetime-workstation/",
@@ -127,6 +134,15 @@ test("projectComparator starts collapsed, toggles panel, updates 6 axes on selec
     assert.equal(
       $('[data-compare-cell="b:footprint"]').textContent,
       telemetryMap["my-portfolio"].axes.footprint,
+    );
+
+    // Preset button switches both selectors at once
+    $("[data-compare-preset]").click();
+    assert.equal(selectA.value, "kerr-spacetime-workstation");
+    assert.equal(selectB.value, "crowdsafe-physics");
+    assert.equal(
+      $("[data-compare-preset]").getAttribute("aria-pressed"),
+      "true",
     );
 
     // Collapse panel
