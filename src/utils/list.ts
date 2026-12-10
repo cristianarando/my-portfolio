@@ -193,9 +193,9 @@ export function getListViewClasses(prefix: "blog" | "project") {
       "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 min-h-75",
     listContainerClass: "flex flex-col gap-3",
     gridCardClass: isProject
-      ? "project-card card card-compact bg-base-200 border border-base-300 overflow-hidden hover:-translate-y-1 transition-transform duration-300 flex flex-col h-full"
-      : "blog-card card card-compact bg-base-200 border border-base-300 hover:-translate-y-1 transition-transform duration-300 flex flex-col h-full",
-    listCardClass: `${prefix}-card card bg-base-200 border border-base-300 p-4 hover:border-primary/55 transition-all flex flex-col md:flex-row items-center justify-between gap-4 w-full`,
+      ? "project-card card card-compact bg-base-200/90 md:bg-base-200/55 md:backdrop-blur-md border border-base-content/10 overflow-hidden hover:border-base-content/30 transition-all duration-300 flex flex-col h-full"
+      : "blog-card card card-compact bg-base-200/90 md:bg-base-200/55 md:backdrop-blur-md border border-base-content/10 hover:-translate-y-1 hover:border-base-content/30 transition-all duration-300 flex flex-col h-full",
+    listCardClass: `${prefix}-card card bg-base-200/90 md:bg-base-200/55 md:backdrop-blur-md border border-base-content/10 p-4 hover:border-primary/45 transition-all flex flex-col md:flex-row items-center justify-between gap-4 w-full`,
     gridFigureClass: isProject
       ? `${prefix}-figure relative h-48 bg-base-300 shrink-0 transition-all`
       : `${prefix}-figure relative h-44 bg-base-300 shrink-0 transition-all`,

@@ -3,7 +3,7 @@ import { useTranslations } from "../../../i18n/utils";
 import type { Project } from "../../../types";
 import { Image } from "astro:assets";
 import { featureCopy } from "../../../i18n/features";
-import ShieldIcon from "../../../assets/icons/shield.svg";
+import FeaturedBadge from "../FeaturedBadge.astro";
 import fallbackImage from "../../../assets/images/website.webp";
 
 interface Props {
@@ -106,27 +106,25 @@ const localImage = imageImport ? imageImport() : fallbackImage;
       />
     )}
     {(project.featured || showFeaturedBadge) && (
-      <span class="badge bg-neutral-900/85 md:bg-neutral-900/60 text-white border-none gap-1.5 py-3 px-3.5 absolute top-3 left-3 md:backdrop-blur-md text-xs font-semibold rounded-full shadow-sm">
-        <ShieldIcon class="w-3.5 h-3.5 text-white/90" />
-        <span>{t("blog.featured")}</span>
-      </span>
+      <FeaturedBadge label={t("blog.featured")} variant="overlay" />
     )}
   </figure>
   <div class="project-body card-body flex-1 flex flex-col justify-between p-5 transition-all relative z-10">
     <div class="space-y-3">
-      <div class="flex flex-col gap-2">
-        {(project.featured || showFeaturedBadge) && (
-          <span class="body-featured-badge badge badge-secondary badge-xs font-semibold gap-1 py-2 px-2 text-xs rounded-full shrink-0 w-fit">
-            <ShieldIcon class="w-3 h-3 text-secondary-content" />
-            <span>{t("blog.featured")}</span>
-          </span>
-        )}
+      <div class="flex flex-wrap items-center gap-2">
         <Heading
           class="card-title text-sm md:text-base hover:text-primary transition-colors project-title"
           transition:name={`project-title-${project.id}`}
         >
           <a href={`/${lang}/projects/${project.id}/`}>{project.title}</a>
         </Heading>
+        {(project.featured || showFeaturedBadge) && (
+          <FeaturedBadge
+            label={t("blog.featured")}
+            variant="inline"
+            class="body-featured-badge shrink-0"
+          />
+        )}
       </div>
       <p class="text-xs opacity-80 line-clamp-3 leading-relaxed project-desc">
         {project.description}
@@ -165,5 +163,10 @@ const localImage = imageImport ? imageImport() : fallbackImage;
 
   :global(.project-card:not(.card-compact)) .body-featured-badge {
     display: inline-flex;
+  }
+
+  :global(.project-card:not(.card-compact)[data-featured="true"]) {
+    border-left: 2px solid
+      color-mix(in oklch, var(--color-primary) 50%, transparent);
   }
 </style>
