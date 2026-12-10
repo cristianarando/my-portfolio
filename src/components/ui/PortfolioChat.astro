@@ -160,35 +160,52 @@ const avatar = await getImage({
             {c.intro}
           </p>
         </div>
-        {chatContext && chatContext.prompts.length > 0 && (
-          <div class="portfolio-chat__context mt-2.5" data-chat-context>
-            <p class="portfolio-chat__context-label font-mono">
-              {chatContext.label}
-            </p>
-            <div class="grid gap-1.5">
-              {chatContext.prompts.map((question) => (
-                <button
-                  class="portfolio-chat__context-pill"
-                  type="button"
-                  data-chat-example={question}
-                >
-                  {question}
-                </button>
-              ))}
+        {((chatContext && chatContext.prompts.length > 0) ||
+          c.examples.length > 0) && (
+          <div class="mt-2.5">
+            <button
+              type="button"
+              class="portfolio-chat__suggestions-toggle"
+              data-chat-suggestions-toggle
+              aria-expanded="false"
+              hidden
+            >
+              <span aria-hidden="true">✦</span>
+              <span>{c.suggestions}</span>
+            </button>
+            <div class="space-y-2.5 mt-2" data-chat-starters>
+              {chatContext && chatContext.prompts.length > 0 && (
+                <div class="portfolio-chat__context" data-chat-context>
+                  <p class="portfolio-chat__context-label font-mono">
+                    {chatContext.label}
+                  </p>
+                  <div class="grid gap-1.5">
+                    {chatContext.prompts.map((question) => (
+                      <button
+                        class="portfolio-chat__context-pill"
+                        type="button"
+                        data-chat-example={question}
+                      >
+                        {question}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+              <div class="grid gap-1.5" data-chat-examples>
+                {c.examples.map((question) => (
+                  <button
+                    class="w-full text-left rounded-xl border border-base-content/12 bg-base-200/50 hover:bg-base-200 hover:border-primary/35 px-3 py-2 text-xs leading-snug text-base-content/90 transition-colors cursor-pointer"
+                    type="button"
+                    data-chat-example={question}
+                  >
+                    {question}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         )}
-        <div class="grid gap-1.5 mt-2.5" data-chat-examples>
-          {c.examples.map((question) => (
-            <button
-              class="w-full text-left rounded-xl border border-base-content/12 bg-base-200/50 hover:bg-base-200 hover:border-primary/35 px-3 py-2 text-xs leading-snug text-base-content/90 transition-colors cursor-pointer"
-              type="button"
-              data-chat-example={question}
-            >
-              {question}
-            </button>
-          ))}
-        </div>
         <div
           class="grid gap-2.5 mt-3"
           role="log"
@@ -197,7 +214,24 @@ const avatar = await getImage({
           data-chat-messages
         ></div>
       </div>
+      <div class="portfolio-chat__scroll-anchor">
+        <button
+          type="button"
+          class="portfolio-chat__scroll-pill"
+          data-chat-scroll-pill
+          hidden
+        >
+          <span aria-hidden="true">↓</span>
+          <span>{c.moreBelow}</span>
+        </button>
+      </div>
       <footer class="px-3.5 py-2.5 border-t border-base-content/10 bg-base-200/30">
+        <span
+          class="sr-only"
+          role="status"
+          aria-live="polite"
+          data-chat-sr-status
+        ></span>
         <p
           class="text-xs text-base-content/90 mb-2 empty:hidden"
           role="status"
@@ -209,24 +243,25 @@ const avatar = await getImage({
           aria-hidden="true"
         ></p>
         <form
-          class="portfolio-chat__composer flex items-center gap-1.5 rounded-xl border border-base-content/15 bg-base-100/80 px-2.5 py-1 transition-colors focus-within:border-primary/50"
+          class="portfolio-chat__composer flex items-end gap-1.5 rounded-xl border border-base-content/15 bg-base-100/80 px-2.5 py-1.5 transition-colors focus-within:border-primary/50"
           data-chat-form
         >
           <label for="portfolio-chat-question" class="sr-only">
             {c.label}
           </label>
-          <input
+          <textarea
             id="portfolio-chat-question"
-            class="portfolio-chat__input min-w-0 flex-1 bg-transparent py-1 text-xs text-base-content placeholder:text-base-content/45 focus:outline-none"
-            type="text"
+            rows="1"
+            class="portfolio-chat__input min-w-0 flex-1 bg-transparent py-1 text-xs leading-relaxed text-base-content placeholder:text-base-content/45 focus:outline-none resize-none max-h-24 overflow-y-auto"
             maxlength="400"
             autocomplete="off"
             required
             placeholder={c.placeholder}
             data-chat-input
-          />
+          ></textarea>
           <button
             type="submit"
+            data-sound-custom
             class="btn btn-primary btn-xs h-7 min-h-7 px-3 rounded-lg text-xs font-medium shrink-0"
             data-chat-send
           >
@@ -280,6 +315,7 @@ const avatar = await getImage({
     overflow: hidden;
   }
   .portfolio-chat__grid {
+    position: relative;
     display: grid;
     grid-template-rows: auto minmax(0, 1fr) auto;
     height: min(37rem, calc(100dvh - var(--chat-bottom) - 4rem));
@@ -301,18 +337,171 @@ const avatar = await getImage({
     box-shadow: none;
   }
   .portfolio-chat__history {
+    position: relative;
     overflow: auto;
     overscroll-behavior: contain;
+    scroll-behavior: smooth;
   }
   .portfolio-chat :global(.portfolio-chat__row) {
     display: flex;
-    align-items: flex-end;
+    align-items: flex-start;
     gap: 0.5rem;
   }
   .portfolio-chat :global(.portfolio-chat__row-avatar) {
     width: 1.5rem;
     height: 1.5rem;
+    margin-top: 0.25rem;
     flex-shrink: 0;
+  }
+  .portfolio-chat :global(.portfolio-chat__bubble-wrap) {
+    position: relative;
+    min-width: 0;
+    flex: 1;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.25rem;
+  }
+  .portfolio-chat :global(.portfolio-chat__copy-btn) {
+    opacity: 0;
+    flex-shrink: 0;
+    margin-top: 0.2rem;
+    padding: 0.3rem;
+    border-radius: 0.5rem;
+    color: color-mix(in oklch, var(--color-base-content) 60%, transparent);
+    background: transparent;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition:
+      opacity 0.15s ease,
+      color 0.15s ease,
+      background-color 0.15s ease,
+      border-color 0.15s ease;
+  }
+  .portfolio-chat :global(.portfolio-chat__row:hover .portfolio-chat__copy-btn),
+  .portfolio-chat :global(.portfolio-chat__copy-btn:focus-visible),
+  .portfolio-chat :global(.portfolio-chat__copy-btn[data-copied="true"]) {
+    opacity: 1;
+  }
+  .portfolio-chat :global(.portfolio-chat__copy-btn:hover) {
+    color: var(--color-primary);
+    background: color-mix(in oklch, var(--color-base-200) 80%, transparent);
+    border-color: color-mix(
+      in oklch,
+      var(--color-base-content) 14%,
+      transparent
+    );
+  }
+  @media (hover: none) {
+    .portfolio-chat :global(.portfolio-chat__copy-btn) {
+      opacity: 0.72;
+    }
+  }
+  .portfolio-chat :global(.portfolio-chat__reply-enter) {
+    animation: portfolio-chat-enter 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes portfolio-chat-enter {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  .portfolio-chat :global(.portfolio-chat__skeleton) {
+    width: min(17rem, 100%);
+    border-radius: 0.85rem;
+    padding: 0.65rem 0.82rem;
+    display: grid;
+    gap: 0.45rem;
+    border: 1px solid
+      color-mix(in oklch, var(--color-base-content) 10%, transparent);
+    background: color-mix(in oklch, var(--color-base-200) 78%, transparent);
+  }
+  .portfolio-chat :global(.portfolio-chat__skeleton-line) {
+    height: 0.52rem;
+    border-radius: 9999px;
+    background: linear-gradient(
+      90deg,
+      color-mix(in oklch, var(--color-base-content) 10%, transparent) 20%,
+      color-mix(in oklch, var(--color-base-content) 26%, transparent) 50%,
+      color-mix(in oklch, var(--color-base-content) 10%, transparent) 80%
+    );
+    background-size: 200% 100%;
+    animation: portfolio-chat-shimmer 1.35s ease-in-out infinite;
+  }
+  @keyframes portfolio-chat-shimmer {
+    0% {
+      background-position: 100% 0;
+    }
+    100% {
+      background-position: -100% 0;
+    }
+  }
+  .portfolio-chat__suggestions-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.25rem 0.65rem;
+    border-radius: 9999px;
+    font-size: 0.7rem;
+    font-family: var(--font-mono);
+    border: 1px solid
+      color-mix(in oklch, var(--color-base-content) 16%, transparent);
+    background: color-mix(in oklch, var(--color-base-200) 65%, transparent);
+    color: color-mix(in oklch, var(--color-base-content) 82%, transparent);
+    cursor: pointer;
+    transition:
+      border-color 0.15s ease,
+      color 0.15s ease,
+      background-color 0.15s ease;
+  }
+  .portfolio-chat__suggestions-toggle:hover {
+    border-color: color-mix(in oklch, var(--color-primary) 45%, transparent);
+    color: var(--color-primary);
+  }
+  .portfolio-chat__scroll-anchor {
+    position: relative;
+    height: 0;
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
+    z-index: 5;
+  }
+  .portfolio-chat__scroll-pill {
+    pointer-events: auto;
+    position: absolute;
+    bottom: 0.55rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.28rem 0.72rem;
+    border-radius: 9999px;
+    font-size: 0.7rem;
+    font-family: var(--font-mono);
+    border: 1px solid color-mix(in oklch, var(--color-primary) 40%, transparent);
+    background: color-mix(in oklch, var(--color-base-100) 92%, transparent);
+    color: var(--color-primary);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+    cursor: pointer;
+    transition:
+      transform 0.15s ease,
+      background-color 0.15s ease;
+  }
+  .portfolio-chat__scroll-pill:hover {
+    transform: translateY(-1px);
+    background: color-mix(in oklch, var(--color-base-200) 96%, transparent);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .portfolio-chat__history {
+      scroll-behavior: auto;
+    }
+    .portfolio-chat :global(.portfolio-chat__reply-enter),
+    .portfolio-chat :global(.portfolio-chat__skeleton-line) {
+      animation: none !important;
+    }
   }
   .portfolio-chat :global(.portfolio-chat__bubble) {
     border-radius: 0.85rem;

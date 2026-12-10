@@ -25,6 +25,11 @@ export const chat = {
   seconds: "s",
   outage: "Die KI ist derzeit nicht verfügbar. Die Quellen bleiben zugänglich:",
   wait: "Suche nach Belegen…",
+  suggestions: "Vorschläge",
+  moreBelow: "Weiter unten",
+  stop: "Stopp",
+  copy: "Antwort kopieren",
+  copied: "Kopiert",
   error:
     "Der Chat konnte nicht geladen werden. Versuche es erneut oder nutze die Suche.",
   source: "Quelle ansehen",

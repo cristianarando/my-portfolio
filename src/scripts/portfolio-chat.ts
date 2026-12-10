@@ -1,5 +1,6 @@
 import type { RagResult } from "../lib/portfolio-rag/service";
 import { onPageLoad } from "./page-lifecycle";
+import { playUiTick } from "./ui-effects.ts";
 
 type EvidenceItem = RagResult["sources"][number];
 type StoredEntry =
@@ -27,6 +28,11 @@ type Copy = Record<
   | "retry"
   | "outage"
   | "wait"
+  | "suggestions"
+  | "moreBelow"
+  | "stop"
+  | "copy"
+  | "copied"
   | "error"
   | "source"
   | "quoteToggle"
@@ -305,29 +311,151 @@ export function initPortfolioChat() {
     const close = required<HTMLButtonElement>("close");
     const clear = required<HTMLButtonElement>("clear");
     const form = required<HTMLFormElement>("form");
-    const input = required<HTMLInputElement>("input");
+    const input = required<HTMLInputElement | HTMLTextAreaElement>("input");
     const send = required<HTMLButtonElement>("send");
     const history = required("history");
     const messages = required("messages");
     const status = required("status");
+    const srStatus = root.querySelector<HTMLElement>("[data-chat-sr-status]");
     const countdown = required("timer");
     const expand = required<HTMLButtonElement>("expand");
+    const starters = root.querySelector<HTMLElement>("[data-chat-starters]");
+    const suggestionsToggle = root.querySelector<HTMLButtonElement>(
+      "[data-chat-suggestions-toggle]",
+    );
+    const scrollPill = root.querySelector<HTMLButtonElement>(
+      "[data-chat-scroll-pill]",
+    );
     const sendLabel = send.textContent ?? "";
+
+    const emitSound = (
+      kind: "tick" | "click" | "open" | "close" | "confirm" | "receive",
+    ) => {
+      if (typeof playUiTick === "function") {
+        playUiTick(kind);
+      }
+    };
+
+    const syncComposerHeight = () => {
+      if (input.tagName === "TEXTAREA") {
+        input.style.height = "auto";
+        input.style.height = `${Math.min(input.scrollHeight, 96)}px`;
+      }
+    };
+
+    const syncStartersVisibility = (show?: boolean) => {
+      if (!starters || !suggestionsToggle) return;
+      const hasHistory = entries.length > 0;
+      if (!hasHistory) {
+        suggestionsToggle.hidden = true;
+        starters.hidden = false;
+        suggestionsToggle.setAttribute("aria-expanded", "true");
+        return;
+      }
+      suggestionsToggle.hidden = false;
+      const nextOpen =
+        show ?? suggestionsToggle.getAttribute("aria-expanded") === "true";
+      starters.hidden = !nextOpen;
+      suggestionsToggle.setAttribute("aria-expanded", String(nextOpen));
+    };
+
+    const hideScrollPill = () => {
+      if (scrollPill) scrollPill.hidden = true;
+    };
+
+    const scrollToElementTop = (el: HTMLElement) => {
+      const targetTop = Math.max(0, el.offsetTop - 12);
+      if (typeof history.scrollTo === "function") {
+        try {
+          history.scrollTo({ top: targetTop, behavior: "smooth" });
+        } catch {
+          history.scrollTop = targetTop;
+        }
+      } else {
+        history.scrollTop = targetTop;
+      }
+      if (scrollPill) {
+        const overflows =
+          el.offsetTop + el.offsetHeight >
+            targetTop + history.clientHeight + 24 && history.clientHeight > 0;
+        scrollPill.hidden = !overflows;
+      }
+    };
+
+    const scrollToBottom = () => {
+      if (typeof history.scrollTo === "function") {
+        try {
+          history.scrollTo({ top: history.scrollHeight, behavior: "smooth" });
+        } catch {
+          history.scrollTop = history.scrollHeight;
+        }
+      } else {
+        history.scrollTop = history.scrollHeight;
+      }
+      hideScrollPill();
+    };
 
     expand.addEventListener(
       "click",
       () => {
-        expand.setAttribute(
-          "aria-pressed",
-          String(dialog.classList.toggle("is-expanded")),
-        );
+        const nextExpanded = dialog.classList.toggle("is-expanded");
+        expand.setAttribute("aria-pressed", String(nextExpanded));
+        emitSound(nextExpanded ? "open" : "close");
       },
       { signal },
+    );
+    suggestionsToggle?.addEventListener(
+      "click",
+      () => {
+        const nextOpen =
+          suggestionsToggle.getAttribute("aria-expanded") !== "true";
+        syncStartersVisibility(nextOpen);
+        emitSound("tick");
+      },
+      { signal },
+    );
+    scrollPill?.addEventListener(
+      "click",
+      () => {
+        scrollToBottom();
+        emitSound("tick");
+      },
+      { signal },
+    );
+    history.addEventListener(
+      "scroll",
+      () => {
+        if (
+          scrollPill &&
+          !scrollPill.hidden &&
+          history.scrollHeight - history.scrollTop - history.clientHeight <= 24
+        ) {
+          scrollPill.hidden = true;
+        }
+      },
+      { passive: true, signal },
     );
     input.addEventListener(
       "input",
       () => {
-        send.textContent = sendLabel;
+        if (!active) send.textContent = sendLabel;
+        syncComposerHeight();
+      },
+      { signal },
+    );
+    input.addEventListener(
+      "keydown",
+      (event) => {
+        if (
+          input.tagName === "TEXTAREA" &&
+          event instanceof KeyboardEvent &&
+          event.key === "Enter" &&
+          !event.shiftKey &&
+          !event.isComposing
+        ) {
+          event.preventDefault();
+          form.requestSubmit();
+        }
       },
       { signal },
     );
@@ -342,10 +470,27 @@ export function initPortfolioChat() {
     let turns: StoredTurn[] = saved.turns;
     let isOpen = Boolean(saved.open);
     let tearingDown = false;
+    let skeletonRow: HTMLElement | undefined;
+
+    const removeSkeleton = () => {
+      skeletonRow?.remove();
+      skeletonRow = undefined;
+    };
 
     const setBusy = (busy: boolean) => {
-      send.disabled = busy;
-      if (busy) status.textContent = c.wait;
+      if (busy) {
+        send.type = "button";
+        send.disabled = false;
+        send.dataset.busy = "true";
+        send.textContent = c.stop || "Stop";
+        if (srStatus) srStatus.textContent = c.wait;
+      } else {
+        send.type = "submit";
+        delete send.dataset.busy;
+        send.textContent = sendLabel;
+        send.disabled = retryAt > Date.now();
+        if (srStatus) srStatus.textContent = "";
+      }
     };
 
     const openDialog = () => {
@@ -354,8 +499,9 @@ export function initPortfolioChat() {
       isOpen = true;
       saveState({ entries, turns, open: true });
       launch.setAttribute("aria-expanded", "true");
-      if (messages.childElementCount > 0) {
-        history.scrollTop = history.scrollHeight;
+      const lastRow = messages.lastElementChild as HTMLElement | null;
+      if (lastRow) {
+        scrollToElementTop(lastRow);
       }
     };
 
@@ -364,6 +510,7 @@ export function initPortfolioChat() {
       () => {
         active?.abort();
         active = undefined;
+        removeSkeleton();
         entries = [];
         turns = [];
         if (dialog.open) {
@@ -379,9 +526,12 @@ export function initPortfolioChat() {
         }
         messages.replaceChildren();
         status.textContent = "";
+        if (srStatus) srStatus.textContent = "";
         countdown.textContent = "";
-        send.disabled = false;
-        send.textContent = sendLabel;
+        setBusy(false);
+        hideScrollPill();
+        syncStartersVisibility(true);
+        syncComposerHeight();
         input.focus();
       },
       { signal },
@@ -422,6 +572,7 @@ export function initPortfolioChat() {
       () => {
         active?.abort();
         active = undefined;
+        removeSkeleton();
         setBusy(false);
         if (!retryAt) status.textContent = "";
         launch.setAttribute("aria-expanded", "false");
@@ -580,18 +731,112 @@ export function initPortfolioChat() {
       return a;
     }
 
-    function assistantRow(bubble: HTMLElement) {
-      if (!avatarSrc) return bubble;
-      const row = document.createElement("div");
-      row.className = "portfolio-chat__row";
+    function createAvatarImg() {
       const avatar = document.createElement("img");
       avatar.className =
         "portfolio-chat__row-avatar rounded-full object-cover ring-1 ring-primary/35 shrink-0";
-      avatar.src = avatarSrc;
+      avatar.src = avatarSrc!;
       avatar.alt = "";
       avatar.width = 24;
       avatar.height = 24;
-      row.append(avatar, bubble);
+      return avatar;
+    }
+
+    function createCopyButton(textToCopy: string) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "portfolio-chat__copy-btn";
+      btn.setAttribute("aria-label", c.copy || "Copy reply");
+      btn.title = c.copy || "Copy reply";
+
+      const svgNs = "http://www.w3.org/2000/svg";
+      const svg = document.createElementNS(svgNs, "svg");
+      svg.setAttribute("width", "13");
+      svg.setAttribute("height", "13");
+      svg.setAttribute("viewBox", "0 0 24 24");
+      svg.setAttribute("fill", "none");
+      svg.setAttribute("stroke", "currentColor");
+      svg.setAttribute("stroke-width", "1.9");
+      svg.setAttribute("stroke-linecap", "round");
+      svg.setAttribute("stroke-linejoin", "round");
+      svg.setAttribute("aria-hidden", "true");
+
+      const rect = document.createElementNS(svgNs, "rect");
+      rect.setAttribute("width", "14");
+      rect.setAttribute("height", "14");
+      rect.setAttribute("x", "8");
+      rect.setAttribute("y", "8");
+      rect.setAttribute("rx", "2");
+      const path = document.createElementNS(svgNs, "path");
+      path.setAttribute(
+        "d",
+        "M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2",
+      );
+      svg.append(rect, path);
+      btn.append(svg);
+
+      btn.addEventListener(
+        "click",
+        async () => {
+          try {
+            await navigator.clipboard?.writeText(textToCopy);
+            if (signal.aborted) return;
+            btn.dataset.copied = "true";
+            btn.title = c.copied || "Copied";
+            emitSound("confirm");
+            window.setTimeout(() => {
+              if (!signal.aborted) {
+                delete btn.dataset.copied;
+                btn.title = c.copy || "Copy reply";
+              }
+            }, 1400);
+          } catch {
+            /* Clipboard optional. */
+          }
+        },
+        { signal },
+      );
+      return btn;
+    }
+
+    function createSkeletonRow() {
+      const row = document.createElement("div");
+      row.className = "portfolio-chat__row portfolio-chat__skeleton-row";
+      row.setAttribute("aria-hidden", "true");
+      if (avatarSrc) row.append(createAvatarImg());
+
+      const card = document.createElement("div");
+      card.className = "portfolio-chat__skeleton";
+      for (const width of ["92%", "74%", "50%"]) {
+        const line = document.createElement("span");
+        line.className = "portfolio-chat__skeleton-line";
+        line.style.width = width;
+        card.append(line);
+      }
+      row.append(card);
+      return row;
+    }
+
+    function assistantRow(
+      bubble: HTMLElement,
+      copyText?: string,
+      animate = false,
+    ) {
+      const row = document.createElement("div");
+      row.className = animate
+        ? "portfolio-chat__row portfolio-chat__reply-enter"
+        : "portfolio-chat__row";
+      if (avatarSrc) {
+        row.append(createAvatarImg());
+      }
+      if (copyText) {
+        const wrap = document.createElement("div");
+        wrap.className = "portfolio-chat__bubble-wrap";
+        wrap.append(bubble, createCopyButton(copyText));
+        row.append(wrap);
+      } else {
+        row.append(bubble);
+      }
       return row;
     }
 
@@ -740,7 +985,7 @@ export function initPortfolioChat() {
       bubble.append(details);
     }
 
-    function draw(result: RagResult) {
+    function draw(result: RagResult, animate = false) {
       const daily = result.notice?.kind === "daily_quota";
       const bubble = speech(
         daily
@@ -779,7 +1024,15 @@ export function initPortfolioChat() {
         }
         appendChips(bubble, result.sources);
       }
-      messages.append(assistantRow(bubble));
+      const copyableText =
+        !daily && (result.reply?.trim() || extractAssistantText(result));
+      const row = assistantRow(
+        bubble,
+        typeof copyableText === "string" ? copyableText : undefined,
+        animate,
+      );
+      messages.append(row);
+      return row;
     }
 
     function extractAssistantText(result: RagResult): string {
@@ -803,6 +1056,7 @@ export function initPortfolioChat() {
         draw(entry.result);
       }
     }
+    syncStartersVisibility(entries.length === 0);
     if (
       saved.open &&
       typeof window.matchMedia === "function" &&
@@ -843,7 +1097,9 @@ export function initPortfolioChat() {
       active = pending;
       lastAttempt = question;
       input.value = "";
-      send.textContent = sendLabel;
+      syncComposerHeight();
+      status.textContent = "";
+      hideScrollPill();
       messages.append(speech(question, true));
       entries.push({ role: "user", text: question });
       if (entries.length > MAX_ENTRIES) {
@@ -852,9 +1108,14 @@ export function initPortfolioChat() {
       while (messages.childElementCount > MAX_ENTRIES) {
         messages.firstElementChild?.remove();
       }
+      syncStartersVisibility(false);
       saveState({ entries, turns, open: isOpen });
-      history.scrollTop = history.scrollHeight;
+      removeSkeleton();
+      skeletonRow = createSkeletonRow();
+      messages.append(skeletonRow);
+      scrollToBottom();
       setBusy(true);
+      emitSound("click");
       try {
         const response = await fetch("/api/portfolio-chat/", {
           method: "POST",
@@ -873,7 +1134,8 @@ export function initPortfolioChat() {
         if (!response.ok) throw new Error("unavailable");
         const result = (await response.json()) as RagResult;
         if (active !== pending) return;
-        draw(result);
+        removeSkeleton();
+        const assistantEl = draw(result, true);
         entries.push({ role: "assistant", result });
         if (entries.length > MAX_ENTRIES) {
           entries = entries.slice(-MAX_ENTRIES);
@@ -900,7 +1162,8 @@ export function initPortfolioChat() {
         } else {
           status.textContent = "";
         }
-        history.scrollTop = history.scrollHeight;
+        emitSound("receive");
+        scrollToElementTop(assistantEl);
         if (
           dialog.open &&
           typeof window.matchMedia === "function" &&
@@ -908,18 +1171,39 @@ export function initPortfolioChat() {
         ) {
           input.focus({ preventScroll: true });
         }
-      } catch {
-        if (!signal.aborted && active === pending) {
+      } catch (err) {
+        removeSkeleton();
+        const aborted =
+          pending.signal.aborted ||
+          (err instanceof DOMException && err.name === "AbortError");
+        if (!signal.aborted && active === pending && !aborted) {
           status.textContent = c.error;
-          if (!input.value.trim()) input.value = question;
+          if (!input.value.trim()) {
+            input.value = question;
+            syncComposerHeight();
+          }
         }
       } finally {
         if (active === pending) {
           active = undefined;
-          send.disabled = retryAt > Date.now();
+          setBusy(false);
         }
       }
     }
+
+    send.addEventListener(
+      "click",
+      (event) => {
+        if (active && send.dataset.busy === "true") {
+          event.preventDefault();
+          active.abort();
+          removeSkeleton();
+          setBusy(false);
+          emitSound("close");
+        }
+      },
+      { signal },
+    );
 
     form.addEventListener(
       "submit",
@@ -946,6 +1230,7 @@ export function initPortfolioChat() {
     return () => {
       tearingDown = true;
       active?.abort();
+      removeSkeleton();
       if (timer !== undefined) window.clearInterval(timer);
       if (dialog.open) dialog.close();
     };

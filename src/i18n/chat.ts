@@ -24,6 +24,11 @@ export type ChatCopy = {
   seconds: string;
   outage: string;
   wait: string;
+  suggestions: string;
+  moreBelow: string;
+  stop: string;
+  copy: string;
+  copied: string;
   error: string;
   source: string;
   quoteToggle: string;

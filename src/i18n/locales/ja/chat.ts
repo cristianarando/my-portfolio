@@ -24,6 +24,11 @@ export const chat = {
   seconds: "秒",
   outage: "現在AIは利用できません。公開ソースを引き続き参照できます:",
   wait: "根拠を検索しています…",
+  suggestions: "質問の例",
+  moreBelow: "下に続きがあります",
+  stop: "停止",
+  copy: "回答をコピー",
+  copied: "コピーしました",
   error:
     "チャットを読み込めませんでした。再試行するかサイト内検索をご利用ください。",
   source: "ソースを見る",

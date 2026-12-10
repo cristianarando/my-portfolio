@@ -984,3 +984,110 @@ test("chat UI submits page-aware context pills and deduplicates/escapes verified
   assert.match(quotes[1].textContent ?? "", /<script>alert\(1\)<\/script>/);
   view.cleanup();
 });
+
+test("chat UI renders inline skeleton bubble without footer wait text and anchors scroll to start of long replies", async () => {
+  let resolvePending;
+  const view = mountChat({
+    fetchImpl: () =>
+      new Promise((resolve) => {
+        resolvePending = resolve;
+      }),
+  });
+
+  const historyEl = view.doc.querySelector("[data-chat-history]");
+  const statusEl = view.doc.querySelector("[data-chat-status]");
+  const sendBtn = view.doc.querySelector("[data-chat-send]");
+  const scrollCalls = [];
+  historyEl.scrollTo = (opts) => {
+    scrollCalls.push(opts);
+    if (typeof opts?.top === "number") historyEl.scrollTop = opts.top;
+  };
+  Object.defineProperty(historyEl, "clientHeight", {
+    value: 300,
+    configurable: true,
+  });
+
+  view.openButton.click();
+  view.input.value = "Tell me about architecture";
+  view.form.dispatchEvent(
+    new view.w.Event("submit", { bubbles: true, cancelable: true }),
+  );
+  await new Promise((resolve) => setTimeout(resolve, 10));
+
+  // Skeleton row exists inline, visible footer status stays clean, Stop mode active
+  const skeleton = view.messages.querySelector(".portfolio-chat__skeleton-row");
+  assert.ok(skeleton, "inline skeleton row renders during pending reply");
+  assert.equal(
+    skeleton.querySelectorAll(".portfolio-chat__skeleton-line").length,
+    3,
+  );
+  assert.equal(statusEl.textContent, "", "visible footer omits waiting copy");
+  assert.equal(sendBtn.dataset.busy, "true");
+  assert.equal(sendBtn.textContent, enChat.stop);
+
+  // Mock tall geometry on the upcoming assistant row when resolved
+  const origAppend = view.messages.append.bind(view.messages);
+  view.messages.append = (...nodes) => {
+    origAppend(...nodes);
+    for (const node of nodes) {
+      if (
+        node instanceof view.w.HTMLElement &&
+        !node.classList.contains("portfolio-chat__skeleton-row")
+      ) {
+        Object.defineProperty(node, "offsetTop", {
+          value: 140,
+          configurable: true,
+        });
+        Object.defineProperty(node, "offsetHeight", {
+          value: 620,
+          configurable: true,
+        });
+      }
+    }
+  };
+
+  resolvePending(
+    new Response(
+      JSON.stringify({
+        mode: "hybrid-rag",
+        status: "conversational",
+        corpus: "en:v1",
+        reply: "Long response starting right at the top.",
+        claims: [],
+        sources: [],
+      }),
+      { status: 200, headers: { "content-type": "application/json" } },
+    ),
+  );
+  await new Promise((resolve) => setTimeout(resolve, 25));
+
+  assert.equal(
+    view.messages.querySelector(".portfolio-chat__skeleton-row"),
+    null,
+    "skeleton row is removed once response renders",
+  );
+  assert.equal(
+    scrollCalls.at(-1)?.top,
+    128,
+    "scroll anchors to start of assistant message (offsetTop - 12)",
+  );
+  assert.equal(sendBtn.dataset.busy, undefined);
+  assert.equal(sendBtn.textContent, enChat.send);
+
+  // Stop button cancels an in-flight request cleanly
+  view.input.value = "Another question";
+  view.form.dispatchEvent(
+    new view.w.Event("submit", { bubbles: true, cancelable: true }),
+  );
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.ok(view.messages.querySelector(".portfolio-chat__skeleton-row"));
+  sendBtn.click();
+  assert.equal(
+    view.messages.querySelector(".portfolio-chat__skeleton-row"),
+    null,
+  );
+  assert.equal(statusEl.textContent, "");
+  assert.equal(sendBtn.dataset.busy, undefined);
+
+  view.cleanup();
+});
