@@ -540,8 +540,7 @@ html.preload {
     filter: none !important;
     transform: none !important;
   }
-  [data-skills-rail-aside],
-  [data-skills-mobile-bar] {
+  [data-skills-rail-aside] {
     display: none !important;
   }
   [data-skills-sector] {

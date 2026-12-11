@@ -28,33 +28,14 @@ const CARDINAL_TICKS = [
 
 <!-- BC.1: Circular Radar Aperture + Sticky Orbital Rail + Borderless Editorial Stream -->
 <div id="skills-grid-panel" data-skills-panel="grid">
-  <!-- Mobile Compact Horizontal Quick-Jump Bar -->
-  <nav
-    data-skills-mobile-bar
-    aria-label={t("skills.title")}
-    class="flex min-[560px]:hidden items-center gap-1.5 overflow-x-auto pb-2.5 mb-3 border-b border-base-content/10"
-  >
-    {skillsCategories.map((category, idx) => (
-      <button
-        type="button"
-        data-skills-mobile-pill={category.id}
-        data-active={idx === 0 ? "true" : "false"}
-        aria-current={idx === 0 ? "step" : "false"}
-        class="skills-mobile-pill px-2 py-0.5 rounded-full text-[10.5px] font-mono border border-base-content/15 text-base-content/75 cursor-pointer shrink-0 transition-colors"
-      >
-        {category.name}
-      </button>
-    ))}
-  </nav>
-
-  <div class="grid grid-cols-1 min-[560px]:grid-cols-[164px_1fr] md:grid-cols-[192px_1fr] lg:grid-cols-[260px_1fr] gap-4 md:gap-6 lg:gap-10 items-start">
+  <div class="grid grid-cols-[clamp(96px,29vw,132px)_minmax(0,1fr)] min-[560px]:grid-cols-[164px_1fr] md:grid-cols-[192px_1fr] lg:grid-cols-[260px_1fr] gap-3.5 min-[560px]:gap-4 md:gap-6 lg:gap-10 items-start print:block">
     <!-- Sticky Left Orbital Column (Circular Radar Aperture + Vertical Progress Rail) -->
     <aside
       data-skills-rail-aside
-      class="hidden min-[560px]:block sticky top-20 md:top-24 space-y-3 md:space-y-4 lg:space-y-5"
+      class="sticky top-[92px] min-[560px]:top-20 md:top-24 space-y-3 md:space-y-4 lg:space-y-5"
     >
       <div class="flex flex-col items-center gap-2 lg:gap-2.5">
-        <div class="relative w-24 h-24 md:w-28 md:h-28 lg:w-36 lg:h-36 rounded-full border border-dashed border-base-content/20 bg-base-200/45 min-[560px]:backdrop-blur-md flex items-center justify-center">
+        <div class="relative size-[84px] min-[560px]:size-24 md:size-28 lg:size-36 rounded-full border border-dashed border-base-content/20 bg-base-200/45 min-[560px]:backdrop-blur-md flex items-center justify-center">
           <span
             class="absolute inset-2.5 md:inset-3 lg:inset-3.5 rounded-full border border-base-content/12 pointer-events-none"
             aria-hidden="true"
@@ -171,13 +152,13 @@ const CARDINAL_TICKS = [
             data-active={idx === 0 ? "true" : "false"}
             data-passed={idx === 0 ? "true" : "false"}
             aria-current={idx === 0 ? "step" : "false"}
-            class="skills-rail-btn relative w-full text-left flex items-center py-0.5 md:py-1 lg:py-1.5 px-1.5 lg:px-2 rounded-lg transition-colors cursor-pointer group"
+            class="skills-rail-btn relative w-full text-left flex items-center max-[560px]:min-h-9 max-[560px]:leading-[1.2] py-0.5 md:py-1 lg:py-1.5 px-[3px] min-[560px]:px-1.5 lg:px-2 rounded-lg transition-colors cursor-pointer group"
           >
             <span
-              class="skills-rail-dot absolute -left-[14px] lg:-left-[17px] top-[6px] md:top-2 lg:top-[9px] w-2 h-2 lg:w-2.5 lg:h-2.5 rounded-full border border-base-content/25 bg-base-100 transition-all"
+              class="skills-rail-dot absolute -left-[14px] lg:-left-[17px] top-[calc(50%-4px)] min-[560px]:top-[6px] md:top-2 lg:top-[9px] w-2 h-2 lg:w-2.5 lg:h-2.5 rounded-full border border-base-content/25 bg-base-100 transition-all"
               aria-hidden="true"
             ></span>
-            <span class="skills-rail-label text-[11px] lg:text-xs font-medium text-base-content/65 group-hover:text-base-content transition-colors truncate">
+            <span class="skills-rail-label text-[11px] lg:text-xs font-medium text-base-content/65 group-hover:text-base-content transition-colors wrap-anywhere min-[560px]:truncate">
               {category.name}
             </span>
           </button>
@@ -205,7 +186,7 @@ const CARDINAL_TICKS = [
               <h3 class="font-mono text-[10px] md:text-[11px] lg:text-xs uppercase tracking-widest font-bold text-primary">
                 {category.name}
               </h3>
-              <span class="font-mono text-[10px] md:text-[11px] lg:text-xs text-base-content/55">
+              <span class="hidden min-[560px]:inline font-mono text-[10px] md:text-[11px] lg:text-xs text-base-content/55">
                 ✦ {constellation.latin}
               </span>
             </div>
@@ -215,7 +196,7 @@ const CARDINAL_TICKS = [
                 <a
                   href={`/${lang}/search/?q=${encodeURIComponent(item)}&evidence=1`}
                   rel="nofollow"
-                  class="py-0.5 text-xs md:text-[13.5px] lg:text-base xl:text-lg font-semibold lg:font-bold tracking-tight text-base-content hover:text-primary hover:underline underline-offset-4 transition-colors"
+                  class="py-1 min-[560px]:py-0.5 text-xs md:text-[13.5px] lg:text-base xl:text-lg font-semibold lg:font-bold tracking-tight text-base-content hover:text-primary hover:underline underline-offset-4 transition-colors"
                 >
                   {item}
                 </a>
@@ -271,13 +252,6 @@ const CARDINAL_TICKS = [
   [data-skills-rail-btn][data-active="true"] .skills-rail-label {
     color: var(--color-primary);
     font-weight: 700;
-  }
-
-  .skills-mobile-pill[data-active="true"] {
-    border-color: var(--color-primary);
-    background-color: var(--color-primary);
-    color: var(--color-primary-content);
-    font-weight: 600;
   }
 
   @keyframes skills-const-ripple {

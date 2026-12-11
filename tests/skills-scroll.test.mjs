@@ -70,12 +70,6 @@ function buildSkillsDom(url = "https://example.test/en/") {
     `<!doctype html><html lang="en"><body>
       <section id="skills">
         <div id="skills-grid-panel" data-skills-panel="grid">
-          <nav data-skills-mobile-bar>
-            <button type="button" data-skills-mobile-pill="languages" data-active="true" aria-current="step">Languages</button>
-            <button type="button" data-skills-mobile-pill="backend" data-active="false" aria-current="false">Backend</button>
-            <button type="button" data-skills-mobile-pill="databases" data-active="false" aria-current="false">Databases</button>
-          </nav>
-
           <aside data-skills-rail-aside>
             <svg data-skills-radar-svg="languages" data-active="true"></svg>
             <svg data-skills-radar-svg="backend" data-active="false"></svg>
@@ -127,7 +121,6 @@ test("setupSkillsScroll tracks active constellation radar, rail beam, soft blur,
     const panel = doc.querySelector("[data-skills-panel='grid']");
     const sectors = [...doc.querySelectorAll("[data-skills-sector]")];
     const railBtns = [...doc.querySelectorAll("[data-skills-rail-btn]")];
-    const mobilePills = [...doc.querySelectorAll("[data-skills-mobile-pill]")];
     const svgs = [...doc.querySelectorAll("[data-skills-radar-svg]")];
     const beam = doc.querySelector("[data-skills-rail-beam]");
     const latin = doc.querySelector("[data-skills-radar-latin]");
@@ -150,7 +143,22 @@ test("setupSkillsScroll tracks active constellation radar, rail beam, soft blur,
     const controller = new dom.window.AbortController();
     const cleanup = setupSkillsScroll(panel, controller.signal);
 
-    // Clicking a rail button with measured geometry centers directly on FOCAL_ANCHOR_RATIO (0.48)
+    // 1. Initial focus on 'languages' near vpCenter (432px)
+    assert.equal(sectors[0].dataset.active, "true");
+    assert.equal(sectors[1].dataset.active, "false");
+    assert.equal(railBtns[0].getAttribute("aria-current"), "step");
+    assert.equal(svgs[0].getAttribute("data-active"), "true");
+    assert.equal(svgs[1].getAttribute("data-active"), "false");
+    assert.equal(latin.textContent, "✦ CYGNUS");
+    assert.equal(alpha.textContent, "★ Deneb");
+    assert.equal(sectors[0].style.filter, "none");
+    assert.match(sectors[2].style.filter, /^blur\(/);
+
+    // Selecting a category marks it immediately, then scrolls to its focal point.
+    Object.defineProperty(doc, "onscrollend", {
+      configurable: true,
+      value: null,
+    });
     const scrollCalls = [];
     Object.defineProperty(dom.window, "scrollY", {
       configurable: true,
@@ -164,27 +172,19 @@ test("setupSkillsScroll tracks active constellation radar, rail beam, soft blur,
     assert.equal(scrollCalls.length, 1);
     assert.equal(scrollCalls[0].top, 1000 + (760 + 60 - 900 * 0.48));
 
-    // 1. Initial focus on 'languages' near vpCenter (432px)
-    assert.equal(sectors[0].dataset.active, "true");
-    assert.equal(sectors[1].dataset.active, "false");
-    assert.equal(railBtns[0].getAttribute("aria-current"), "step");
-    assert.equal(mobilePills[0].dataset.active, "true");
-    assert.equal(svgs[0].getAttribute("data-active"), "true");
-    assert.equal(svgs[1].getAttribute("data-active"), "false");
-    assert.equal(latin.textContent, "✦ CYGNUS");
-    assert.equal(alpha.textContent, "★ Deneb");
-    assert.equal(sectors[0].style.filter, "none");
-    assert.match(sectors[2].style.filter, /^blur\(/);
+    assert.equal(railBtns[1].getAttribute("aria-current"), "step");
+    dom.window.dispatchEvent(new dom.window.Event("scroll"));
+    assert.equal(svgs[1].getAttribute("data-active"), "true");
 
     // 2. Scroll down so 'backend' enters focal band
     scrollOffset = 410;
     dom.window.dispatchEvent(new dom.window.Event("scroll"));
+    doc.dispatchEvent(new dom.window.Event("scrollend"));
 
     assert.equal(sectors[0].dataset.active, "false");
     assert.equal(railBtns[0].dataset.passed, "true");
     assert.equal(sectors[1].dataset.active, "true");
     assert.equal(railBtns[1].getAttribute("aria-current"), "step");
-    assert.equal(mobilePills[1].dataset.active, "true");
     assert.equal(svgs[0].getAttribute("data-active"), "false");
     assert.equal(svgs[1].getAttribute("data-active"), "true");
     assert.equal(latin.textContent, "✦ URSA MAJOR");
@@ -239,7 +239,7 @@ test("setupSkillsScroll tracks active constellation radar, rail beam, soft blur,
   });
 });
 
-test("setupSkillsScroll respects prefers-reduced-motion, hash jumps, rail/pill clicks, and abort cleanup", async () => {
+test("reduced motion keeps the radar and rail in sync after taps, manual scroll and hash jumps", async () => {
   const dom = buildSkillsDom("https://example.test/en/#skills-databases");
   const matchMediaFn = (query) => {
     if (query === "(prefers-reduced-motion: reduce)") return { matches: true };
@@ -251,7 +251,6 @@ test("setupSkillsScroll respects prefers-reduced-motion, hash jumps, rail/pill c
     const panel = doc.querySelector("[data-skills-panel='grid']");
     const sectors = [...doc.querySelectorAll("[data-skills-sector]")];
     const railBtns = [...doc.querySelectorAll("[data-skills-rail-btn]")];
-    const mobilePills = [...doc.querySelectorAll("[data-skills-mobile-pill]")];
     const svgs = [...doc.querySelectorAll("[data-skills-radar-svg]")];
     const beam = doc.querySelector("[data-skills-rail-beam]");
     const latin = doc.querySelector("[data-skills-radar-latin]");
@@ -276,11 +275,26 @@ test("setupSkillsScroll respects prefers-reduced-motion, hash jumps, rail/pill c
     assert.equal(sectors[0].style.filter, "");
 
     railBtns[0].click();
-    mobilePills[1].click();
+    assert.equal(railBtns[0].getAttribute("aria-current"), "step");
+    assert.equal(svgs[0].getAttribute("data-active"), "true");
+    assert.equal(latin.textContent, "✦ CYGNUS");
+    assert.equal(beam.style.height, "33.3%");
+    railBtns[1].click();
+    assert.equal(railBtns[1].getAttribute("aria-current"), "step");
+    assert.equal(alpha.textContent, "★ Dubhe & Merak");
     assert.equal(scrolledTargets.length, 2);
     assert.equal(scrolledTargets[0].id, "skills-languages");
     assert.equal(scrolledTargets[0].opts.behavior, "instant");
     assert.equal(scrolledTargets[1].id, "skills-backend");
+
+    sectors[2].getBoundingClientRect = () => ({
+      top: dom.window.innerHeight * 0.48 - 20,
+      height: 40,
+    });
+    dom.window.dispatchEvent(new dom.window.Event("scroll"));
+    assert.equal(railBtns[2].getAttribute("aria-current"), "step");
+    assert.equal(latin.textContent, "✦ CASSIOPEIA");
+    assert.equal(sectors[2].style.filter, "");
 
     dom.window.location.hash = "#skills-backend";
     dom.window.dispatchEvent(new dom.window.Event("hashchange"));

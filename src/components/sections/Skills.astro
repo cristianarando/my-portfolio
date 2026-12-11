@@ -37,7 +37,7 @@ const categoryLabels: Record<string, string> = {
   class="py-12 md:py-16 max-w-6xl mx-auto px-4 md:px-8 relative"
 >
   <!-- Unified Header Row + View Switcher: Category Grid vs Systems Topology -->
-  <div class="flex flex-col min-[560px]:flex-row min-[560px]:items-end min-[560px]:justify-between gap-3 md:gap-4 mb-5 md:mb-7">
+  <div class="flex flex-wrap min-[560px]:flex-nowrap items-center min-[560px]:items-end justify-between gap-1.5 min-[560px]:gap-3 md:gap-4 mb-5 md:mb-7">
     <SectionHeading
       subtitle={t("skills.subtitle")}
       title={t("skills.title")}
@@ -46,7 +46,7 @@ const categoryLabels: Record<string, string> = {
     />
 
     <div
-      class="inline-flex items-center gap-1.5 p-1 rounded-full bg-base-200/75 border border-base-content/10 self-start min-[560px]:self-auto"
+      class="inline-flex items-center gap-1.5 p-1 rounded-full bg-base-200/75 border border-base-content/10"
       role="group"
       aria-label={t("skills.title")}
     >
@@ -54,7 +54,7 @@ const categoryLabels: Record<string, string> = {
         type="button"
         data-skills-view-btn="grid"
         aria-pressed="true"
-        class="px-3.5 py-1.5 rounded-full text-xs font-mono font-medium border bg-primary text-primary-content border-primary shadow-sm transition-all cursor-pointer"
+        class="px-2 min-[560px]:px-3.5 py-1.5 rounded-full text-xs font-mono font-medium border bg-primary text-primary-content border-primary shadow-sm transition-all cursor-pointer"
       >
         {t("skills.viewGrid")}
       </button>
@@ -62,7 +62,7 @@ const categoryLabels: Record<string, string> = {
         type="button"
         data-skills-view-btn="topology"
         aria-pressed="false"
-        class="px-3.5 py-1.5 rounded-full text-xs font-mono font-medium border bg-base-200/70 text-base-content/80 border-base-content/15 hover:border-primary/40 transition-all cursor-pointer"
+        class="px-2 min-[560px]:px-3.5 py-1.5 rounded-full text-xs font-mono font-medium border bg-base-200/70 text-base-content/80 border-base-content/15 hover:border-primary/40 transition-all cursor-pointer"
       >
         {t("skills.viewTopology")}
       </button>

@@ -1,12 +1,10 @@
 import { scrollBehavior } from "./page-lifecycle.ts";
 
 interface SkillsSectorEntry {
-  id: string;
   element: HTMLElement;
   latin: string;
   alpha: string;
   railBtn: HTMLButtonElement | null;
-  mobilePill: HTMLButtonElement | null;
   radarSvg: SVGElement | null;
 }
 
@@ -55,14 +53,6 @@ function collectSectors(panel: HTMLElement): SkillsSectorEntry[] {
     if (id) railBtns.set(id, btn);
   }
 
-  const mobilePills = new Map<string, HTMLButtonElement>();
-  for (const pill of panel.querySelectorAll<HTMLButtonElement>(
-    "[data-skills-mobile-pill]",
-  )) {
-    const id = pill.dataset.skillsMobilePill;
-    if (id) mobilePills.set(id, pill);
-  }
-
   const radarSvgs = new Map<string, SVGElement>();
   for (const svg of panel.querySelectorAll<SVGElement>(
     "[data-skills-radar-svg]",
@@ -78,12 +68,10 @@ function collectSectors(panel: HTMLElement): SkillsSectorEntry[] {
     const id = element.dataset.skillsSector;
     if (!id) continue;
     entries.push({
-      id,
       element,
       latin: element.dataset.skillsLatin || "",
       alpha: element.dataset.skillsAlpha || "",
       railBtn: railBtns.get(id) ?? null,
-      mobilePill: mobilePills.get(id) ?? null,
       radarSvg: radarSvgs.get(id) ?? null,
     });
   }
@@ -140,31 +128,9 @@ export function setupSkillsScroll(
     "[data-skills-radar-alpha]",
   );
 
-  for (const sector of sectors) {
-    const scrollToSector = () => {
-      const rect = sector.element.getBoundingClientRect();
-      if (rect.height > 0 && typeof window.scrollTo === "function") {
-        const vpHeight = window.innerHeight || 900;
-        const currentY = window.scrollY || window.pageYOffset || 0;
-        const delta =
-          rect.top + rect.height * 0.5 - vpHeight * FOCAL_ANCHOR_RATIO;
-        window.scrollTo({
-          top: Math.max(0, currentY + delta),
-          behavior: scrollBehavior(),
-        });
-        return;
-      }
-      sector.element.scrollIntoView({
-        behavior: scrollBehavior(),
-        block: "center",
-      });
-    };
-    sector.railBtn?.addEventListener("click", scrollToSector, { signal });
-    sector.mobilePill?.addEventListener("click", scrollToSector, { signal });
-  }
-
   const clearSectorTransforms = () => {
     for (const sector of sectors) {
+      if (!sector.element.style.transform) continue;
       sector.element.style.transform = "";
       sector.element.style.opacity = "";
       sector.element.style.filter = "";
@@ -173,7 +139,9 @@ export function setupSkillsScroll(
 
   let lastActiveIdx = -1;
 
-  const setActiveState = (activeIdx: number, forceFullBeam = false) => {
+  const setActiveState = (activeIdx: number) => {
+    if (activeIdx === lastActiveIdx) return;
+    lastActiveIdx = activeIdx;
     sectors.forEach((sector, index) => {
       const active = index === activeIdx;
       const passed = index <= activeIdx;
@@ -186,63 +154,68 @@ export function setupSkillsScroll(
         sector.railBtn.setAttribute("aria-current", active ? "step" : "false");
       }
 
-      if (sector.mobilePill) {
-        sector.mobilePill.dataset.active = String(active);
-        sector.mobilePill.setAttribute(
-          "aria-current",
-          active ? "step" : "false",
-        );
-      }
-
       if (sector.radarSvg) {
         sector.radarSvg.setAttribute("data-active", String(active));
       }
     });
 
     if (railBeam) {
-      const beamPct = forceFullBeam
-        ? 100
-        : clamp(((activeIdx + 1) / sectors.length) * 100, MIN_BEAM_PCT, 100);
+      const beamPct = clamp(
+        ((activeIdx + 1) / sectors.length) * 100,
+        MIN_BEAM_PCT,
+        100,
+      );
       railBeam.style.height = `${beamPct.toFixed(1)}%`;
     }
 
-    if (activeIdx !== lastActiveIdx) {
-      const current = sectors[activeIdx];
-      if (radarLatin && current) {
-        radarLatin.textContent = current.latin ? `✦ ${current.latin}` : "";
-      }
-      if (radarAlpha && current) {
-        radarAlpha.textContent = current.alpha ? `★ ${current.alpha}` : "";
-      }
-      lastActiveIdx = activeIdx;
+    const current = sectors[activeIdx];
+    if (radarLatin && current) {
+      radarLatin.textContent = current.latin ? `✦ ${current.latin}` : "";
+    }
+    if (radarAlpha && current) {
+      radarAlpha.textContent = current.alpha ? `★ ${current.alpha}` : "";
     }
   };
 
-  const hashTargetIndex = (): number => {
-    const hashId =
-      typeof location !== "undefined" && location.hash
-        ? decodeURIComponent(location.hash.slice(1))
-        : "";
-    if (!hashId) return 0;
-    const matched = sectors.findIndex((sector) => sector.element.id === hashId);
-    return matched >= 0 ? matched : 0;
-  };
-
-  if (matchesMedia("(prefers-reduced-motion: reduce)")) {
-    clearSectorTransforms();
-    setActiveState(hashTargetIndex(), true);
-    window.addEventListener(
-      "hashchange",
-      () => setActiveState(hashTargetIndex(), true),
+  let scrollingToIndex: number | null = null;
+  sectors.forEach((sector, index) => {
+    sector.railBtn?.addEventListener(
+      "click",
+      () => {
+        const behavior = scrollBehavior();
+        const rect = sector.element.getBoundingClientRect();
+        setActiveState(index);
+        scrollingToIndex = null;
+        if (rect.height > 0 && typeof window.scrollTo === "function") {
+          const vpHeight = window.innerHeight || 900;
+          const delta =
+            rect.top + rect.height * 0.5 - vpHeight * FOCAL_ANCHOR_RATIO;
+          // Keep the chosen constellation visible throughout a smooth jump.
+          if (
+            behavior === "smooth" &&
+            "onscrollend" in document &&
+            Math.abs(delta) > 1
+          ) {
+            scrollingToIndex = index;
+          }
+          window.scrollTo({
+            top: Math.max(0, window.scrollY + delta),
+            behavior,
+          });
+          return;
+        }
+        sector.element.scrollIntoView({ behavior, block: "center" });
+      },
       { signal },
     );
-    return () => {};
-  }
+  });
 
   const update = () => {
     if (panel.hidden) return;
 
-    const isTwoColumn = matchesMedia("(min-width: 560px)", true);
+    const enableFocus =
+      matchesMedia("(min-width: 560px)", true) &&
+      !matchesMedia("(prefers-reduced-motion: reduce)");
     const isFineDesktop =
       matchesMedia("(min-width: 1024px)", true) &&
       matchesMedia("(hover: hover) and (pointer: fine)", true);
@@ -265,9 +238,9 @@ export function setupSkillsScroll(
       }
     }
 
-    setActiveState(activeIdx);
+    setActiveState(scrollingToIndex ?? activeIdx);
 
-    if (!isTwoColumn) {
+    if (!enableFocus) {
       clearSectorTransforms();
       return;
     }
@@ -328,11 +301,28 @@ export function setupSkillsScroll(
 
   window.addEventListener("scroll", scheduleUpdate, { passive: true, signal });
   window.addEventListener("resize", scheduleUpdate, { passive: true, signal });
-  window.addEventListener("hashchange", scheduleUpdate, { signal });
+  document.addEventListener(
+    "scrollend",
+    () => {
+      if (scrollingToIndex === null) return;
+      scrollingToIndex = null;
+      scheduleUpdate();
+    },
+    { signal },
+  );
+
+  const syncFromHash = () => {
+    scrollingToIndex = null;
+    const id = window.location.hash.slice(1);
+    const index = sectors.findIndex((sector) => sector.element.id === id);
+    if (index >= 0) setActiveState(index);
+    else scheduleUpdate();
+  };
+
+  window.addEventListener("hashchange", syncFromHash, { signal });
   signal.addEventListener("abort", cleanup, { once: true });
 
-  update();
-  scheduleUpdate();
+  syncFromHash();
 
   return cleanup;
 }
