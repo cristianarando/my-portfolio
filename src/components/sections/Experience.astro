@@ -1,73 +1,99 @@
 ---
 import { useTranslations, getExperienceForLang } from "../../i18n/utils";
+import { extractExperienceYear } from "../../scripts/experience-scroll";
 import TimelineItem from "../ui/TimelineItem.astro";
 import SectionHeading from "../ui/SectionHeading.astro";
 
 const { lang } = Astro.locals;
 const t = useTranslations(lang);
 const experienceItems = getExperienceForLang(lang);
+const initialYear = experienceItems[0]
+  ? extractExperienceYear(experienceItems[0].date)
+  : "";
 ---
 
 <section
   id="experience"
-  class="py-16 md:py-24 max-w-5xl mx-auto px-4 md:px-8 relative"
+  data-experience-root
+  class="py-16 md:py-24 max-w-6xl mx-auto px-4 md:px-8 relative"
 >
   <SectionHeading
     subtitle={t("experience.subtitle")}
     title={t("experience.title")}
   />
 
-  <!-- Timeline DaisyUI -->
-  <ul class="timeline timeline-snap-icon max-md:timeline-compact timeline-vertical">
-    {experienceItems.map((item, index) => (
-      <TimelineItem
-        id={`experience-${item.id}`}
-        index={index}
-        totalItems={experienceItems.length}
-        title={item.title}
-        company={item.company}
-        companyUrl={item.companyUrl}
-        date={item.date}
-        description={item.description}
-        responsibilities={item.responsibilities}
-        tags={item.tags}
-      />
-    ))}
-  </ul>
+  <div data-exp-timeline class="relative pt-2 md:pt-8">
+    <!-- Mobile compact left rail -->
+    <div
+      class="md:hidden absolute left-4 top-6 bottom-6 w-px bg-linear-to-b from-base-content/15 via-base-content/30 to-base-content/10 pointer-events-none"
+      aria-hidden="true"
+    ></div>
+
+    <!-- Desktop continuous central spine with scroll-filled luminous orbital beam -->
+    <div
+      data-exp-spine
+      class="hidden md:block absolute left-1/2 -translate-x-1/2 top-10 bottom-10 w-0.5 bg-base-content/15 pointer-events-none overflow-hidden"
+      aria-hidden="true"
+    >
+      <div
+        data-exp-beam
+        class="exp-beam w-full bg-primary/85"
+        style="height: 12%"
+      ></div>
+    </div>
+
+    <!-- Traveling orbital year reticle synced to active node on desktop -->
+    {initialYear && (
+      <div
+        data-exp-year-reticle
+        aria-hidden="true"
+        class="exp-year-reticle hidden md:flex items-center justify-center absolute left-1/2 top-0 px-2.5 py-0.5 rounded-full border border-primary/50 bg-base-100/95 backdrop-blur-md font-mono text-[11px] font-bold tracking-wider text-primary z-30 pointer-events-none shadow-xs"
+        style="transform: translate3d(-50%, 30px, 0);"
+      >
+        {initialYear}
+      </div>
+    )}
+
+    <ol class="relative">
+      {experienceItems.map((item, index) => (
+        <TimelineItem
+          id={`experience-${item.id}`}
+          index={index}
+          title={item.title}
+          company={item.company}
+          companyUrl={item.companyUrl}
+          date={item.date}
+          description={item.description}
+          responsibilities={item.responsibilities}
+          tags={item.tags}
+        />
+      ))}
+    </ol>
+  </div>
 </section>
 
 <script>
   import { onPageLoad } from "../../scripts/page-lifecycle";
+  import { initExperienceScroll } from "../../scripts/experience-scroll";
 
-  onPageLoad((signal) => {
-    const items = document.querySelectorAll<HTMLElement>(
-      "[data-timeline-item]",
-    );
-    if (items.length === 0) return;
-
-    if (
-      matchMedia("(prefers-reduced-motion: reduce)").matches ||
-      !("IntersectionObserver" in window)
-    ) {
-      items.forEach((el) => el.classList.add("timeline-visible"));
-      return;
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("timeline-visible");
-            observer.unobserve(entry.target);
-          }
-        });
-      },
-      { threshold: 0.2 },
-    );
-
-    items.forEach((el) => observer.observe(el));
-    signal.addEventListener("abort", () => observer.disconnect(), {
-      once: true,
-    });
-  });
+  onPageLoad((signal) => initExperienceScroll(signal));
 </script>
+
+<style>
+  .exp-beam {
+    box-shadow: 0 0 12px
+      color-mix(in oklch, var(--color-primary) 42%, transparent);
+    transition: height 80ms linear;
+  }
+
+  .exp-year-reticle {
+    transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .exp-beam,
+    .exp-year-reticle {
+      transition: none !important;
+    }
+  }
+</style>

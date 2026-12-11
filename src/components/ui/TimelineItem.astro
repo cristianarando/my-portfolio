@@ -1,10 +1,10 @@
 ---
 import { useTranslations } from "../../i18n/utils";
+import { extractExperienceYear } from "../../scripts/experience-scroll";
 
 interface Props {
   id?: string;
   index: number;
-  totalItems: number;
   title: string;
   company: string;
   companyUrl?: string;
@@ -17,7 +17,6 @@ interface Props {
 const {
   id,
   index,
-  totalItems,
   title,
   company,
   companyUrl,
@@ -29,6 +28,7 @@ const {
 
 const isEven = index % 2 === 0;
 const num = index + 1;
+const year = extractExperienceYear(date);
 
 const { lang } = Astro.locals;
 const t = useTranslations(lang);
@@ -37,179 +37,243 @@ const t = useTranslations(lang);
 <li
   id={id}
   tabindex={id ? -1 : undefined}
-  data-timeline-item="true"
-  class="scroll-mt-24 group/timeline"
+  data-exp-item="true"
+  data-exp-side={isEven ? "left" : "right"}
+  data-exp-year={year}
+  data-active={index === 0 ? "true" : "false"}
+  data-passed={index === 0 ? "true" : "false"}
+  class:list={[
+    "exp-row scroll-mt-28 group/timeline relative grid grid-cols-1 md:grid-cols-[1fr_5rem_1fr] items-start",
+    index > 0 && "mt-6 md:-mt-24 lg:-mt-28",
+  ]}
 >
-  {index !== 0 && (
-    <hr class="timeline-connector bg-linear-to-b from-base-content/15 via-base-content/30 to-base-content/15 border-none w-0.5" />
-  )}
-  <div class="timeline-middle px-1">
-    <!-- Monochromatic Celestial Pulsar Node with Gravitational Ripple -->
-    <div class="timeline-pulsar relative flex items-center justify-center w-8 h-8 rounded-full bg-base-200/80 border border-base-content/25 shadow-[0_0_12px_rgba(255,255,255,0.08)] group-hover/timeline:border-primary/60 group-hover/timeline:scale-110 transition-all duration-300">
-      <span class="absolute inset-0 rounded-full border border-base-content/30 opacity-0 group-hover/timeline:opacity-100 group-hover/timeline:animate-ping pointer-events-none"></span>
-      <span class="font-mono font-bold text-xs text-primary z-10">{num}</span>
-    </div>
-  </div>
+  <!-- Mobile Pulsar Node -->
   <div
-    data-spotlight="true"
+    class="exp-mobile-pulsar md:hidden absolute left-0 top-5 z-20 flex items-center justify-center w-8 h-8 rounded-full bg-base-200/90 border border-base-content/25 shadow-[0_0_12px_rgba(255,255,255,0.08)] font-mono font-bold text-xs text-primary transition-all duration-300"
+    aria-hidden="true"
+  >
+    {num}
+  </div>
+
+  <!-- Card Column (alternates col 1 / col 3 on desktop) -->
+  <div
     class:list={[
-      isEven ? "timeline-start mb-10" : "timeline-end mb-10",
-      "card bg-base-200/85 md:bg-base-200/50 md:backdrop-blur-md border border-base-content/10 p-6 w-full ml-2 md:ml-0 text-left hover:-translate-y-0.5 hover:border-base-content/30 hover:shadow-[0_20px_40px_-15px_rgba(0,0,0,0.4)] transition-all duration-300 relative overflow-hidden",
+      "pl-11 md:pl-0 min-w-0 md:row-start-1",
+      isEven ? "md:col-start-1" : "md:col-start-3",
     ]}
   >
-    <!-- Subtle Monochromatic Orbital Contour inside Timeline Card -->
-    <svg
-      class="absolute -right-10 -top-10 w-36 h-36 text-base-content/8 group-hover/timeline:text-base-content/20 transition-colors duration-500 pointer-events-none"
-      viewBox="0 0 120 120"
-      fill="none"
-      aria-hidden="true"
+    <div
+      data-exp-card="true"
+      data-spotlight="true"
+      class="exp-card card bg-base-200/85 md:bg-base-200/50 md:backdrop-blur-md border border-base-content/10 p-6 w-full text-left hover:border-base-content/30 hover:shadow-[0_20px_40px_-15px_rgba(0,0,0,0.4)] transition-[border-color,box-shadow] duration-300 relative overflow-hidden"
     >
-      <circle
-        cx="90"
-        cy="30"
-        r="45"
-        stroke="currentColor"
-        stroke-width="0.75"
-        stroke-dasharray="3 4"
-      />
-      <circle cx="90" cy="30" r="70" stroke="currentColor" stroke-width="0.5" />
-    </svg>
+      <!-- Subtle Monochromatic Orbital Contour inside Timeline Card -->
+      <svg
+        class="absolute -right-10 -top-10 w-36 h-36 text-base-content/8 group-hover/timeline:text-base-content/20 transition-colors duration-500 pointer-events-none"
+        viewBox="0 0 120 120"
+        fill="none"
+        aria-hidden="true"
+      >
+        <circle
+          cx="90"
+          cy="30"
+          r="45"
+          stroke="currentColor"
+          stroke-width="0.75"
+          stroke-dasharray="3 4"
+        />
+        <circle
+          cx="90"
+          cy="30"
+          r="70"
+          stroke="currentColor"
+          stroke-width="0.5"
+        />
+      </svg>
 
-    <!-- Header: Position, Company, Date -->
-    <div class="flex flex-col gap-1 mb-4 relative z-10">
-      <h3 class="text-base md:text-lg font-bold text-primary leading-tight">
-        {title}
-      </h3>
-      <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-        {companyUrl ? (
-          <a
-            href={companyUrl}
-            target="_blank"
-            class="font-semibold text-secondary hover:underline"
-          >
-            {company}
-          </a>
-        ) : (
-          <span class="font-semibold text-secondary">{company}</span>
-        )}
-        <span class="text-base-content/30">•</span>
-        <span class="font-mono text-xs text-base-content/80">{date}</span>
+      <!-- Header: Position, Company, Date -->
+      <div class="flex flex-col gap-1 mb-4 relative z-10">
+        <h3 class="text-base md:text-lg font-bold text-primary leading-tight">
+          {title}
+        </h3>
+        <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+          {companyUrl ? (
+            <a
+              href={companyUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="font-semibold text-secondary hover:underline"
+            >
+              {company}
+            </a>
+          ) : (
+            <span class="font-semibold text-secondary">{company}</span>
+          )}
+          <span class="text-base-content/30">•</span>
+          <span class="font-mono text-xs text-base-content/80">{date}</span>
+        </div>
       </div>
-    </div>
 
-    <!-- Brief Description -->
-    <p class="text-xs md:text-sm leading-relaxed mb-4 opacity-85 relative z-10">
-      {description}
-    </p>
+      <!-- Brief Description -->
+      <p class="text-xs md:text-sm leading-relaxed mb-4 opacity-85 relative z-10">
+        {description}
+      </p>
 
-    <!-- Key Responsibilities -->
-    <div class="mb-4 relative z-10">
-      <h4 class="text-xs font-bold tracking-wider uppercase text-base-content/80 mb-2">
-        {t("experience.responsibilities")}
-      </h4>
-      <ul class="list-disc list-outside pl-4 space-y-1.5 text-xs opacity-80">
-        {responsibilities.map((resp) => (
-          <li>{resp}</li>
-        ))}
-      </ul>
-    </div>
+      <!-- Key Responsibilities -->
+      <div class="mb-4 relative z-10">
+        <h4 class="text-xs font-bold tracking-wider uppercase text-base-content/80 mb-2">
+          {t("experience.responsibilities")}
+        </h4>
+        <ul class="list-disc list-outside pl-4 space-y-1.5 text-xs opacity-80">
+          {responsibilities.map((resp) => (
+            <li>{resp}</li>
+          ))}
+        </ul>
+      </div>
 
-    <!-- Technologies Stack -->
-    <div class="relative z-10">
-      <h4 class="text-xs font-bold tracking-wider uppercase text-base-content/80 mb-2">
-        {t("experience.technologies")}
-      </h4>
-      <div class="flex flex-wrap gap-1.5">
-        {tags.map((tag) => (
-          <span class="badge badge-xs font-mono bg-base-300/50 border border-base-content/10 text-base-content/80 hover:text-primary transition-colors py-2 px-2 h-auto">
-            {tag}
-          </span>
-        ))}
+      <!-- Technologies Stack -->
+      <div class="relative z-10">
+        <h4 class="text-xs font-bold tracking-wider uppercase text-base-content/80 mb-2">
+          {t("experience.technologies")}
+        </h4>
+        <div class="flex flex-wrap gap-1.5">
+          {tags.map((tag) => (
+            <span class="badge badge-xs font-mono bg-base-300/50 border border-base-content/10 text-base-content/80 hover:text-primary transition-colors py-2 px-2 h-auto">
+              {tag}
+            </span>
+          ))}
+        </div>
       </div>
     </div>
   </div>
-  {index !== totalItems - 1 && (
-    <hr class="timeline-connector bg-linear-to-b from-base-content/30 via-base-content/20 to-base-content/15 border-none w-0.5" />
-  )}
+
+  <!-- Desktop Central Pulsar Node + Blueprint Horizontal Tether -->
+  <div class="hidden md:flex justify-center items-center pt-7 relative z-20 md:col-start-2 md:row-start-1">
+    <span
+      class:list={[
+        "exp-tether absolute top-11 w-6 h-px bg-base-content/20 transition-colors duration-300 pointer-events-none",
+        isEven ? "left-0" : "right-0",
+      ]}
+      aria-hidden="true"
+    >
+      <span
+        class:list={[
+          "exp-tether-dot absolute -top-[2.5px] w-1.5 h-1.5 rounded-full bg-base-content/30 transition-colors duration-300",
+          isEven ? "-left-[3px]" : "-right-[3px]",
+        ]}
+      ></span>
+    </span>
+    <button
+      type="button"
+      data-exp-node
+      aria-current={index === 0 ? "step" : "false"}
+      aria-label={`${num}. ${title} — ${company}`}
+      class="exp-pulsar relative flex items-center justify-center w-8 h-8 rounded-full bg-base-200/90 border border-base-content/25 shadow-[0_0_12px_rgba(255,255,255,0.08)] cursor-pointer transition-all duration-300 z-10"
+    >
+      <span
+        class="exp-pulsar-halo absolute inset-0 rounded-full border border-primary pointer-events-none"
+        aria-hidden="true"
+      ></span>
+      <span class="exp-pulsar-num font-mono font-bold text-xs text-primary relative z-10">
+        {num}
+      </span>
+    </button>
+  </div>
 </li>
 
 <style>
-  li:target > .card {
+  .exp-card {
+    will-change: transform, opacity, filter;
+    transform-origin: center center;
+  }
+
+  .exp-row:hover .exp-card,
+  .exp-row:focus-within .exp-card,
+  .exp-row:target .exp-card {
+    opacity: 1 !important;
+    filter: none !important;
+  }
+
+  .exp-row:target .exp-card {
     border-color: var(--color-primary);
     background: var(--color-base-200);
     outline: 1px solid var(--color-primary);
     outline-offset: 4px;
+    transform: none !important;
   }
 
-  .timeline-connector {
-    transform-origin: top center;
-    opacity: 0.45;
-    transform: scaleY(0.85);
-    transition:
-      opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
-      transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  [data-exp-item][data-active="true"] .exp-card {
+    border-color: color-mix(in oklch, var(--color-primary) 50%, transparent);
+    box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.42);
   }
 
-  .timeline-pulsar {
-    transition:
-      transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
-      box-shadow 0.55s ease,
-      border-color 0.4s ease;
+  [data-exp-item][data-passed="true"] .exp-pulsar {
+    border-color: color-mix(in oklch, var(--color-primary) 65%, transparent);
   }
 
-  [data-timeline-item].timeline-visible .timeline-connector {
-    opacity: 1;
-    transform: scaleY(1);
-  }
-
-  [data-timeline-item].timeline-visible .timeline-pulsar {
+  [data-exp-item][data-active="true"] .exp-pulsar {
+    background-color: var(--color-primary);
+    border-color: var(--color-primary);
+    transform: scale(1.12);
     box-shadow: 0 0 20px
-      color-mix(in oklch, var(--color-primary) 28%, transparent);
-    border-color: color-mix(in oklch, var(--color-primary) 45%, transparent);
+      color-mix(in oklch, var(--color-primary) 35%, transparent);
   }
 
-  @supports (animation-timeline: view()) {
-    @keyframes timeline-illuminate {
-      from {
-        opacity: 0.45;
-        transform: scaleY(0.85);
-      }
-      to {
-        opacity: 1;
-        transform: scaleY(1);
-      }
-    }
+  [data-exp-item][data-active="true"] .exp-pulsar-num {
+    color: var(--color-primary-content);
+  }
 
-    @keyframes pulsar-bloom {
-      from {
-        box-shadow: 0 0 6px rgba(255, 255, 255, 0.04);
-      }
-      to {
-        box-shadow: 0 0 22px
-          color-mix(in oklch, var(--color-primary) 30%, transparent);
-      }
-    }
+  .exp-pulsar-halo {
+    opacity: 0;
+  }
 
-    .timeline-connector {
-      animation: timeline-illuminate linear both;
-      animation-timeline: view();
-      animation-range: entry 10% cover 45%;
+  @keyframes exp-pulsar-ripple {
+    0% {
+      transform: scale(1);
+      opacity: 0.75;
     }
+    100% {
+      transform: scale(1.85);
+      opacity: 0;
+    }
+  }
 
-    .timeline-pulsar {
-      animation: pulsar-bloom linear both;
-      animation-timeline: view();
-      animation-range: entry 15% cover 45%;
-    }
+  [data-exp-item][data-active="true"] .exp-pulsar-halo,
+  .exp-row:hover .exp-pulsar-halo {
+    animation: exp-pulsar-ripple 2.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  }
+
+  [data-exp-item][data-active="true"] .exp-tether,
+  [data-exp-item][data-active="true"] .exp-tether-dot {
+    background-color: var(--color-primary);
+  }
+
+  [data-exp-item][data-active="true"] .exp-mobile-pulsar {
+    border-color: color-mix(in oklch, var(--color-primary) 65%, transparent);
+    box-shadow: 0 0 16px
+      color-mix(in oklch, var(--color-primary) 28%, transparent);
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .timeline-connector,
-    .timeline-pulsar {
+    .exp-card,
+    .exp-pulsar,
+    .exp-tether,
+    .exp-tether-dot,
+    .exp-mobile-pulsar {
       animation: none !important;
       transition: none !important;
+    }
+
+    .exp-card {
       opacity: 1 !important;
+      filter: none !important;
       transform: none !important;
+    }
+
+    [data-exp-item][data-active="true"] .exp-pulsar-halo,
+    .exp-row:hover .exp-pulsar-halo {
+      animation: none !important;
+      opacity: 0 !important;
     }
   }
 </style>

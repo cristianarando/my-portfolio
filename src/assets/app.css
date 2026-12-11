@@ -518,4 +518,26 @@ html.preload {
     break-inside: avoid;
     page-break-inside: avoid;
   }
+  [data-exp-spine],
+  [data-exp-year-reticle],
+  .exp-tether,
+  .exp-pulsar-halo,
+  .exp-mobile-pulsar {
+    display: none !important;
+  }
+  .exp-row {
+    display: block !important;
+    margin-top: 0 !important;
+    margin-bottom: 1rem !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .exp-row > div {
+    padding-left: 0 !important;
+  }
+  [data-exp-card] {
+    opacity: 1 !important;
+    filter: none !important;
+    transform: none !important;
+  }
 }
