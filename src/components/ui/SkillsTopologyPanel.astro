@@ -24,7 +24,7 @@ const initialConnections = new Set(initialNode.connections);
   hidden
   class="space-y-4"
 >
-  <div class="grid grid-cols-1 min-[560px]:grid-cols-[1fr_1.04fr] lg:grid-cols-[1.06fr_1fr] gap-3 md:gap-4 lg:gap-5 items-stretch min-[560px]:h-[380px] md:h-[420px] lg:h-[530px]">
+  <div class="grid grid-cols-1 min-[560px]:grid-cols-[1fr_1.04fr] lg:grid-cols-[1.06fr_1fr] gap-3 md:gap-4 lg:gap-5 items-stretch min-[560px]:h-[520px] md:h-[540px] lg:h-[580px]">
     <!-- Left: Orbital Systems Graph (SVG) + Mobile Quick Pills -->
     <div class="rounded-2xl border border-base-content/12 bg-base-200/60 min-[560px]:bg-base-200/45 min-[560px]:backdrop-blur-md p-2.5 md:p-3 lg:p-4 flex flex-col justify-between gap-2.5 lg:gap-3 min-[560px]:h-full min-h-0 overflow-hidden">
       <div class="relative flex-1 min-h-0 w-full max-h-[340px] min-[560px]:max-h-none flex items-center justify-center overflow-hidden rounded-xl border border-base-content/10 bg-base-100/40 p-1.5 lg:p-2">
@@ -199,7 +199,7 @@ const initialConnections = new Set(initialNode.connections);
       aria-live="polite"
       class="rounded-2xl border border-base-content/15 bg-base-200/75 min-[560px]:bg-base-200/55 min-[560px]:backdrop-blur-md p-3 md:p-4 lg:p-5 flex flex-col gap-2 md:gap-2.5 lg:gap-3 min-[560px]:h-full min-h-0 overflow-hidden"
     >
-      <div class="shrink-0 space-y-1.5 border-b border-base-content/10 pb-2.5">
+      <div class="shrink-0 space-y-1 lg:space-y-1.5 border-b border-base-content/10 pb-2 lg:pb-2.5">
         <div class="flex items-center justify-between gap-2">
           <span class="text-[11px] font-mono uppercase tracking-wider text-primary font-semibold">
             {c.topoActiveDomain}
@@ -217,7 +217,10 @@ const initialConnections = new Set(initialNode.connections);
         >
           {initialNode.name}
         </h3>
-        <p data-topo-desc class="text-xs text-base-content/75 leading-snug">
+        <p
+          data-topo-desc
+          class="text-xs text-base-content/75 leading-snug line-clamp-2"
+        >
           {initialNode.description}
         </p>
         <p
@@ -243,7 +246,7 @@ const initialConnections = new Set(initialNode.connections);
             {c.topoExploreEvidence} ↗
           </a>
         </div>
-        <div data-topo-skills class="flex flex-wrap gap-1.5">
+        <div data-topo-skills class="flex flex-wrap gap-1 lg:gap-1.5">
           <button
             type="button"
             data-skill-filter=""
@@ -270,7 +273,7 @@ const initialConnections = new Set(initialNode.connections);
         <span class="block text-[10px] font-mono uppercase tracking-wider text-base-content/60">
           {c.topoConnections}
         </span>
-        <div data-topo-connections class="flex flex-wrap gap-1.5">
+        <div data-topo-connections class="flex flex-wrap gap-1 lg:gap-1.5">
           {initialNode.connections.map((connId) => {
             const neighbor = nodeById.get(connId);
             if (!neighbor) return null;
@@ -303,7 +306,7 @@ const initialConnections = new Set(initialNode.connections);
             {initialNode.projects.length}
           </span>
         </div>
-        <div class="flex-1 min-h-0 overflow-y-auto pr-1 topo-projects-scroll">
+        <div class="flex-1 min-h-[120px] overflow-y-auto overscroll-contain pr-1 topo-projects-scroll">
           <div
             data-topo-projects
             class="grid grid-cols-1 lg:grid-cols-2 gap-2 pb-2"
