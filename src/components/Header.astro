@@ -37,16 +37,16 @@ const NAV_LINKS = [
 
 <header
   id="main-header"
-  class="sticky top-0 z-50 backdrop-blur-xl bg-base-100/50 border-b border-base-content/5 w-full transition-all duration-300 py-2"
+  class="@container sticky top-0 z-50 backdrop-blur-xl bg-base-100/50 border-b border-base-content/5 w-full transition-all duration-300 py-2"
 >
   <nav
     id="main-navbar"
-    class="navbar max-w-6xl mx-auto px-4 md:px-8 transition-all duration-300"
+    class="navbar max-w-6xl mx-auto px-1 @min-[22.5rem]:px-4 @3xl:px-8 transition-all duration-300"
     aria-label={t("nav.mainLabel")}
   >
     <!-- Navbar Start: Burger menu (mobile) + Name -->
-    <div class="navbar-start">
-      <details class="dropdown lg:hidden">
+    <div class="navbar-start @max-5xl:min-w-0 @max-5xl:flex-1">
+      <details class="dropdown @5xl:hidden">
         <summary
           class="btn btn-ghost btn-circle"
           aria-label={t("nav.toggleMenu")}
@@ -73,14 +73,14 @@ const NAV_LINKS = [
         href={homeUrl}
         aria-current={isHome ? "page" : undefined}
         title={t("nav.home")}
-        class="lg:text-xl font-bold ml-2 lg:ml-0 whitespace-nowrap hover:text-primary transition-colors"
+        class="@5xl:text-xl font-bold @min-[22.5rem]:ml-2 @5xl:ml-0 @max-5xl:leading-tight text-balance wrap-anywhere hover:text-primary transition-colors"
       >
         {t("home.name")}
       </a>
     </div>
 
     <!-- Navbar Center: Navigation links (desktop) -->
-    <div class="navbar-center hidden lg:flex">
+    <div class="navbar-center hidden @5xl:flex">
       <ul class="menu menu-horizontal px-1 gap-1">
         {NAV_LINKS.map(({ id, href, label }) => (
           <li>
@@ -101,7 +101,7 @@ const NAV_LINKS = [
     </div>
 
     <!-- Navbar End: Theme and Language selectors -->
-    <div class="navbar-end items-center gap-1">
+    <div class="navbar-end @max-5xl:w-auto @max-5xl:shrink-0 items-center gap-1">
       <a
         href={getRelativeLocaleUrl(lang, "search")}
         data-cmd-open="true"
@@ -110,9 +110,9 @@ const NAV_LINKS = [
         aria-keyshortcuts="Control+k Meta+k"
       >
         <SearchIcon class="block size-4 shrink-0" aria-hidden="true" />
-        <span class="hidden xl:inline">{c.search}</span>
+        <span class="hidden @7xl:inline">{c.search}</span>
         <kbd
-          class="hidden md:inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono bg-base-300/70 border border-base-content/15 rounded opacity-75"
+          class="hidden @3xl:inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono bg-base-300/70 border border-base-content/15 rounded opacity-75"
           aria-hidden="true"
         >
           ⌘K
