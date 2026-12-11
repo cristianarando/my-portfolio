@@ -10,14 +10,31 @@ interface SkillsSectorEntry {
   radarSvg: SVGElement | null;
 }
 
+interface FocusProfile {
+  deadzone: number;
+  maxOpacityDrop: number;
+  maxBlurPx: number;
+  maxScaleDrop: number;
+}
+
 const FOCAL_ANCHOR_RATIO = 0.48;
 const FOCUS_RANGE_RATIO = 0.56;
-const FOCAL_DEADZONE = 0.18;
 const FOCUS_EXPONENT = 1.25;
-const MAX_OPACITY_DROP = 0.62;
-const MAX_BLUR_PX = 1.65;
-const MAX_SCALE_DROP = 0.015;
 const MIN_BEAM_PCT = 8;
+
+const DESKTOP_FOCUS: FocusProfile = {
+  deadzone: 0.18,
+  maxOpacityDrop: 0.62,
+  maxBlurPx: 1.65,
+  maxScaleDrop: 0.015,
+};
+
+const TABLET_FOCUS: FocusProfile = {
+  deadzone: 0.3,
+  maxOpacityDrop: 0.28,
+  maxBlurPx: 0.65,
+  maxScaleDrop: 0.008,
+};
 
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
@@ -79,6 +96,7 @@ function applySectorFocus(
   sectorCenter: number,
   vpCenter: number,
   vpHeight: number,
+  profile: FocusProfile,
 ): void {
   const norm = clamp(
     Math.abs(sectorCenter - vpCenter) / (vpHeight * FOCUS_RANGE_RATIO),
@@ -86,11 +104,13 @@ function applySectorFocus(
     1,
   );
   const raw =
-    norm <= FOCAL_DEADZONE ? 0 : (norm - FOCAL_DEADZONE) / (1 - FOCAL_DEADZONE);
+    norm <= profile.deadzone
+      ? 0
+      : (norm - profile.deadzone) / (1 - profile.deadzone);
   const eased = Math.pow(raw, FOCUS_EXPONENT);
-  const opacity = 1 - eased * MAX_OPACITY_DROP;
-  const blur = eased * MAX_BLUR_PX;
-  const scale = 1 - eased * MAX_SCALE_DROP;
+  const opacity = 1 - eased * profile.maxOpacityDrop;
+  const blur = eased * profile.maxBlurPx;
+  const scale = 1 - eased * profile.maxScaleDrop;
 
   sector.element.style.opacity = opacity.toFixed(3);
   sector.element.style.filter =
@@ -222,7 +242,10 @@ export function setupSkillsScroll(
   const update = () => {
     if (panel.hidden) return;
 
-    const isDesktop = matchesMedia("(min-width: 768px)", true);
+    const isTwoColumn = matchesMedia("(min-width: 560px)", true);
+    const isFineDesktop =
+      matchesMedia("(min-width: 1024px)", true) &&
+      matchesMedia("(hover: hover) and (pointer: fine)", true);
     const vpHeight = window.innerHeight || 900;
     const vpCenter = vpHeight * FOCAL_ANCHOR_RATIO;
 
@@ -244,13 +267,20 @@ export function setupSkillsScroll(
 
     setActiveState(activeIdx);
 
-    if (!isDesktop) {
+    if (!isTwoColumn) {
       clearSectorTransforms();
       return;
     }
 
+    const focusProfile = isFineDesktop ? DESKTOP_FOCUS : TABLET_FOCUS;
     for (let i = 0; i < sectors.length; i++) {
-      applySectorFocus(sectors[i], sectorCenters[i], vpCenter, vpHeight);
+      applySectorFocus(
+        sectors[i],
+        sectorCenters[i],
+        vpCenter,
+        vpHeight,
+        focusProfile,
+      );
     }
   };
 

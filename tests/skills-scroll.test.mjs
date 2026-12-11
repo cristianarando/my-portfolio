@@ -102,12 +102,18 @@ function buildSkillsDom(url = "https://example.test/en/") {
   );
 }
 
-test("setupSkillsScroll tracks active constellation radar, rail beam, soft blur, mobile reset, and panel visibility pauses", async () => {
+test("setupSkillsScroll tracks active constellation radar, rail beam, soft blur, tablet profile, mobile reset, and panel visibility pauses", async () => {
   const dom = buildSkillsDom();
-  let desktopMatches = true;
+  let twoColMatches = true;
+  let desktopWidthMatches = true;
+  let finePointerMatches = true;
   const matchMediaFn = (query) => {
     if (query === "(prefers-reduced-motion: reduce)") return { matches: false };
-    if (query === "(min-width: 768px)") return { matches: desktopMatches };
+    if (query === "(min-width: 560px)") return { matches: twoColMatches };
+    if (query === "(min-width: 1024px)")
+      return { matches: desktopWidthMatches };
+    if (query === "(hover: hover) and (pointer: fine)")
+      return { matches: finePointerMatches };
     return { matches: false };
   };
 
@@ -205,8 +211,24 @@ test("setupSkillsScroll tracks active constellation radar, rail beam, soft blur,
     assert.equal(latin.textContent, "✦ CASSIOPEIA");
     assert.equal(alpha.textContent, "★ Schedar");
 
-    // 5. Resizing to mobile (< 768px) clears inline transform, opacity, filter
-    desktopMatches = false;
+    // 5. Resizing to tablet (560px–1023px / touch) uses gentler blur & high legibility
+    desktopWidthMatches = false;
+    finePointerMatches = false;
+    dom.window.dispatchEvent(new dom.window.Event("resize"));
+    const tabletBlur = parseFloat(
+      sectors[0].style.filter.replace(/[^0-9.]/g, "") || "0",
+    );
+    assert.ok(
+      tabletBlur > 0 && tabletBlur <= 0.65,
+      `expected tablet blur <= 0.65px, got ${tabletBlur}`,
+    );
+    assert.ok(
+      parseFloat(sectors[0].style.opacity) >= 0.72,
+      "tablet opacity must stay readable (>= 0.72)",
+    );
+
+    // 6. Resizing to mobile (< 560px) clears inline transform, opacity, filter
+    twoColMatches = false;
     dom.window.dispatchEvent(new dom.window.Event("resize"));
     assert.equal(sectors[0].style.transform, "");
     assert.equal(sectors[0].style.filter, "");
