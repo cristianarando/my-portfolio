@@ -38,7 +38,7 @@ const recentBlogPosts = sortedPosts
 <section id="blog" class="py-16 md:py-24 max-w-6xl mx-auto px-4 md:px-8">
   <SectionHeading subtitle={t("blog.subtitle")} title={t("blog.title")} />
 
-  <div class="space-y-8">
+  <div class="space-y-3.5 catalog:space-y-8">
     {featuredBlogPosts.length > 0 && (
       <div class="relative group/carousel">
         {featuredBlogPosts.length > 1 && (
@@ -142,10 +142,10 @@ const recentBlogPosts = sortedPosts
     {recentBlogPosts.length > 0 && (
       <div
         class:list={[
-          "grid grid-cols-1 gap-6",
+          "grid grid-cols-1 gap-3 catalog:gap-6",
           recentBlogPosts.length === 1 && "max-w-xl mx-auto",
-          recentBlogPosts.length === 2 && "md:grid-cols-2",
-          recentBlogPosts.length >= 3 && "md:grid-cols-3",
+          recentBlogPosts.length === 2 && "catalog:grid-cols-2",
+          recentBlogPosts.length >= 3 && "catalog:grid-cols-3",
         ]}
       >
         {recentBlogPosts.map((post) => (

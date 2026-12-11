@@ -31,10 +31,10 @@ const { lang } = Astro.locals;
 const t = useTranslations(lang);
 ---
 
-<div class="flex flex-col gap-6 bg-base-200 p-6 rounded-2xl border border-base-300">
+<div class="flex flex-col gap-3 catalog:gap-6 bg-base-200 p-3 catalog:p-6 rounded-2xl border border-base-300">
   <!-- Top Row: Search + View Toggle -->
-  <div class="flex flex-col sm:flex-row gap-4 justify-between items-center">
-    <div class="relative w-full sm:max-w-md">
+  <div class="flex gap-2 catalog:gap-4 justify-between items-center">
+    <div class="relative min-w-0 w-full sm:max-w-md">
       <span class="absolute inset-y-0 left-3 flex items-center pointer-events-none opacity-60">
         <SearchIcon class="w-5 h-5" />
       </span>
@@ -68,19 +68,19 @@ const t = useTranslations(lang);
   </div>
 
   <!-- Bottom Row: Filter Slot + Date & Sort Controls -->
-  <div class="flex flex-col md:flex-row gap-4 justify-between items-start md:items-center border-t border-base-300 pt-4">
+  <div class="flex flex-col md:flex-row gap-2.5 catalog:gap-4 justify-between items-start md:items-center border-t border-base-300 pt-2.5 catalog:pt-4">
     <slot name="filters" />
 
-    <div class="flex flex-col items-center md:items-end gap-1.5 w-full md:w-auto">
+    <div class="flex flex-col items-center md:items-end gap-1.5 w-full md:w-auto md:max-catalog:min-w-[17rem]">
       <div class="flex flex-wrap items-center justify-center md:justify-end gap-3 w-full md:w-auto">
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2 max-catalog:flex-wrap max-catalog:justify-center">
           <span class="text-xs text-base-content/80 font-semibold whitespace-nowrap uppercase tracking-wider">
             {t("blog.filterDateRange")}
           </span>
           <select
             id={dateRangeSelectId}
             aria-label={t("blog.filterDateRange")}
-            class="select select-bordered select-sm bg-base-100 font-medium text-xs focus:ring-2 focus:ring-primary focus:outline-none"
+            class="select select-bordered select-sm max-catalog:w-auto max-catalog:field-sizing-content bg-base-100 font-medium text-xs focus:ring-2 focus:ring-primary focus:outline-none"
           >
             <option value="all" selected>
               {t("blog.dateAll")}

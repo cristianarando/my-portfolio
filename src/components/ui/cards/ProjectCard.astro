@@ -8,6 +8,7 @@ import fallbackImage from "../../../assets/images/website.webp";
 
 interface Props {
   project: Project;
+  tabletRow?: boolean;
   loading?: "lazy" | "eager";
   showFeaturedBadge?: boolean;
   class?: string;
@@ -18,6 +19,7 @@ interface Props {
 const {
   headingLevel: Heading = "h3",
   project,
+  tabletRow = false,
   loading = "lazy",
   showFeaturedBadge = false,
   class: className,
@@ -34,6 +36,9 @@ const images = import.meta.glob<{ default: ImageMetadata }>(
 const imageImport = images[project.image];
 const isExternal = project.image.startsWith("http");
 const localImage = imageImport ? imageImport() : fallbackImage;
+const imageSizes = tabletRow
+  ? "(min-width: 1200px) 360px, (min-width: 720px) 29vw, calc(100vw - 32px)"
+  : "(min-width: 1200px) 360px, (min-width: 768px) calc((100vw - 78px) / 2), calc(100vw - 32px)";
 ---
 
 <article
@@ -41,6 +46,7 @@ const localImage = imageImport ? imageImport() : fallbackImage;
   data-tilt="true"
   class:list={[
     "project-card card card-compact bg-base-200/90 md:bg-base-200/55 md:backdrop-blur-md border border-base-content/10 overflow-hidden hover:border-base-content/30 hover:shadow-[0_18px_38px_-12px_rgba(0,0,0,0.4)] transition-all duration-300 flex flex-col h-full group/card relative",
+    tabletRow && "project-tablet-row",
     className,
   ]}
   {...rest}
@@ -87,7 +93,7 @@ const localImage = imageImport ? imageImport() : fallbackImage;
         src={project.image}
         alt={project.title}
         widths={[400, 800]}
-        sizes="(min-width: 1024px) 360px, (min-width: 768px) 50vw, calc(100vw - 32px)"
+        sizes={imageSizes}
         width={400}
         height={225}
         loading={loading}
@@ -98,7 +104,7 @@ const localImage = imageImport ? imageImport() : fallbackImage;
         src={localImage}
         alt={project.title}
         widths={[400, 800]}
-        sizes="(min-width: 1024px) 360px, (min-width: 768px) 50vw, calc(100vw - 32px)"
+        sizes={imageSizes}
         width={400}
         height={225}
         loading={loading}
@@ -110,7 +116,7 @@ const localImage = imageImport ? imageImport() : fallbackImage;
     )}
   </figure>
   <div class="project-body card-body flex-1 flex flex-col justify-between p-5 transition-all relative z-10">
-    <div class="space-y-3">
+    <div class="project-summary min-w-0 space-y-3">
       <div class="flex flex-wrap items-center gap-2">
         <Heading
           class="card-title text-sm md:text-base hover:text-primary transition-colors project-title"
@@ -129,7 +135,7 @@ const localImage = imageImport ? imageImport() : fallbackImage;
       <p class="text-xs opacity-80 line-clamp-3 leading-relaxed project-desc">
         {project.description}
       </p>
-      <div class="flex flex-wrap gap-1 mt-2">
+      <div class="project-tech flex flex-wrap gap-1 mt-2">
         {project.tech.map((techItem) => (
           <span class="badge badge-xs font-mono bg-base-300/50 border border-base-content/10 text-base-content/80 hover:text-primary transition-colors py-2 px-2">
             {techItem}
@@ -157,16 +163,67 @@ const localImage = imageImport ? imageImport() : fallbackImage;
 </article>
 
 <style>
-  .body-featured-badge {
+  .card-compact :global(.body-featured-badge) {
     display: none;
-  }
-
-  :global(.project-card:not(.card-compact)) .body-featured-badge {
-    display: inline-flex;
   }
 
   :global(.project-card:not(.card-compact)[data-featured="true"]) {
     border-left: 2px solid
       color-mix(in oklch, var(--color-primary) 50%, transparent);
+  }
+
+  @media (width < 75rem) {
+    .card-compact .project-figure {
+      height: clamp(104px, 15vw, 142px);
+    }
+
+    .card-compact .project-body {
+      padding: 12px;
+      gap: 10px;
+    }
+
+    .card-compact .project-summary > * {
+      margin-block: 0 6px;
+    }
+
+    .card-compact .project-tech > :nth-child(n + 5) {
+      display: none;
+    }
+
+    .card-compact .project-footer {
+      padding-top: 10px;
+    }
+
+    .project-footer {
+      flex-wrap: wrap;
+      max-width: 100%;
+      gap: 5px;
+    }
+
+    .project-footer .btn {
+      padding-inline: 7px;
+    }
+  }
+
+  @media (45rem <= width < 75rem) {
+    .project-tablet-row {
+      display: grid;
+      grid-template-columns: 31% minmax(0, 1fr);
+      gap: 3px;
+    }
+
+    .project-tablet-row .project-figure {
+      height: 100%;
+      min-height: 156px;
+    }
+
+    .project-tablet-row .project-figure img {
+      position: absolute;
+      inset: 0;
+    }
+
+    .project-tablet-row .project-body {
+      padding: 14px;
+    }
   }
 </style>

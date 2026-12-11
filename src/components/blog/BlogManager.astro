@@ -6,6 +6,7 @@ import BlogCard from "../ui/cards/BlogCard.astro";
 import PageHeading from "../ui/PageHeading.astro";
 import ListControls from "../ui/ListControls.astro";
 import ListFooter from "../ui/ListFooter.astro";
+import { catalogGridClass, catalogPageClass } from "../../utils/list";
 import { sortFeaturedFirst } from "../../utils/sort";
 
 const { lang: langCode } = Astro.locals;
@@ -35,10 +36,7 @@ const primaryTags = allTags.slice(0, 7);
 const overflowTags = allTags.slice(7);
 ---
 
-<main
-  id="main-content"
-  class="max-w-6xl mx-auto px-4 md:px-8 pt-8 md:pt-12 pb-16 md:pb-24 flex flex-col gap-8 min-h-screen"
->
+<main id="main-content" class={catalogPageClass}>
   <PageHeading
     subtitle={t("blog.subtitle")}
     title={t("blog.title")}
@@ -100,10 +98,7 @@ const overflowTags = allTags.slice(7);
     </div>
   </ListControls>
 
-  <div
-    id="blog-container"
-    class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 min-h-75"
-  >
+  <div id="blog-container" class={catalogGridClass}>
     {blogPosts.map((post, index) => (
       <BlogCard
         headingLevel="h2"

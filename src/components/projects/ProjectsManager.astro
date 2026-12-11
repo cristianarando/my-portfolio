@@ -5,6 +5,7 @@ import ProjectComparator from "./ProjectComparator.astro";
 import PageHeading from "../ui/PageHeading.astro";
 import ListControls from "../ui/ListControls.astro";
 import ListFooter from "../ui/ListFooter.astro";
+import { catalogGridClass, catalogPageClass } from "../../utils/list";
 import { sortFeaturedFirst } from "../../utils/sort";
 
 const { lang: langCode } = Astro.locals;
@@ -20,10 +21,7 @@ const availableCategories = (
 ).filter((cat) => PROJECTS.some((p) => p.category === cat));
 ---
 
-<main
-  id="main-content"
-  class="max-w-6xl mx-auto px-4 md:px-8 pt-8 md:pt-12 pb-16 md:pb-24 flex flex-col gap-8 min-h-screen"
->
+<main id="main-content" class={catalogPageClass}>
   <PageHeading
     subtitle={t("projects.subtitle")}
     title={t("projects.title")}
@@ -68,10 +66,7 @@ const availableCategories = (
     </div>
   </ListControls>
 
-  <div
-    id="projects-container"
-    class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 min-h-75"
-  >
+  <div id="projects-container" class={catalogGridClass}>
     {PROJECTS.map((project, index) => (
       <ProjectCard
         headingLevel="h2"

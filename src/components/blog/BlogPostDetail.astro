@@ -298,7 +298,7 @@ const formattedDate = new Intl.DateTimeFormat(lang, {
       <h2 class="text-base md:text-lg font-bold mb-6">
         {t("blog.relatedPosts") || "Related Articles"}
       </h2>
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div class="grid grid-cols-1 gap-3 catalog:grid-cols-3 catalog:gap-6">
         {finalRelatedPosts.map((rPost) => (
           <BlogCard post={rPost} disableTransitions={true} />
         ))}

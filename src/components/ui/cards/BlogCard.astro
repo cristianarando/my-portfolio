@@ -177,19 +177,23 @@ const t = useTranslations(lang);
         src={post.data.image}
         alt={post.data.imageAlt || post.data.title}
         widths={[400, 800]}
-        sizes="(min-width: 1024px) 360px, (min-width: 768px) 50vw, calc(100vw - 32px)"
+        sizes="(min-width: 75rem) 360px, (min-width: 48rem) 160px, 24vw"
         width={400}
         height={225}
         loading={loading}
-        class="w-full h-full object-cover group-hover/card:scale-105 transition-transform duration-500"
+        class="max-catalog:absolute max-catalog:inset-0 w-full h-full object-cover group-hover/card:scale-105 transition-transform duration-500"
       />
       {showFeaturedBadge && (
-        <FeaturedBadge label={t("blog.featured")} variant="overlay" />
+        <FeaturedBadge
+          label={t("blog.featured")}
+          variant="overlay"
+          class="max-catalog:hidden"
+        />
       )}
     </figure>
     <div class="blog-body card-body flex-1 flex flex-col justify-start p-5 transition-all relative z-10">
-      <div class="space-y-3">
-        <div class="flex flex-wrap gap-3 text-xs text-base-content/80 items-center">
+      <div class="min-w-0 max-catalog:flex max-catalog:flex-col max-catalog:gap-1.75 catalog:space-y-3">
+        <div class="flex flex-wrap gap-x-2.5 gap-y-1 catalog:gap-3 text-xs text-base-content/80 items-center">
           {showFeaturedBadge && (
             <FeaturedBadge
               label={t("blog.featured")}
@@ -221,7 +225,7 @@ const t = useTranslations(lang);
         >
           <a
             href={getRelativeLocaleUrl(lang, `blog/${post.data.slug}`)}
-            class="hover:text-primary transition-colors blog-title"
+            class="hover:text-primary transition-colors blog-title wrap-anywhere"
           >
             {post.data.title}
           </a>
@@ -229,7 +233,7 @@ const t = useTranslations(lang);
         <p class="text-xs opacity-80 line-clamp-2 leading-relaxed blog-desc">
           {post.data.description}
         </p>
-        <div class="flex flex-wrap gap-1">
+        <div class="blog-tags flex flex-wrap gap-1">
           {post.data.tags.map((tag) => (
             <span class="badge badge-xs font-mono bg-base-300/50 border border-base-content/10 text-base-content/80 hover:text-primary transition-colors py-2 px-2">
               {tag}
@@ -254,9 +258,49 @@ const t = useTranslations(lang);
 )}
 
 <style>
-  /* Hide the metadata featured badge in grid view (where card-compact class is present) */
-  .blog-card.card-compact .blog-metadata-featured-badge {
-    display: none !important;
+  /* The list toggle removes card-compact and keeps the text-only view. */
+  @media (width < 75rem) {
+    .blog-card.card-compact {
+      display: grid;
+      grid-template-columns: clamp(5.25rem, 24%, 10rem) minmax(0, 1fr);
+      align-items: center;
+      padding: 0.75rem;
+      gap: 0.875rem;
+    }
+
+    .card-compact .blog-figure {
+      height: 100%;
+      min-height: 5.5rem;
+      max-height: 8.25rem;
+    }
+
+    .card-compact .blog-body {
+      min-width: 0;
+      padding: 0;
+      gap: 0.5rem;
+    }
+
+    .card-compact .blog-tags,
+    :global(#blog-container) .card-compact .blog-desc {
+      display: none;
+    }
+
+    .card-compact .blog-footer {
+      margin-top: 0;
+      padding-top: 0.4375rem;
+    }
+  }
+
+  @media (width < 48rem) {
+    .card-compact .blog-desc {
+      display: none;
+    }
+  }
+
+  @media (width >= 75rem) {
+    .card-compact :global(.blog-metadata-featured-badge) {
+      display: none;
+    }
   }
 
   :global(.blog-card:not(.card-compact)[data-featured="true"]) {

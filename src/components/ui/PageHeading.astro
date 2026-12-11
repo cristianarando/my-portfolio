@@ -8,7 +8,7 @@ interface Props {
 const { subtitle, title, description } = Astro.props;
 ---
 
-<div class="text-center space-y-4 max-w-2xl mx-auto relative py-4">
+<div class="text-center space-y-4 w-full max-w-2xl mx-auto relative catalog:py-4">
   <!-- Ambient Starlight Glow behind Page Title -->
   <div
     class="absolute inset-x-1/4 -top-6 h-28 rounded-full bg-base-content/5 blur-3xl pointer-events-none -z-10"
@@ -17,7 +17,7 @@ const { subtitle, title, description } = Astro.props;
 
   <!-- Monochromatic Celestial Orbital Arc SVG -->
   <svg
-    class="w-64 h-7 mx-auto text-base-content pointer-events-none select-none opacity-45 -mb-2"
+    class="w-64 max-w-full h-7 mx-auto text-base-content pointer-events-none select-none opacity-45 -mb-2"
     viewBox="0 0 240 28"
     fill="none"
     aria-hidden="true"
