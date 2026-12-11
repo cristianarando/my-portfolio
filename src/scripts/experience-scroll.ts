@@ -108,9 +108,21 @@ function applyCardFocus(
   entry.card.style.filter = blur > 0.05 ? `blur(${blur.toFixed(2)}px)` : "none";
 }
 
-/** Extract the first 4-digit year from a localized experience date string. */
+/** Format a compact, locale-independent year label for the orbital reticle (e.g. "2025+", "2023–25", "2024"). */
 export function extractExperienceYear(date: string): string {
-  return date.match(/(19|20)\d{2}/)?.[0] ?? "";
+  const years = date.match(/(?:19|20)\d{2}/g);
+  if (!years || years.length === 0) return "";
+
+  const start = years[0];
+  if (years.length >= 2) {
+    const end = years[years.length - 1];
+    if (end === start) return start;
+    const shortEnd = start.slice(0, 2) === end.slice(0, 2) ? end.slice(2) : end;
+    return `${start}–${shortEnd}`;
+  }
+
+  const tail = date.slice(date.indexOf(start) + start.length);
+  return /[–—\-~〜]\s*\S+/.test(tail) ? `${start}+` : start;
 }
 
 /**

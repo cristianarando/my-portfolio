@@ -71,9 +71,9 @@ function buildExperienceDom(url = "https://example.test/en/") {
           <div data-exp-spine>
             <div data-exp-beam style="height: 12%"></div>
           </div>
-          <div data-exp-year-reticle style="transform: translate3d(-50%, 30px, 0)">2025</div>
+          <div data-exp-year-reticle style="transform: translate3d(-50%, 30px, 0)">2025+</div>
           <ol>
-            <li id="experience-independent-systems-engineer" data-exp-item="true" data-exp-side="left" data-exp-year="2025">
+            <li id="experience-independent-systems-engineer" data-exp-item="true" data-exp-side="left" data-exp-year="2025+">
               <div data-exp-card="true">Card 1</div>
               <button type="button" data-exp-node aria-current="step">1</button>
             </li>
@@ -89,13 +89,20 @@ function buildExperienceDom(url = "https://example.test/en/") {
   );
 }
 
-test("extractExperienceYear parses years across all supported locale date formats", () => {
-  assert.equal(extractExperienceYear("February 2025 – Present"), "2025");
-  assert.equal(extractExperienceYear("Febrero 2025 – Presente"), "2025");
-  assert.equal(extractExperienceYear("August 2024 – Dezember 2024"), "2024");
-  assert.equal(extractExperienceYear("Февраль 2025 – настоящее время"), "2025");
-  assert.equal(extractExperienceYear("2025年2月 – 現在"), "2025");
-  assert.equal(extractExperienceYear("1999 – 2002"), "1999");
+test("extractExperienceYear formats compact locale-independent year ranges across all formats", () => {
+  assert.equal(extractExperienceYear("February 2025 – Present"), "2025+");
+  assert.equal(extractExperienceYear("Febrero 2025 – Presente"), "2025+");
+  assert.equal(extractExperienceYear("Februar 2025 – Gegenwart"), "2025+");
+  assert.equal(
+    extractExperienceYear("Февраль 2025 – настоящее время"),
+    "2025+",
+  );
+  assert.equal(extractExperienceYear("2025年2月 – 現在"), "2025+");
+  assert.equal(extractExperienceYear("August 2024 – December 2024"), "2024");
+  assert.equal(extractExperienceYear("2024年8月 – 2024年12月"), "2024");
+  assert.equal(extractExperienceYear("March 2023 – January 2025"), "2023–25");
+  assert.equal(extractExperienceYear("1999 – 2002"), "1999–2002");
+  assert.equal(extractExperienceYear("Mid-2025"), "2025");
   assert.equal(extractExperienceYear("No year"), "");
 });
 
@@ -145,13 +152,13 @@ test("setupExperienceScroll tracks active role, spine beam, year reticle, focus 
     const controller = new dom.window.AbortController();
     const cleanup = setupExperienceScroll(root, controller.signal);
 
-    // Card 0 sits near vpCenter (432px) -> active = 0, sharp focus, year 2025
+    // Card 0 sits near vpCenter (432px) -> active = 0, sharp focus, year 2025+
     assert.equal(items[0].dataset.active, "true");
     assert.equal(items[1].dataset.active, "false");
     assert.equal(items[1].dataset.passed, "false");
     assert.equal(nodes[0].getAttribute("aria-current"), "step");
     assert.equal(nodes[1].getAttribute("aria-current"), "false");
-    assert.equal(reticle.textContent, "2025");
+    assert.equal(reticle.textContent, "2025+");
     assert.equal(cards[0].style.filter, "none");
     assert.match(cards[1].style.filter, /^blur\(/);
 
@@ -226,7 +233,7 @@ test("setupExperienceScroll respects prefers-reduced-motion, hash jumps, node cl
     dom.window.location.hash = "#experience-independent-systems-engineer";
     dom.window.dispatchEvent(new dom.window.Event("hashchange"));
     assert.equal(items[0].dataset.active, "true");
-    assert.equal(reticle.textContent, "2025");
+    assert.equal(reticle.textContent, "2025+");
 
     controller.abort();
     nodes[1].click();
