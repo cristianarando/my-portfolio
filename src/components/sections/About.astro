@@ -13,7 +13,7 @@ const deployedCount = projectCatalog.length;
 
 <section
   id="about"
-  class="py-10 md:py-20 lg:py-24 max-w-6xl mx-auto px-4 md:px-8 relative"
+  class="py-10 md:py-20 lg:py-24 max-w-6xl mx-auto px-4 md:px-8 relative overflow-x-clip"
 >
   <div class="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-12 lg:gap-16 items-center">
     <!-- Info Column -->
@@ -28,13 +28,6 @@ const deployedCount = projectCatalog.length;
         <p>{t("about.p1")}</p>
         <p>{t("about.p2")}</p>
         <p>{t("about.p3")}</p>
-      </div>
-
-      <div class="flex items-center gap-2">
-        <span class="badge badge-outline text-xs gap-1.5 py-2.5 px-3">
-          <span class="w-1.5 h-1.5 rounded-full bg-base-content/75 animate-pulse"></span>
-          {t("about.location")}
-        </span>
       </div>
 
       <!-- Cosmic Metric Cards with Monochromatic Orbital Contour Backdrops -->
@@ -166,7 +159,7 @@ const deployedCount = projectCatalog.length;
 
         <!-- Rotating Outer Orbital Ring SVG (Monochromatic) -->
         <svg
-          class="absolute -inset-7 sm:-inset-10 w-[calc(100%+3.5rem)] sm:w-[calc(100%+5rem)] h-[calc(100%+3.5rem)] sm:h-[calc(100%+5rem)] text-base-content/25 pointer-events-none avatar-orbit-cw"
+          class="absolute -inset-7 sm:-inset-9 md:-inset-7 lg:-inset-10 w-[calc(100%+3.5rem)] sm:w-[calc(100%+4.5rem)] md:w-[calc(100%+3.5rem)] lg:w-[calc(100%+5rem)] h-[calc(100%+3.5rem)] sm:h-[calc(100%+4.5rem)] md:h-[calc(100%+3.5rem)] lg:h-[calc(100%+5rem)] text-base-content/25 pointer-events-none avatar-orbit-cw"
           viewBox="0 0 240 240"
           fill="none"
           aria-hidden="true"
@@ -216,7 +209,7 @@ const deployedCount = projectCatalog.length;
         <!-- Decorative Inner Frames -->
         <div class="absolute -inset-2 sm:-inset-3.5 rounded-2xl border border-base-content/10 opacity-60 pointer-events-none"></div>
 
-        <div class="relative w-44 h-44 sm:w-56 sm:h-56 lg:w-68 lg:h-68 rounded-2xl overflow-hidden shadow-2xl border border-base-content/15 bg-base-300 z-10">
+        <div class="relative w-44 h-44 sm:w-52 sm:h-52 md:w-44 md:h-44 lg:w-68 lg:h-68 rounded-2xl overflow-hidden shadow-2xl border border-base-content/15 bg-base-300 z-10">
           <Image
             src={meImage}
             alt={SITE.name}
