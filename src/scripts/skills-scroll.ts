@@ -174,9 +174,8 @@ export function setupSkillsScroll(
         );
       }
 
-      // Toggle attribute directly because SVGElement lacks HTMLElement.prototype.hidden.
       if (sector.radarSvg) {
-        sector.radarSvg.toggleAttribute("hidden", !active);
+        sector.radarSvg.setAttribute("data-active", String(active));
       }
     });
 

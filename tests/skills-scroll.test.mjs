@@ -77,9 +77,9 @@ function buildSkillsDom(url = "https://example.test/en/") {
           </nav>
 
           <aside data-skills-rail-aside>
-            <svg data-skills-radar-svg="languages"></svg>
-            <svg data-skills-radar-svg="backend" hidden></svg>
-            <svg data-skills-radar-svg="databases" hidden></svg>
+            <svg data-skills-radar-svg="languages" data-active="true"></svg>
+            <svg data-skills-radar-svg="backend" data-active="false"></svg>
+            <svg data-skills-radar-svg="databases" data-active="false"></svg>
             <span data-skills-radar-latin>✦ CYGNUS</span>
             <span data-skills-radar-alpha>★ Deneb</span>
             <nav data-skills-rail>
@@ -163,8 +163,8 @@ test("setupSkillsScroll tracks active constellation radar, rail beam, soft blur,
     assert.equal(sectors[1].dataset.active, "false");
     assert.equal(railBtns[0].getAttribute("aria-current"), "step");
     assert.equal(mobilePills[0].dataset.active, "true");
-    assert.equal(svgs[0].hasAttribute("hidden"), false);
-    assert.equal(svgs[1].hasAttribute("hidden"), true);
+    assert.equal(svgs[0].getAttribute("data-active"), "true");
+    assert.equal(svgs[1].getAttribute("data-active"), "false");
     assert.equal(latin.textContent, "✦ CYGNUS");
     assert.equal(alpha.textContent, "★ Deneb");
     assert.equal(sectors[0].style.filter, "none");
@@ -179,8 +179,8 @@ test("setupSkillsScroll tracks active constellation radar, rail beam, soft blur,
     assert.equal(sectors[1].dataset.active, "true");
     assert.equal(railBtns[1].getAttribute("aria-current"), "step");
     assert.equal(mobilePills[1].dataset.active, "true");
-    assert.equal(svgs[0].hasAttribute("hidden"), true);
-    assert.equal(svgs[1].hasAttribute("hidden"), false);
+    assert.equal(svgs[0].getAttribute("data-active"), "false");
+    assert.equal(svgs[1].getAttribute("data-active"), "true");
     assert.equal(latin.textContent, "✦ URSA MAJOR");
     assert.equal(alpha.textContent, "★ Dubhe & Merak");
     assert.ok(parseFloat(beam.style.height) > 60);
@@ -201,7 +201,7 @@ test("setupSkillsScroll tracks active constellation radar, rail beam, soft blur,
     panel.hidden = false;
     await Promise.resolve();
     assert.equal(sectors[2].dataset.active, "true");
-    assert.equal(svgs[2].hasAttribute("hidden"), false);
+    assert.equal(svgs[2].getAttribute("data-active"), "true");
     assert.equal(latin.textContent, "✦ CASSIOPEIA");
     assert.equal(alpha.textContent, "★ Schedar");
 
@@ -247,8 +247,8 @@ test("setupSkillsScroll respects prefers-reduced-motion, hash jumps, rail/pill c
 
     assert.equal(beam.style.height, "100%");
     assert.equal(sectors[2].dataset.active, "true");
-    assert.equal(svgs[2].hasAttribute("hidden"), false);
-    assert.equal(svgs[0].hasAttribute("hidden"), true);
+    assert.equal(svgs[2].getAttribute("data-active"), "true");
+    assert.equal(svgs[0].getAttribute("data-active"), "false");
     assert.equal(latin.textContent, "✦ CASSIOPEIA");
     assert.equal(alpha.textContent, "★ Schedar");
     assert.equal(sectors[0].style.filter, "");

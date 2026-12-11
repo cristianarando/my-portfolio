@@ -75,7 +75,7 @@ const CARDINAL_TICKS = [
               return (
                 <svg
                   data-skills-radar-svg={category.id}
-                  hidden={idx !== 0 || undefined}
+                  data-active={idx === 0 ? "true" : "false"}
                   class="skills-radar-svg w-28 h-16 text-base-content select-none pointer-events-none overflow-visible"
                   viewBox="0 0 140 80"
                   fill="none"
@@ -223,7 +223,7 @@ const CARDINAL_TICKS = [
 </div>
 
 <style>
-  [data-skills-radar-svg][hidden] {
+  [data-skills-radar-svg][data-active="false"] {
     display: none !important;
   }
 
