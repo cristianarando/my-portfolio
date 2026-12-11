@@ -80,8 +80,10 @@ const categoryLabels: Record<string, string> = {
 <script>
   import { onPageLoad } from "../../scripts/page-lifecycle";
   import { initSkillsTopology } from "../../scripts/skills-topology";
+  import { initSkillsScroll } from "../../scripts/skills-scroll";
 
   onPageLoad((signal) => {
     initSkillsTopology(signal);
+    return initSkillsScroll(signal);
   });
 </script>
