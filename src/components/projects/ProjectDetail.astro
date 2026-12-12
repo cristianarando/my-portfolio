@@ -16,6 +16,7 @@ import ReaderTools from "../blog/ReaderTools.astro";
 import ShareButtons from "../blog/ShareButtons.astro";
 import ArchitectureFlow from "./ArchitectureFlow.astro";
 import ClockIcon from "../../assets/icons/clock.svg";
+import LinkIcon from "../../assets/icons/link.svg";
 
 interface Props {
   project: Project;
@@ -230,6 +231,17 @@ const tocHeadings = [
         >
           <span>{t("projects.code")} ↗</span>
         </a>
+        {project.hub && (
+          <a
+            class="btn btn-ghost btn-sm md:btn-md gap-2 border border-base-content/15 hover:border-primary/40 hover:text-primary"
+            href={project.hub}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <LinkIcon class="w-4 h-4 opacity-80" aria-hidden="true" />
+            <span>{t("projects.hub")} ↗</span>
+          </a>
+        )}
       </div>
 
       <article class="reader-article prose max-w-none prose-headings:scroll-mt-24 prose-headings:font-bold prose-a:text-primary prose-a:no-underline hover:prose-a:underline prose-img:rounded-xl">
@@ -308,6 +320,17 @@ const tocHeadings = [
         >
           <span>{t("projects.code")} ↗</span>
         </a>
+        {project.hub && (
+          <a
+            class="btn btn-ghost gap-2 border border-base-content/15 hover:border-primary/40 hover:text-primary"
+            href={project.hub}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <LinkIcon class="w-4 h-4 opacity-80" aria-hidden="true" />
+            <span>{t("projects.hub")} ↗</span>
+          </a>
+        )}
       </div>
     </div>
 

@@ -19,6 +19,7 @@ export const home = {
     "Entwurf von Softwaresystemen durch Struktur, Modulbauweise und sorgfältige Dekomposition von Komplexität",
   "home.downloadCv": "Lebenslauf ansehen",
   "home.contactMe": "Kontaktiere mich",
+  "home.links": "Links",
   "site.title": "Cristian Arando | Software- & Systemingenieur",
   "site.description":
     "Software- & Systemingenieur mit Fokus auf den Entwurf und Aufbau skalierbarer Websysteme. Ich priorisiere Systemdesign, Architektur und Softwarequalität und nutze moderne Technologien als Implementierungswerkzeuge, anstatt Einschränkungen zu definieren.",
@@ -61,6 +62,7 @@ export const home = {
   "projects.viewAll": "Alle Projekte anzeigen",
   "projects.code": "Quellcode",
   "projects.demo": "Live-Demo",
+  "projects.hub": "Projekt-Hub",
   "projects.searchPlaceholder": "Projekte suchen...",
   "projects.noResults": "Keine Projekte gefunden.",
   "projects.all": "Alle",

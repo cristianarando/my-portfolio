@@ -295,6 +295,77 @@ for (const [route, document] of pages) {
         `${origin}/#person`,
         `${route}: WebSite.publisher references Person @id`,
       );
+      const profilePage = jsonLdObjects.find(
+        (obj) => obj["@type"] === "ProfilePage",
+      );
+      assert.ok(profilePage, `${route}: ProfilePage schema present on home`);
+      assert.equal(
+        profilePage.mainEntity?.["@id"],
+        `${origin}/#person`,
+        `${route}: ProfilePage.mainEntity references Person @id`,
+      );
+      const sameAs = profilePage.mainEntity?.sameAs;
+      for (const expectedSameAs of [
+        "https://github.com/cristianarando",
+        "https://linkedin.com/in/cristianarando",
+        "https://links.cristianarando.dev",
+      ]) {
+        assert.ok(
+          Array.isArray(sameAs) && sameAs.includes(expectedSameAs),
+          `${route}: Person.sameAs includes ${expectedSameAs}`,
+        );
+      }
+      assert.ok(
+        document.querySelector(
+          '#home a[href="https://links.cristianarando.dev"][target="_blank"][rel="noopener noreferrer me"]',
+        ),
+        `${route}: Hero must include rel="noopener noreferrer me" link to links.cristianarando.dev`,
+      );
+      assert.ok(
+        document.querySelector(
+          'footer a[href="https://links.cristianarando.dev"][target="_blank"][rel="noopener noreferrer me"]',
+        ),
+        `${route}: Footer must include rel="noopener noreferrer me" link to links.cristianarando.dev`,
+      );
+      for (const container of ["#home", "footer"]) {
+        for (const profileUrl of [
+          "https://github.com/cristianarando",
+          "https://linkedin.com/in/cristianarando",
+        ]) {
+          const profileLinks = [
+            ...document.querySelectorAll(
+              `${container} a[href="${profileUrl}"]`,
+            ),
+          ];
+          assert.ok(
+            profileLinks.length > 0,
+            `${route}: ${container} must include link to ${profileUrl}`,
+          );
+          for (const link of profileLinks) {
+            assert.equal(
+              link.getAttribute("rel"),
+              "noopener noreferrer me",
+              `${route}: ${container} link to ${profileUrl} must have rel="noopener noreferrer me"`,
+            );
+          }
+        }
+      }
+    }
+    const blogPosting = jsonLdObjects.find(
+      (obj) => obj["@type"] === "BlogPosting",
+    );
+    if (blogPosting?.author?.["@id"] === `${origin}/#person`) {
+      for (const expectedSameAs of [
+        "https://github.com/cristianarando",
+        "https://linkedin.com/in/cristianarando",
+        "https://links.cristianarando.dev",
+      ]) {
+        assert.ok(
+          Array.isArray(blogPosting.author.sameAs) &&
+            blogPosting.author.sameAs.includes(expectedSameAs),
+          `${route}: BlogPosting.author.sameAs includes ${expectedSameAs}`,
+        );
+      }
     }
     const alternates = [...document.querySelectorAll("link[hreflang]")];
     for (const alternate of alternates) {
@@ -423,6 +494,34 @@ for (const lang of ["en", "es", "de", "ru", "ja"]) {
   assert.ok(
     searchEntries.some((e) => e.lang === lang && e.kind === "articles"),
     `${lang}: indexed articles`,
+  );
+  const expectedProjectHubs = [
+    ["onelink-saas", "https://links.cristianarando.dev/onelink"],
+    ["kerr-spacetime-workstation", "https://links.cristianarando.dev/kerr"],
+    ["fluenttube", "https://links.cristianarando.dev/fluenttube"],
+    ["crowdsafe-physics", "https://links.cristianarando.dev/crowdsafe"],
+    [
+      "reservation-microsystem",
+      "https://links.cristianarando.dev/reservations",
+    ],
+    ["inside-link", "https://links.cristianarando.dev/inside-link"],
+  ];
+  for (const [projectId, hubUrl] of expectedProjectHubs) {
+    const projectDoc = pages.get(`/${lang}/projects/${projectId}/`);
+    assert.ok(projectDoc, `${lang}: project page ${projectId}`);
+    assert.ok(
+      projectDoc.querySelector(
+        `a[href="${hubUrl}"][target="_blank"][rel="noopener noreferrer"]`,
+      ),
+      `${lang}: ${projectId} must link to ${hubUrl}`,
+    );
+  }
+  const insideLinkDoc = pages.get(`/${lang}/projects/inside-link/`);
+  assert.ok(
+    insideLinkDoc.querySelector(
+      'a[href="https://links.cristianarando.dev"][target="_blank"][rel="noopener noreferrer"]',
+    ),
+    `${lang}: inside-link must keep Live Demo link`,
   );
 }
 for (const staticArtifact of [

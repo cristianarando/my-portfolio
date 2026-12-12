@@ -10,6 +10,7 @@ export interface Project {
   category: "frontend" | "backend" | "fullstack" | "scientific" | "ai";
   github: string;
   live?: string;
+  hub?: string;
   image: string;
   featured: boolean;
   date: string;

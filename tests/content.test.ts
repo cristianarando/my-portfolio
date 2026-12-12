@@ -473,6 +473,8 @@ test("pure list helpers filter, sort, paginate, and flag inverted custom date ra
 
 test("InsideLink remains decoupled while SITE.links, footer translations, and project catalog stay aligned", async () => {
   assert.equal(SITE.links, "https://links.cristianarando.dev");
+  assert.equal(SITE.social.linkedin, "https://linkedin.com/in/cristianarando");
+  assert.equal(SITE.social.github, "https://github.com/cristianarando");
   assert.ok(
     !existsSync("public/links-manifest.json"),
     "portfolio must not generate or store public/links-manifest.json",
@@ -482,8 +484,33 @@ test("InsideLink remains decoupled while SITE.links, footer translations, and pr
       ui[locale]["footer.links"].trim().length > 0,
       `${locale}: footer.links translation must be non-empty`,
     );
+    assert.ok(
+      ui[locale]["home.links"].trim().length > 0,
+      `${locale}: home.links translation must be non-empty`,
+    );
+    assert.ok(
+      ui[locale]["projects.hub"].trim().length > 0,
+      `${locale}: projects.hub translation must be non-empty`,
+    );
   }
   const { projectCatalog } = await import("../src/data/projects.ts");
+  const expectedHubs: Record<string, string> = {
+    "onelink-saas": "https://links.cristianarando.dev/onelink",
+    "kerr-spacetime-workstation": "https://links.cristianarando.dev/kerr",
+    fluenttube: "https://links.cristianarando.dev/fluenttube",
+    "crowdsafe-physics": "https://links.cristianarando.dev/crowdsafe",
+    "reservation-microsystem": "https://links.cristianarando.dev/reservations",
+    "inside-link": "https://links.cristianarando.dev/inside-link",
+  };
+  for (const [id, hubUrl] of Object.entries(expectedHubs)) {
+    const project = projectCatalog.find((p) => p.id === id);
+    assert.ok(project, `${id} entry must exist in projectCatalog`);
+    assert.equal(
+      "hub" in project ? project.hub : undefined,
+      hubUrl,
+      `${id} must define hub URL ${hubUrl}`,
+    );
+  }
   const insideLink = projectCatalog.find((p) => p.id === "inside-link");
   assert.ok(insideLink, "inside-link entry must exist in projectCatalog");
   assert.equal(insideLink.live, SITE.links);

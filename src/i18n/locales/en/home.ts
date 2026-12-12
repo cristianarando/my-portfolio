@@ -18,6 +18,7 @@ export const home = {
     "Designing software systems through structure, modularity, and careful decomposition of complexity",
   "home.downloadCv": "View CV",
   "home.contactMe": "Contact Me",
+  "home.links": "Links",
 
   "site.title": "Cristian Arando | Software & Systems Engineer",
   "site.description":
@@ -68,6 +69,7 @@ export const home = {
   "projects.viewAll": "View All Projects",
   "projects.code": "Source Code",
   "projects.demo": "Live Demo",
+  "projects.hub": "Project Hub",
   "projects.searchPlaceholder": "Search projects...",
   "projects.noResults": "No results found.",
   "projects.all": "All",

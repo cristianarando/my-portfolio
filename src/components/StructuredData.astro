@@ -37,6 +37,7 @@ const slug = Astro.params.slug;
 const seo = resolveSEOData(Astro.props, Astro.url, lang, slug);
 const t = seo.t;
 const c = featureCopy(seo.lang);
+const personSameAs = [SITE.social.github, SITE.social.linkedin, SITE.links];
 
 // Schemas list
 const schemas: Record<string, unknown>[] = [];
@@ -152,7 +153,7 @@ if (seo.isHome || structuredDataType === "profile") {
       url: `${seo.cleanSiteUrl}/${seo.lang}/`,
       email: SITE.email,
       image: new URL(meImage.src, seo.cleanSiteUrl).href,
-      sameAs: [SITE.social.github, SITE.social.linkedin],
+      sameAs: personSameAs,
       knowsLanguage: locales,
       alumniOf: {
         "@type": "CollegeOrUniversity",
@@ -204,7 +205,7 @@ if (type === "article") {
         ? {
             "@id": `${seo.cleanSiteUrl}/#person`,
             url: `${seo.cleanSiteUrl}/${seo.lang}/`,
-            sameAs: [SITE.social.github, SITE.social.linkedin],
+            sameAs: personSameAs,
           }
         : {}),
       name: Astro.props.author || SITE.name,

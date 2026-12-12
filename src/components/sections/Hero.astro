@@ -4,6 +4,7 @@ import { SITE } from "../../config/site";
 import HeroCosmicSky from "../ui/HeroCosmicSky.astro";
 import SocialLinks from "../ui/SocialLinks.astro";
 import FileTextIcon from "../../assets/icons/file-text.svg";
+import LinkIcon from "../../assets/icons/link.svg";
 import MailIcon from "../../assets/icons/mail.svg";
 import LagrangeSimulation from "../ui/LagrangeSimulation.astro";
 
@@ -65,7 +66,18 @@ const cvPath = SITE.cv[lang] || SITE.cv.en;
       </div>
 
       <!-- Social Links -->
-      <SocialLinks class="justify-center lg:justify-start mt-2" />
+      <div class="flex flex-wrap items-center justify-center lg:justify-start gap-3 mt-2">
+        <SocialLinks />
+        <a
+          href={SITE.links}
+          target="_blank"
+          rel="noopener noreferrer me"
+          class="btn btn-ghost btn-sm gap-1.5 rounded-full border border-base-content/15 hover:border-primary/40 hover:text-primary transition-colors px-3.5"
+        >
+          <LinkIcon class="w-4 h-4" aria-hidden="true" />
+          <span>{t("home.links")}</span>
+        </a>
+      </div>
     </div>
 
     <!-- Right Column: Lagrange Star Chart Card (Hidden on mobile, shown on tablet & desktop) -->
