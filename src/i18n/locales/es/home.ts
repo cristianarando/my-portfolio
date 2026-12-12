@@ -19,7 +19,6 @@ export const home = {
     "Diseño de sistemas de software mediante estructura, modularidad y una cuidadosa descomposición de la complejidad",
   "home.downloadCv": "Ver CV",
   "home.contactMe": "Contáctame",
-  "home.links": "Enlaces",
   "site.title": "Cristian Arando | Ingeniero de Software y Sistemas",
   "site.description":
     "Ingeniero de Software y Sistemas enfocado en diseñar y construir sistemas web escalables. Priorizo el diseño de sistemas, la arquitectura y la calidad del software, utilizando tecnologías modernas como herramientas de implementación en lugar de definir restricciones.",
@@ -62,7 +61,6 @@ export const home = {
   "projects.viewAll": "Ver Todos los Proyectos",
   "projects.code": "Código Fuente",
   "projects.demo": "Demo en Vivo",
-  "projects.hub": "Hub del Proyecto",
   "projects.searchPlaceholder": "Buscar proyectos...",
   "projects.noResults": "No se encontraron resultados.",
   "projects.all": "Todos",

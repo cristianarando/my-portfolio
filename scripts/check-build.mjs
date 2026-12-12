@@ -317,12 +317,6 @@ for (const [route, document] of pages) {
       }
       assert.ok(
         document.querySelector(
-          '#home a[href="https://links.cristianarando.dev"][target="_blank"][rel="noopener noreferrer me"]',
-        ),
-        `${route}: Hero must include rel="noopener noreferrer me" link to links.cristianarando.dev`,
-      );
-      assert.ok(
-        document.querySelector(
           'footer a[href="https://links.cristianarando.dev"][target="_blank"][rel="noopener noreferrer me"]',
         ),
         `${route}: Footer must include rel="noopener noreferrer me" link to links.cristianarando.dev`,
@@ -494,34 +488,6 @@ for (const lang of ["en", "es", "de", "ru", "ja"]) {
   assert.ok(
     searchEntries.some((e) => e.lang === lang && e.kind === "articles"),
     `${lang}: indexed articles`,
-  );
-  const expectedProjectHubs = [
-    ["onelink-saas", "https://links.cristianarando.dev/onelink"],
-    ["kerr-spacetime-workstation", "https://links.cristianarando.dev/kerr"],
-    ["fluenttube", "https://links.cristianarando.dev/fluenttube"],
-    ["crowdsafe-physics", "https://links.cristianarando.dev/crowdsafe"],
-    [
-      "reservation-microsystem",
-      "https://links.cristianarando.dev/reservations",
-    ],
-    ["inside-link", "https://links.cristianarando.dev/inside-link"],
-  ];
-  for (const [projectId, hubUrl] of expectedProjectHubs) {
-    const projectDoc = pages.get(`/${lang}/projects/${projectId}/`);
-    assert.ok(projectDoc, `${lang}: project page ${projectId}`);
-    assert.ok(
-      projectDoc.querySelector(
-        `a[href="${hubUrl}"][target="_blank"][rel="noopener noreferrer"]`,
-      ),
-      `${lang}: ${projectId} must link to ${hubUrl}`,
-    );
-  }
-  const insideLinkDoc = pages.get(`/${lang}/projects/inside-link/`);
-  assert.ok(
-    insideLinkDoc.querySelector(
-      'a[href="https://links.cristianarando.dev"][target="_blank"][rel="noopener noreferrer"]',
-    ),
-    `${lang}: inside-link must keep Live Demo link`,
   );
 }
 for (const staticArtifact of [

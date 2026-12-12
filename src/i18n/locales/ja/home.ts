@@ -19,7 +19,6 @@ export const home = {
     "構造、モジュール性、そして複雑さの注意深い分解を通じてソフトウェアシステムを設計する",
   "home.downloadCv": "履歴書を見る",
   "home.contactMe": "お問い合わせ",
-  "home.links": "リンク",
   "site.title": "クリスティアン・アランド | ソフトウェア＆システムエンジニア",
   "site.description":
     "スケーラブルなWebシステムの設計と構築に注力するソフトウェア＆システムエンジニア。システム設計、アーキテクチャ、およびソフトウェアの品質を優先し、モダンなテクノロジーを制約の定義ではなく、実装ツールとして活用しています。",
@@ -62,7 +61,6 @@ export const home = {
   "projects.viewAll": "すべてのプロジェクトを表示",
   "projects.code": "ソースコード",
   "projects.demo": "ライブデモ",
-  "projects.hub": "プロジェクトハブ",
   "projects.searchPlaceholder": "プロジェクトを検索...",
   "projects.noResults": "プロジェクトが見つかりません。",
   "projects.all": "すべて",
