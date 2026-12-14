@@ -5,10 +5,11 @@ export const footer = {
   "footer.quickLinks": "Quick Links",
   "footer.connect": "Connect",
 
-  "footer.subtitle": "// Let’s Build Systems",
-  "footer.collaborate": "Let’s Build Systems",
-  "footer.collaborateText":
-    "Open to collaboration on software systems, explorations in AI, security, and software design.",
+  "footer.profile": "Profile",
+  "footer.reading": "Reading",
+  "footer.contact": "Contact",
+  "footer.contactText":
+    "Tell me what you want to do and why it matters to you. If you think I can help, I’d love to hear your idea.",
 
   "footer.rights": "© 2026 {name}",
   "footer.backToTop": "Back to top",

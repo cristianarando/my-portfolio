@@ -1,5 +1,3 @@
-import { playUiTick, scrambleElement } from "./ui-effects.ts";
-
 export type LagrangePointId = "L1" | "L2" | "L3" | "L4" | "L5";
 
 export interface OrbitalState {
@@ -20,36 +18,16 @@ export const DEFAULT_MU = 0.01215;
 /** Core gravitational softening parameter to guard against numerical blow-up near M1/M2. */
 const SOFTENING_SQ = 0.04 * 0.04;
 
-/** SVG geometry anchors matching LagrangeSimulation.astro viewBox (0..200 x 0..200). */
+/** SVG geometry anchors in the 200 × 200 orbital plane, centered in the wider label viewBox. */
 const SVG_SUN_X = 100;
 const SVG_SUN_Y = 100;
 const SVG_ORBIT_RADIUS = 50;
 
 const DEFAULT_DT = 0.01;
-const INITIAL_TRAIL_STEPS = 240;
-const MAX_TRAIL_POINTS = 240;
-const VELOCITY_VECTOR_SCALE = 8;
-
-const COLOR_MAP: Record<LagrangePointId | "CUSTOM", string> = {
-  L1: "#3b82f6",
-  L2: "#10b981",
-  L3: "#f59e0b",
-  L4: "#8b5cf6",
-  L5: "#ec4899",
-  CUSTOM: "currentColor",
-};
-
-const REGIME_LABELS: Record<LagrangePointId | "CUSTOM", string> = {
-  L1: "RK4 · L1_HALO",
-  L2: "RK4 · L2_EPICYCLE",
-  L3: "RK4 · L3_HORSESHOE",
-  L4: "RK4 · L4_TROJAN",
-  L5: "RK4 · L5_TROJAN",
-  CUSTOM: "RK4 · TEST_PROBE",
-};
+export const TRAIL_STEPS = 240;
 
 /**
- * Convert rotating synodic CR3BP coordinates into SVG viewBox coordinates.
+ * Convert rotating synodic CR3BP coordinates into orbital SVG coordinates.
  * Maps M1(-mu, 0) -> (100, 100) and M2(1 - mu, 0) -> (150, 100).
  */
 export function synodicToSvg(x: number, y: number, mu = DEFAULT_MU): SvgPoint {
@@ -60,7 +38,7 @@ export function synodicToSvg(x: number, y: number, mu = DEFAULT_MU): SvgPoint {
 }
 
 /**
- * Convert SVG viewBox coordinates (0..200) back into rotating synodic coordinates.
+ * Convert SVG orbital coordinates (0..200) back into rotating synodic coordinates.
  */
 export function svgToSynodic(
   svgX: number,
@@ -143,7 +121,7 @@ function addScaled(
  */
 export function stepCr3bpRk4(
   state: OrbitalState,
-  dt: number,
+  dt = DEFAULT_DT,
   mu = DEFAULT_MU,
 ): OrbitalState {
   const k1 = derivatives(state, mu);
@@ -249,7 +227,7 @@ export function createInjectedProbe(
  */
 export function precomputeOrbitTrail(
   initial: OrbitalState,
-  steps = INITIAL_TRAIL_STEPS,
+  steps = TRAIL_STEPS,
   dt = DEFAULT_DT,
   mu = DEFAULT_MU,
 ): { finalState: OrbitalState; svgTrail: SvgPoint[] } {
@@ -262,352 +240,28 @@ export function precomputeOrbitTrail(
   return { finalState: state, svgTrail };
 }
 
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== "undefined" &&
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
-}
-
-export function setupLagrangeSimulation(
-  card: HTMLElement,
-  signal?: AbortSignal,
-): () => void {
-  const svg = card.querySelector<SVGSVGElement>("[data-lagrange-svg]");
-  const lagrangeCard = card.querySelector<HTMLElement>(".lagrange-card");
-  const lagrangeNodes = Array.from(
-    card.querySelectorAll<Element>(".lagrange-node"),
-  );
-  const statusTitle = card.querySelector<HTMLElement>(".system-status-title");
-  const statusDesc = card.querySelector<HTMLElement>(".system-status-desc");
-  const trailEl = card.querySelector<SVGPolylineElement>(
-    "[data-lagrange-trail]",
-  );
-  const probeEl = card.querySelector<SVGCircleElement>("[data-lagrange-probe]");
-  const probeGlowEl = card.querySelector<SVGCircleElement>(
-    "[data-lagrange-probe-glow]",
-  );
-  const velocityEl = card.querySelector<SVGLineElement>(
-    "[data-lagrange-velocity]",
-  );
-  const jacobiEl = card.querySelector<HTMLElement>("[data-lagrange-jacobi]");
-  const regimeEl = card.querySelector<HTMLElement>("[data-lagrange-regime]");
-  const resetBtn = card.querySelector<HTMLButtonElement>(
-    "[data-lagrange-reset]",
-  );
-
-  let lockedPoint: LagrangePointId | "CUSTOM" | null = "L4";
-  let currentState = createPresetOrbit("L4");
-  let svgTrail: SvgPoint[] = [];
-  let frameId: number | null = null;
-  let isVisible = true;
-  let intersectionObserver: IntersectionObserver | null = null;
-
-  const setActiveHighlight = (pointId: LagrangePointId | null) => {
-    if (!pointId) {
-      card.style.removeProperty("--active-color");
-      if (statusTitle && statusDesc) {
-        statusTitle.textContent =
-          lagrangeCard?.getAttribute("data-default-title") ||
-          "LAGRANGE_EQUILIBRIUM";
-        statusDesc.textContent =
-          lagrangeCard?.getAttribute("data-default-desc") || "";
-        statusTitle.style.color = "";
-      }
-      lagrangeNodes.forEach((other) => other.classList.remove("node-inactive"));
-      card.querySelectorAll(".text-node-label").forEach((lbl) => {
-        lbl.classList.remove("opacity-100");
-        lbl.classList.add("opacity-0");
-      });
-      card.querySelectorAll(".line-element").forEach((line) => {
-        line.classList.remove("line-active", "line-inactive");
-      });
-      card.querySelectorAll(".contour-element").forEach((contour) => {
-        contour.classList.remove("contour-active", "contour-inactive");
-      });
-      return;
-    }
-
-    const node = lagrangeNodes.find(
-      (item) => item.getAttribute("data-id") === pointId,
-    );
-    const title = node?.getAttribute("data-title");
-    const desc = node?.getAttribute("data-desc");
-
-    card.style.setProperty("--active-color", COLOR_MAP[pointId]);
-    if (title && desc && statusTitle && statusDesc) {
-      statusTitle.textContent = title;
-      statusDesc.textContent = desc;
-      statusTitle.style.color = "var(--active-color)";
-    }
-
-    lagrangeNodes.forEach((other) => {
-      other.classList.toggle(
-        "node-inactive",
-        other.getAttribute("data-id") !== pointId,
-      );
-    });
-    card.querySelectorAll(".text-node-label").forEach((lbl) => {
-      const match = lbl.getAttribute("data-id") === pointId;
-      lbl.classList.toggle("opacity-100", match);
-      lbl.classList.toggle("opacity-0", !match);
-    });
-    card.querySelectorAll(".line-element").forEach((line) => {
-      const match = line.classList.contains(`line-${pointId}`);
-      line.classList.toggle("line-active", match);
-      line.classList.toggle("line-inactive", !match);
-    });
-    card.querySelectorAll(".contour-element").forEach((contour) => {
-      const match = contour.classList.contains(`contour-${pointId}`);
-      contour.classList.toggle("contour-active", match);
-      contour.classList.toggle("contour-inactive", !match);
-    });
+// Pick a short, visible arc for each preset, with equally spaced time samples.
+// The Astro component runs this at build time. Mobile only replays the SVG points.
+const SAMPLE_WINDOWS: Record<LagrangePointId, [start: number, stride: number]> =
+  {
+    L1: [0, 16],
+    L2: [0, 15],
+    L3: [0, 10],
+    L4: [280, 28],
+    L5: [0, 36],
   };
 
-  const renderProbeAndHud = () => {
-    const pos = synodicToSvg(currentState.x, currentState.y);
-
-    if (probeEl) {
-      probeEl.setAttribute("cx", pos.x.toFixed(2));
-      probeEl.setAttribute("cy", pos.y.toFixed(2));
-    }
-    if (probeGlowEl) {
-      probeGlowEl.setAttribute("cx", pos.x.toFixed(2));
-      probeGlowEl.setAttribute("cy", pos.y.toFixed(2));
-    }
-    if (velocityEl) {
-      const tipX = pos.x + currentState.vx * VELOCITY_VECTOR_SCALE;
-      const tipY = pos.y - currentState.vy * VELOCITY_VECTOR_SCALE;
-      velocityEl.setAttribute("x1", pos.x.toFixed(2));
-      velocityEl.setAttribute("y1", pos.y.toFixed(2));
-      velocityEl.setAttribute("x2", tipX.toFixed(2));
-      velocityEl.setAttribute("y2", tipY.toFixed(2));
-    }
-    if (trailEl) {
-      trailEl.setAttribute(
-        "points",
-        svgTrail.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" "),
-      );
-    }
-    if (jacobiEl) {
-      jacobiEl.textContent = computeJacobiConstant(currentState).toFixed(3);
-    }
-    if (regimeEl) {
-      const key = lockedPoint ?? "L4";
-      regimeEl.textContent = REGIME_LABELS[key];
-    }
-  };
-
-  const loadOrbit = (
-    initial: OrbitalState,
-    regime: LagrangePointId | "CUSTOM",
-  ) => {
-    lockedPoint = regime;
-    if (regime === "CUSTOM") {
-      // Launch directly from the clicked point without skipping ahead
-      currentState = { ...initial };
-      svgTrail = [synodicToSvg(initial.x, initial.y)];
-    } else {
-      const precomputed = precomputeOrbitTrail(initial, INITIAL_TRAIL_STEPS);
-      currentState = precomputed.finalState;
-      svgTrail = precomputed.svgTrail;
-    }
-    renderProbeAndHud();
-  };
-
-  const tick = () => {
-    if (signal?.aborted || !isVisible || prefersReducedMotion()) {
-      frameId = null;
-      return;
-    }
-
-    // 3x dt=0.01 substeps per animation frame keep Jacobi error < 1e-6 while staying fluid at 60Hz
-    for (let s = 0; s < 3; s++) {
-      currentState = stepCr3bpRk4(currentState, DEFAULT_DT);
-      const pt = synodicToSvg(currentState.x, currentState.y);
-      // Soft boundary re-center if an extreme injected orbit exits viewport cleanly
-      if (pt.x < -30 || pt.x > 230 || pt.y < -30 || pt.y > 230) {
-        loadOrbit(
-          createPresetOrbit(
-            lockedPoint && lockedPoint !== "CUSTOM" ? lockedPoint : "L4",
-          ),
-          lockedPoint && lockedPoint !== "CUSTOM" ? lockedPoint : "L4",
-        );
-        break;
-      }
-      svgTrail.push(pt);
-      if (svgTrail.length > MAX_TRAIL_POINTS) {
-        svgTrail.shift();
-      }
-    }
-
-    renderProbeAndHud();
-    frameId = requestAnimationFrame(tick);
-  };
-
-  const startLoop = () => {
-    if (
-      frameId === null &&
-      !prefersReducedMotion() &&
-      isVisible &&
-      card.ownerDocument.documentElement.dataset.monolithOpen !== "true" &&
-      !signal?.aborted
-    ) {
-      frameId = requestAnimationFrame(tick);
-    }
-  };
-
-  const stopLoop = () => {
-    if (frameId !== null) {
-      cancelAnimationFrame(frameId);
-      frameId = null;
-    }
-  };
-
-  // Initial orbital seed
-  loadOrbit(createPresetOrbit("L4"), "L4");
-  // Keep card header clean at rest on first load (only trail highlights L4 gently)
-  setActiveHighlight(null);
-
-  // Node hover, focus, click & keyboard interactions
-  lagrangeNodes.forEach((node) => {
-    const id = node.getAttribute("data-id") as LagrangePointId | null;
-    if (!id) return;
-
-    node.addEventListener("mouseenter", () => setActiveHighlight(id), {
-      signal,
-    });
-    node.addEventListener("focus", () => setActiveHighlight(id), { signal });
-
-    node.addEventListener(
-      "mouseleave",
-      () => {
-        setActiveHighlight(
-          lockedPoint && lockedPoint !== "CUSTOM" ? null : null,
-        );
-      },
-      { signal },
-    );
-    node.addEventListener("blur", () => setActiveHighlight(null), { signal });
-
-    node.addEventListener(
-      "click",
-      (event) => {
-        event.stopPropagation();
-        setActiveHighlight(id);
-        loadOrbit(createPresetOrbit(id), id);
-        playUiTick("tick");
-        scrambleElement(regimeEl, REGIME_LABELS[id], signal);
-      },
-      { signal },
-    );
-
-    node.addEventListener(
-      "keydown",
-      (event) => {
-        const keyEvent = event as KeyboardEvent;
-        if (keyEvent.key === "Enter" || keyEvent.key === " ") {
-          keyEvent.preventDefault();
-          setActiveHighlight(id);
-          loadOrbit(createPresetOrbit(id), id);
-          playUiTick("tick");
-          scrambleElement(regimeEl, REGIME_LABELS[id], signal);
-        }
-      },
-      { signal },
-    );
+export function samplePresetOrbit(id: LagrangePointId) {
+  const [start, stride] = SAMPLE_WINDOWS[id];
+  const segments = 12;
+  const initial = createPresetOrbit(id);
+  const { svgTrail } = precomputeOrbitTrail(initial, start + segments * stride);
+  const points = Array.from({ length: segments + 1 }, (_, index) => {
+    const { x, y } = svgTrail[start + index * stride];
+    return `${x.toFixed(2)},${y.toFixed(2)}`;
   });
-
-  // Click anywhere inside orbital SVG to inject custom RK4 probe
-  svg?.addEventListener(
-    "click",
-    (event) => {
-      const target = event.target as Element | null;
-      if (target?.closest(".lagrange-node")) return;
-
-      let svgX: number | null = null;
-      let svgY: number | null = null;
-
-      if (
-        typeof svg.createSVGPoint === "function" &&
-        typeof svg.getScreenCTM === "function"
-      ) {
-        const ctm = svg.getScreenCTM();
-        if (ctm) {
-          const pt = svg.createSVGPoint();
-          pt.x = event.clientX;
-          pt.y = event.clientY;
-          const localPt = pt.matrixTransform(ctm.inverse());
-          svgX = localPt.x;
-          svgY = localPt.y;
-        }
-      }
-
-      if (
-        svgX === null ||
-        svgY === null ||
-        Number.isNaN(svgX) ||
-        Number.isNaN(svgY)
-      ) {
-        const rect = svg.getBoundingClientRect();
-        if (!rect || rect.width <= 0 || rect.height <= 0) return;
-        svgX = ((event.clientX - rect.left) / rect.width) * 200;
-        svgY = ((event.clientY - rect.top) / rect.height) * 200;
-      }
-
-      setActiveHighlight(null);
-      loadOrbit(createInjectedProbe(svgX, svgY), "CUSTOM");
-      playUiTick("tick");
-      scrambleElement(regimeEl, REGIME_LABELS.CUSTOM, signal);
-    },
-    { signal },
-  );
-
-  resetBtn?.addEventListener(
-    "click",
-    () => {
-      setActiveHighlight(null);
-      loadOrbit(createPresetOrbit("L4"), "L4");
-      playUiTick("tick");
-      scrambleElement(regimeEl, REGIME_LABELS.L4, signal);
-    },
-    { signal },
-  );
-
-  if (typeof IntersectionObserver !== "undefined") {
-    intersectionObserver = new IntersectionObserver(
-      (entries) => {
-        isVisible = entries.some((entry) => entry.isIntersecting);
-        if (isVisible) startLoop();
-        else stopLoop();
-      },
-      { threshold: 0.05 },
-    );
-    intersectionObserver.observe(card);
-  }
-
-  const view = card.ownerDocument.defaultView;
-  view?.addEventListener("monolith:open", stopLoop, { signal });
-  view?.addEventListener("monolith:close", startLoop, { signal });
-
-  startLoop();
-
-  const cleanup = () => {
-    view?.removeEventListener("monolith:open", stopLoop);
-    view?.removeEventListener("monolith:close", startLoop);
-    stopLoop();
-    intersectionObserver?.disconnect();
-    intersectionObserver = null;
+  return {
+    points: points.join(" "),
+    jacobi: computeJacobiConstant(initial).toFixed(3),
   };
-
-  signal?.addEventListener("abort", cleanup, { once: true });
-  return cleanup;
-}
-
-export function initLagrangeSimulation(signal?: AbortSignal): void {
-  const card = document.getElementById("lagrange-container");
-  if (card) {
-    setupLagrangeSimulation(card, signal);
-  }
 }

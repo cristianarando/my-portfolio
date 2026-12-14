@@ -3,6 +3,8 @@ import path from "node:path";
 import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
 import sharp from "sharp";
+import { SITE } from "../src/config/site.ts";
+import { ui } from "../src/i18n/ui.ts";
 
 const root = path.resolve(".vercel/output/static");
 const origin = "https://cristianarando.dev";
@@ -150,6 +152,79 @@ for (const file of allFiles.filter((file) => file.endsWith(".html"))) {
 const isNoindexRoute = (route) =>
   route === "/404.html" || /^\/[a-z]{2}\/(search|library)\/$/.test(route);
 
+function checkFooter(route, document) {
+  const { lang } = document.documentElement;
+  const copy = ui[lang];
+  const home = `/${lang}/`;
+  const isHome = route === home;
+  const local = (...paths) => paths.map((path) => home + path);
+  const profile = local("", "#about", "projects/", "uses/");
+  const shortcuts = local("#education", "#experience", "#skills");
+  const reading = local("blog/", "series/", "bookshelf/", "library/");
+  reading.push("/llms.txt");
+  const { github, linkedin } = SITE.social;
+  const contactLinks = [github, linkedin, SITE.links, `mailto:${SITE.email}`];
+  const groups = isHome
+    ? [
+        ["profile", [...profile, ...shortcuts]],
+        ["reading", reading],
+        ["contact", contactLinks],
+      ]
+    : [
+        ["quickLinks", [...profile, ...reading]],
+        ["connect", contactLinks],
+      ];
+  const headings = document.querySelectorAll("footer .footer-title");
+  assert.equal(headings.length, groups.length, `${route}: footer groups`);
+  groups.forEach(([key, hrefs], i) => {
+    const heading = headings[i];
+    assert.equal(heading.textContent.trim(), copy[`footer.${key}`], route);
+    const links = heading.parentElement.querySelectorAll("a[href]");
+    assert.deepEqual(
+      Array.from(links, (link) => link.getAttribute("href")).sort(),
+      hrefs.sort(),
+      `${route}: footer ${key} destinations`,
+    );
+  });
+
+  const videos = document.querySelectorAll("footer video");
+  assert.equal(videos.length, isHome ? 1 : 0, `${route}: home-only black hole`);
+  if (!isHome) return;
+  assert.ok(
+    !videos[0].hasAttribute("src") && !videos[0].querySelector("source[src]"),
+    `${route}: defer video until the footer is visible`,
+  );
+  const contact = document.querySelector('#home a[href^="mailto:"]');
+  assert.ok(contact, `${route}: hero email action`);
+  assert.equal(
+    document.querySelector("footer h2")?.textContent.trim(),
+    contact.textContent.trim(),
+    `${route}: matching contact title`,
+  );
+  assert.equal(
+    document.querySelector("footer > div:first-child > p")?.textContent.trim(),
+    copy["footer.contactText"],
+    `${route}: contact invitation`,
+  );
+}
+
+function checkLagrange(route, document) {
+  const charts = document.querySelectorAll("#home svg[data-lagrange-svg]");
+  assert.equal(charts.length, 1, `${route}: one shared Lagrange chart`);
+  const nodes = charts[0].querySelectorAll(".lagrange-node");
+  const labels = charts[0].querySelectorAll("[data-lagrange-label]");
+  assert.equal(nodes.length, 5, `${route}: five Lagrange points`);
+  assert.equal(labels.length, 5, `${route}: five Lagrange labels`);
+  const copy = ui[document.documentElement.lang];
+  for (let i = 1; i <= 5; i++) {
+    const label = charts[0].querySelector(`[data-lagrange-label="L${i}"] text`);
+    assert.ok(
+      label?.textContent.includes(copy[`lagrange.v${i}.label`]),
+      `${route}: L${i} shows its principle`,
+    );
+  }
+}
+
 for (const [route, document] of pages) {
   for (const [selector, href] of iconLinks) {
     const links = document.querySelectorAll(selector);
@@ -180,6 +255,7 @@ for (const [route, document] of pages) {
     0,
     `${route}: favicon mark must not be embedded in page UI chrome`,
   );
+  if (route !== "/404.html") checkFooter(route, document);
   const noindex = isNoindexRoute(route);
   assert.equal(document.querySelectorAll("h1").length, 1, `${route}: one h1`);
   assert.ok(
@@ -277,6 +353,7 @@ for (const [route, document] of pages) {
       `${route}: BreadcrumbList depth matches route depth`,
     );
     if (/^\/[a-z]{2}\/$/.test(route)) {
+      checkLagrange(route, document);
       const website = jsonLdObjects.find((obj) => obj["@type"] === "WebSite");
       assert.ok(website, `${route}: WebSite schema present on home`);
       assert.equal(website.name, "Cristian Arando", `${route}: WebSite.name`);

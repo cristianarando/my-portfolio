@@ -124,6 +124,9 @@ export const home = {
 
   "lagrange.equilibrium": "ORBITAL.RESONANZ",
   "lagrange.active": "AKTIV",
+  "lagrange.sample": "Beispiel",
+  "lagrange.sampleHint":
+    "Wähle einen Punkt, um das zugehörige Prinzip und eine mit RK4 vorausberechnete Bahn zu sehen.",
   "lagrange.title": "LAGRANGE-TOPOLOGIE",
   "lagrange.desc":
     "Ausgleich komplexer Systeme durch architektonische Stabilität",
@@ -131,16 +134,16 @@ export const home = {
   "lagrange.drift": "STÖRUNG: < 0.1%",
   "lagrange.integrity": "SCHWERKRAFT_TRICHTER: NOMINAL",
   "lagrange.version": "SYS.REV: 04",
-  "lagrange.v1.title": "L1: PRÄZISION",
+  "lagrange.v1.label": "Präzision",
   "lagrange.v1.desc": "Exakte Ausführung am Wendepunkt",
-  "lagrange.v2.title": "L2: ANPASSUNGSFÄHIGKEIT",
+  "lagrange.v2.label": "Anpassungsfähigkeit",
   "lagrange.v2.desc": "Erweiterung der Fähigkeiten über Grenzen hinaus",
-  "lagrange.v3.title": "L3: EINBLICK",
+  "lagrange.v3.label": "Einblick",
   "lagrange.v3.desc":
     "Betrachtung der Architektur aus verborgenen Blickwinkeln",
-  "lagrange.v4.title": "L4: SYSTEMISCHES_DENKEN",
+  "lagrange.v4.label": "Systemisches Denken",
   "lagrange.v4.desc": "Ganzheitliche Stabilität durch vernetztes Design",
-  "lagrange.v5.title": "L5: AUTONOMIE",
+  "lagrange.v5.label": "Autonomie",
   "lagrange.v5.desc": "Selbsterhaltender und unabhängiger Betrieb",
 
   "404.title": "Seite nicht gefunden",

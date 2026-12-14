@@ -3,10 +3,11 @@ export const footer = {
     "構造化された、保守性の高い、目的主導のソフトウェアシステムの構築に専念しています。",
   "footer.quickLinks": "クイックリンク",
   "footer.connect": "接続",
-  "footer.subtitle": "// システムを構築しましょう",
-  "footer.collaborate": "システムを構築しましょう",
-  "footer.collaborateText":
-    "ソフトウェアシステム、AIの探求、セキュリティ、およびソフトウェア設計におけるコラボレーションを歓迎します。",
+  "footer.profile": "プロフィール",
+  "footer.reading": "読書",
+  "footer.contact": "連絡先",
+  "footer.contactText":
+    "どんなことをしたいのか、それがなぜあなたにとって大切なのかを教えてください。私にお手伝いできることがありそうなら、ぜひアイデアを聞かせてください。",
   "footer.rights": "© 2026 {name}",
   "footer.backToTop": "トップへ戻る",
   "footer.email": "メール",

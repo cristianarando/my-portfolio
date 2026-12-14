@@ -123,6 +123,9 @@ export const home = {
 
   "lagrange.equilibrium": "ОРБИТАЛЬНЫЙ.РЕЗОНАНС",
   "lagrange.active": "АКТИВЕН",
+  "lagrange.sample": "Пример",
+  "lagrange.sampleHint":
+    "Выбери точку, чтобы увидеть связанный с ней принцип и траекторию, заранее рассчитанную методом RK4.",
   "lagrange.title": "ТОПОЛОГИЯ_ЛАГРАНЖА",
   "lagrange.desc":
     "Балансировка сложных систем через архитектурную стабильность",
@@ -130,16 +133,16 @@ export const home = {
   "lagrange.drift": "ВОЗМУЩЕНИЕ: < 0.1%",
   "lagrange.integrity": "ГРАВИТАЦИОННЫЙ_КОЛОДЕЦ: НОМИНАЛ",
   "lagrange.version": "SYS.REV: 04",
-  "lagrange.v1.title": "L1: ТОЧНОСТЬ",
+  "lagrange.v1.label": "Точность",
   "lagrange.v1.desc": "Точное исполнение в точке перегиба",
-  "lagrange.v2.title": "L2: АДАПТИВНОСТЬ",
+  "lagrange.v2.label": "Адаптивность",
   "lagrange.v2.desc": "Расширение возможностей за пределы границ",
-  "lagrange.v3.title": "L3: ПРОНИЦАТЕЛЬНОСТЬ",
+  "lagrange.v3.label": "Проницательность",
   "lagrange.v3.desc": "Наблюдение за архитектурой со скрытых ракурсов",
-  "lagrange.v4.title": "L4: СИСТЕМНОЕ_МЫШЛЕНИЕ",
+  "lagrange.v4.label": "Системное мышление",
   "lagrange.v4.desc":
     "Целостная стабильность благодаря взаимосвязанному дизайну",
-  "lagrange.v5.title": "L5: АВТОНОМНОСТЬ",
+  "lagrange.v5.label": "Автономность",
   "lagrange.v5.desc": "Самоподдерживающаяся и независимая работа",
 
   "404.title": "Страница не найдена",

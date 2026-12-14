@@ -1,0 +1,93 @@
+---
+import poster from "@assets/images/black-hole.webp";
+---
+
+<div
+  class="black-hole relative isolate w-full max-w-[300px] overflow-hidden pointer-events-none select-none"
+  aria-hidden="true"
+>
+  <img
+    src={poster.src}
+    width={poster.width}
+    height={poster.height}
+    alt=""
+    loading="lazy"
+    decoding="async"
+    fetchpriority="low"
+    class="block w-full h-auto"
+  />
+  <video
+    data-black-hole
+    class="absolute inset-0 w-full h-full opacity-0"
+    width={poster.width}
+    height={poster.height}
+    muted
+    playsinline
+    loop
+    preload="none"
+    disablepictureinpicture
+    disableRemotePlayback
+  ></video>
+</div>
+
+<style>
+  .black-hole {
+    mask-image: radial-gradient(
+      ellipse 52% 54% at 50% 50%,
+      black 55%,
+      rgb(0 0 0 / 96%) 70%,
+      rgb(0 0 0 / 62%) 83%,
+      transparent 100%
+    );
+  }
+
+  .black-hole video.is-playing {
+    opacity: 1;
+  }
+</style>
+
+<script>
+  import movie from "@assets/video/black-hole.mp4?url";
+  import { observeMotion } from "../../scripts/motion-visibility";
+  import { onPageLoad } from "../../scripts/page-lifecycle";
+
+  onPageLoad((signal) => {
+    const video = document.querySelector<HTMLVideoElement>(
+      "video[data-black-hole]",
+    );
+    if (!video) return;
+
+    const { connection } = navigator as Navigator & {
+      connection?: EventTarget & { saveData?: boolean };
+    };
+    let running = false;
+
+    const refresh = () => {
+      if (!running || connection?.saveData) {
+        video.pause();
+        video.classList.remove("is-playing");
+        return;
+      }
+
+      // Keep the lazy still visible until the browser actually starts playback.
+      if (!video.src) video.src = movie;
+      void video.play().catch(() => {
+        // Autoplay may be blocked, or scrolling away may cancel a pending play.
+      });
+    };
+
+    video.addEventListener("playing", () => video.classList.add("is-playing"), {
+      signal,
+    });
+    video.addEventListener(
+      "error",
+      () => video.classList.remove("is-playing"),
+      { signal },
+    );
+    connection?.addEventListener?.("change", refresh, { signal });
+    observeMotion(video, signal, (active) => {
+      running = active;
+      refresh();
+    });
+  });
+</script>

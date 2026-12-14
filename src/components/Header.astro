@@ -1,6 +1,7 @@
 ---
 import { getRelativeLocaleUrl } from "astro:i18n";
 import { useTranslations } from "../i18n/utils";
+import { navigation } from "../config/navigation";
 import ThemeController from "./ThemeController.astro";
 import LanguageController from "./LanguageController.astro";
 import { featureCopy } from "../i18n/features";
@@ -11,28 +12,13 @@ const { lang } = Astro.locals;
 const t = useTranslations(lang);
 const c = featureCopy(lang);
 
-const homeUrl = getRelativeLocaleUrl(lang, "");
-const projectsUrl = getRelativeLocaleUrl(lang, "projects");
-const blogUrl = getRelativeLocaleUrl(lang, "blog");
 const pathname = Astro.url.pathname;
-const isHome = pathname === homeUrl || pathname === homeUrl.replace(/\/$/, "");
-const isProjects = pathname.startsWith(projectsUrl);
-const isBlog = pathname.startsWith(blogUrl);
-const activeNavId = isProjects ? "projects" : isBlog ? "blog" : null;
-const pageCurrentId = isProjects ? "projects" : isBlog ? "blog" : null;
-
-const NAV_LINKS = [
-  { id: "about", href: `${homeUrl}#about`, label: t("nav.about") },
-  { id: "education", href: `${homeUrl}#education`, label: t("nav.education") },
-  {
-    id: "experience",
-    href: `${homeUrl}#experience`,
-    label: t("nav.experience"),
-  },
-  { id: "projects", href: projectsUrl, label: t("nav.projects") },
-  { id: "skills", href: `${homeUrl}#skills`, label: t("nav.skills") },
-  { id: "blog", href: blogUrl, label: t("nav.blog") },
-];
+const { isHome, home, about, education, experience, projects, skills, blog } =
+  navigation(lang, pathname);
+const activeNavId = [projects, blog].find(({ href }) =>
+  pathname.startsWith(href),
+)?.id;
+const NAV_LINKS = [about, education, experience, projects, skills, blog];
 ---
 
 <header
@@ -41,7 +27,10 @@ const NAV_LINKS = [
 >
   <nav
     id="main-navbar"
-    class="navbar max-w-6xl mx-auto px-1 @min-[22.5rem]:px-4 @3xl:px-8 transition-all duration-300"
+    class:list={[
+      "navbar max-w-6xl mx-auto px-1 @min-[22.5rem]:px-4 @3xl:px-8 transition-all duration-300",
+      { "home-nav": isHome },
+    ]}
     aria-label={t("nav.mainLabel")}
   >
     <!-- Navbar Start: Burger menu (mobile) + Name -->
@@ -60,7 +49,7 @@ const NAV_LINKS = [
               <a
                 href={href}
                 data-nav-section={id}
-                aria-current={id === pageCurrentId ? "page" : undefined}
+                aria-current={id === activeNavId ? "page" : undefined}
                 class:list={[{ "nav-link-active": id === activeNavId }]}
               >
                 {label}
@@ -70,9 +59,9 @@ const NAV_LINKS = [
         </ul>
       </details>
       <a
-        href={homeUrl}
+        href={home.href}
         aria-current={isHome ? "page" : undefined}
-        title={t("nav.home")}
+        title={home.label}
         class="@5xl:text-xl font-bold @min-[22.5rem]:ml-2 @5xl:ml-0 @max-5xl:leading-tight text-balance wrap-anywhere hover:text-primary transition-colors"
       >
         {t("home.name")}
@@ -87,7 +76,7 @@ const NAV_LINKS = [
             <a
               href={href}
               data-nav-section={id}
-              aria-current={id === pageCurrentId ? "page" : undefined}
+              aria-current={id === activeNavId ? "page" : undefined}
               class:list={[
                 "font-medium hover:text-primary transition-colors duration-200",
                 { "nav-link-active": id === activeNavId },
@@ -135,3 +124,20 @@ const NAV_LINKS = [
     ></div>
   </div>
 </header>
+
+<style>
+  /* Keep the brand and controls readable when the text scale leaves
+     insufficient space for one row. */
+  @container (width < 19rem) {
+    .home-nav {
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+    .home-nav .navbar-start {
+      flex: initial;
+      width: auto;
+      max-width: 100%;
+      gap: 0.25rem;
+    }
+  }
+</style>

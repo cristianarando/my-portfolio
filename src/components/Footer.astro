@@ -3,6 +3,8 @@ import { getRelativeLocaleUrl } from "astro:i18n";
 import { useTranslations } from "../i18n/utils";
 import { featureCopy } from "../i18n/features";
 import { SITE } from "../config/site";
+import { navigation } from "../config/navigation";
+import BlackHole from "./ui/BlackHole.astro";
 import SocialLinks from "./ui/SocialLinks.astro";
 import SectionHeading from "./ui/SectionHeading.astro";
 import PlanetaryHorizon from "./ui/PlanetaryHorizon.astro";
@@ -13,28 +15,74 @@ import ChevronUpIcon from "../assets/icons/chevron-up.svg";
 const { lang } = Astro.locals;
 const t = useTranslations(lang);
 
-interface Props {
-  showCallout?: boolean;
-}
+const {
+  isHome,
+  home,
+  about,
+  education,
+  experience,
+  projects,
+  skills,
+  blog,
+  uses,
+} = navigation(lang, Astro.url.pathname);
+const contactTitle = t("home.contactMe");
+const features = featureCopy(lang);
+const readingPage = (key: "library" | "series" | "bookshelf") => ({
+  href: getRelativeLocaleUrl(lang, key),
+  label: features[key],
+});
+const library = readingPage("library");
+const series = readingPage("series");
+const bookshelf = readingPage("bookshelf");
+const llms = { href: "/llms.txt", label: "llms.txt" };
 
-const isHomePage = /^\/[a-z]{2}\/?$/.test(Astro.url.pathname);
-const { showCallout = isHomePage } = Astro.props;
-
-const homeUrl = getRelativeLocaleUrl(lang, "");
+const groups = isHome
+  ? [
+      {
+        title: t("footer.profile"),
+        links: [home, about, education, experience, projects, skills, uses],
+      },
+      {
+        title: t("footer.reading"),
+        links: [blog, series, bookshelf, library, llms],
+      },
+    ]
+  : [
+      {
+        title: t("footer.quickLinks"),
+        links: [
+          home,
+          about,
+          projects,
+          blog,
+          library,
+          series,
+          bookshelf,
+          uses,
+          llms,
+        ],
+      },
+    ];
 ---
 
-<footer class="text-base-content mt-auto relative overflow-hidden bg-transparent">
+<footer
+  class:list={[
+    "text-base-content mt-auto relative overflow-hidden bg-transparent",
+    { "home-footer": isHome },
+  ]}
+>
   <!-- ── 1. PRE-FOOTER CALLOUT: CROWNING THE PLANETARY HORIZON (HOME ONLY) ── -->
-  {showCallout && (
+  {isHome && (
     <div class="relative z-20 max-w-4xl mx-auto px-4 md:px-8 pt-16 md:pt-24 pb-10 text-center space-y-4 md:space-y-6">
       <SectionHeading
-        subtitle={t("footer.subtitle")}
-        title={t("footer.collaborate")}
+        subtitle={`// ${contactTitle}`}
+        title={contactTitle}
         class="mb-4 md:mb-5"
       />
 
       <p class="text-xs md:text-sm text-base-content/75 max-w-xl mx-auto leading-relaxed font-medium">
-        {t("footer.collaborateText")}
+        {t("footer.contactText")}
       </p>
 
       <!-- Action Buttons: Send Message + Copy Email -->
@@ -83,7 +131,12 @@ const homeUrl = getRelativeLocaleUrl(lang, "");
   <!-- ── 3. CONTINUOUS OBSIDIAN SURFACE BODY (HOSTS ALL COLUMNS SEAMLESSLY) ── -->
   <div class="footer-obsidian-surface text-base-content relative w-full bg-linear-to-b from-[#111217] via-[#0d0e12] to-[#050507] px-4 md:px-8 pt-8 md:pt-12 pb-10 -mt-0.5 z-10">
     <div class="max-w-6xl mx-auto space-y-10 relative z-20">
-      <div class="grid grid-cols-2 md:flex md:flex-row md:justify-between gap-y-8 gap-x-4 md:gap-10">
+      <div
+        class:list={[
+          "grid grid-cols-2 md:flex md:flex-row md:justify-between gap-y-8 gap-x-4 md:gap-10",
+          { "home-links": isHome },
+        ]}
+      >
         <!-- Column 1: Info -->
         <div class="col-span-2 md:col-span-1 max-w-xs space-y-2 md:space-y-3">
           <p class="font-bold text-lg text-base-content flex items-center gap-2">
@@ -96,65 +149,34 @@ const homeUrl = getRelativeLocaleUrl(lang, "");
           <p class="text-xs opacity-70 leading-relaxed font-normal">
             {t("footer.tagline")}
           </p>
+          {isHome && <BlackHole />}
         </div>
 
-        <!-- Column 2: Quick Links -->
-        <div class="col-span-1">
-          <p class="footer-title opacity-80 font-semibold tracking-wider text-xs uppercase mb-2 md:mb-3 font-mono">
-            {t("footer.quickLinks")}
-          </p>
-          <div class="flex flex-col gap-1.5 md:gap-2">
-            <a
-              href={homeUrl}
-              class="link link-hover text-xs md:text-sm opacity-80 hover:text-primary transition-colors"
-            >
-              {t("nav.home")}
-            </a>
-            <a
-              href={`${homeUrl}#about`}
-              class="link link-hover text-xs md:text-sm opacity-80 hover:text-primary transition-colors"
-            >
-              {t("nav.about")}
-            </a>
-            <a
-              href={getRelativeLocaleUrl(lang, "projects")}
-              class="link link-hover text-xs md:text-sm opacity-80 hover:text-primary transition-colors"
-            >
-              {t("nav.projects")}
-            </a>
-            <a
-              href={getRelativeLocaleUrl(lang, "blog")}
-              class="link link-hover text-xs md:text-sm opacity-80 hover:text-primary transition-colors"
-            >
-              {t("nav.blog")}
-            </a>
-            {(["library", "series", "bookshelf"] as const).map((page) => (
-              <a
-                href={getRelativeLocaleUrl(lang, page)}
-                class="link link-hover text-xs md:text-sm opacity-80 hover:text-primary transition-colors"
-              >
-                {featureCopy(lang)[page]}
-              </a>
-            ))}
-            <a
-              href={getRelativeLocaleUrl(lang, "uses")}
-              class="link link-hover text-xs md:text-sm opacity-80 hover:text-primary transition-colors"
-            >
-              {t("nav.uses") || "Uses"}
-            </a>
-            <a
-              href="/llms.txt"
-              class="link link-hover text-xs md:text-sm opacity-80 hover:text-primary transition-colors font-mono"
-            >
-              llms.txt
-            </a>
+        {groups.map(({ title, links }) => (
+          <div class="col-span-1">
+            <p class="footer-title opacity-80 font-semibold tracking-wider text-xs uppercase mb-2 md:mb-3 font-mono">
+              {title}
+            </p>
+            <div class="flex flex-col gap-1.5 md:gap-2">
+              {links.map(({ href, label }) => (
+                <a
+                  href={href}
+                  class:list={[
+                    "link link-hover text-xs md:text-sm opacity-80 hover:text-primary transition-colors",
+                    { "font-mono": href === llms.href },
+                  ]}
+                >
+                  {label}
+                </a>
+              ))}
+            </div>
           </div>
-        </div>
+        ))}
 
-        <!-- Column 3: Connect -->
+        <!-- Social links -->
         <div class="col-span-1">
           <p class="footer-title opacity-80 font-semibold tracking-wider text-xs uppercase mb-2 md:mb-3 font-mono">
-            {t("footer.connect")}
+            {isHome ? t("footer.contact") : t("footer.connect")}
           </p>
           <SocialLinks size="sm" showLabels={true} variant="link" />
           <a
@@ -203,6 +225,53 @@ const homeUrl = getRelativeLocaleUrl(lang, "");
 </script>
 
 <style>
+  /* Leave the fixed chat launcher a clear corner at the end of the page. */
+  @media (40rem <= width < 80rem) {
+    .home-footer #back-to-top {
+      margin-inline-end: 3.25rem;
+    }
+  }
+
+  .home-links {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.21fr) minmax(0, 1fr);
+    column-gap: clamp(0.5rem, 3vw, 2.5rem);
+    row-gap: 1.5rem;
+    overflow-wrap: anywhere;
+  }
+
+  .home-links > :first-child {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+
+  @media (min-width: 48rem) {
+    .home-links > :first-child {
+      flex-shrink: 1;
+      min-width: 15rem;
+    }
+
+    .home-links > :not(:first-child) {
+      flex-shrink: 0;
+    }
+  }
+
+  /* Preserve the type scale when enlarged text needs more than a column. */
+  .home-footer .footer-obsidian-surface {
+    container-type: inline-size;
+  }
+
+  @container (width < 18rem) {
+    .home-links {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @container (18rem <= width < 42rem) {
+    .home-links {
+      display: grid;
+    }
+  }
+
   :global(html[data-theme="light"]) .footer-obsidian-surface,
   :global(html:not([data-theme])) .footer-obsidian-surface {
     color-scheme: dark;
@@ -215,5 +284,27 @@ const homeUrl = getRelativeLocaleUrl(lang, "");
     --color-secondary: oklch(72% 0.01 250);
     --color-accent: oklch(85% 0.01 250);
     color: var(--color-base-content);
+  }
+
+  .home-footer {
+    container-type: inline-size;
+  }
+  @container (width < 19rem) {
+    .home-footer #back-to-top {
+      margin-bottom: 3rem;
+    }
+    .home-footer > div:first-child {
+      padding-inline: 0.25rem;
+      overflow-wrap: anywhere;
+    }
+    .home-footer > div:first-child .btn {
+      max-width: 100%;
+      height: auto;
+      min-height: 2rem;
+      white-space: normal;
+    }
+    .home-footer > div:first-child :global(h2) {
+      font-size: min(1.5rem, 11cqi);
+    }
   }
 </style>

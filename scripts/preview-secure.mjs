@@ -16,6 +16,7 @@ const types = {
   ".xml": "application/xml",
   ".svg": "image/svg+xml",
   ".webp": "image/webp",
+  ".mp4": "video/mp4",
   ".avif": "image/avif",
   ".png": "image/png",
   ".jpg": "image/jpeg",

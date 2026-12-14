@@ -1,6 +1,7 @@
 ---
 import { useTranslations } from "../../i18n/utils";
 import { featureCopy } from "../../i18n/features";
+import { samplePresetOrbit } from "../../scripts/lagrange-physics";
 
 interface Props {
   class?: string;
@@ -11,68 +12,91 @@ const { lang } = Astro.locals;
 const t = useTranslations(lang);
 const c = featureCopy(lang);
 
-const LAGRANGE_NODES = [
+// All coordinates are in the original orbital plane. The viewBox extends
+// either side for the leaders, leaving the physics coordinates unchanged.
+// The long German L2 label needs a little extra clearance above the L4 arc.
+const l2Label =
+  lang === "de"
+    ? { y: 40, leader: "M248 50H195L180 97", width: 128, textLength: 128 }
+    : {
+        y: 59,
+        leader: "M248 69H195L180 97",
+        width: 105,
+        textLength: undefined,
+      };
+
+const positions = [
   {
-    id: "L1",
+    index: 1,
     cx: 130,
     cy: 100,
-    labelX: 130,
-    labelY: 88,
-    hoverClass: "hover:text-[#3b82f6]",
-    title: t("lagrange.v1.title"),
-    desc: t("lagrange.v1.desc"),
+    x: 0,
+    y: 149,
+    anchor: "start",
+    leader: "M0 133H109L129 108",
+    width: 82,
   },
   {
-    id: "L2",
+    index: 2,
     cx: 175,
     cy: 100,
-    labelX: 175,
-    labelY: 88,
-    hoverClass: "hover:text-[#10b981]",
-    title: t("lagrange.v2.title"),
-    desc: t("lagrange.v2.desc"),
+    x: 248,
+    anchor: "end",
+    ...l2Label,
   },
   {
-    id: "L3",
+    index: 3,
     cx: 30,
     cy: 100,
-    labelX: 26,
-    labelY: 88,
-    hoverClass: "hover:text-[#f59e0b]",
-    title: t("lagrange.v3.title"),
-    desc: t("lagrange.v3.desc"),
+    x: -48,
+    y: 63,
+    anchor: "start",
+    leader: "M-48 72H6L25 98",
+    width: 130,
   },
   {
-    id: "L4",
+    index: 4,
     cx: 125,
     cy: 57,
-    labelX: 129,
-    labelY: 47,
-    hoverClass: "hover:text-[#8b5cf6]",
-    title: t("lagrange.v4.title"),
-    desc: t("lagrange.v4.desc"),
+    x: 14,
+    y: 13,
+    anchor: "start",
+    leader: "M14 23H100L121 53",
+    width: 164,
   },
   {
-    id: "L5",
+    index: 5,
     cx: 125,
     cy: 143,
-    labelX: 129,
-    labelY: 154,
-    hoverClass: "hover:text-[#ec4899]",
-    title: t("lagrange.v5.title"),
-    desc: t("lagrange.v5.desc"),
+    x: 238,
+    y: 199,
+    anchor: "end",
+    leader: "M238 182H150L129 149",
+    width: 98,
   },
 ] as const;
+
+const nodes = positions.map(({ index, ...position }) => {
+  const id = `L${index}` as const;
+  const label = t(`lagrange.v${index}.label`);
+  return {
+    ...position,
+    id,
+    label,
+    title: `${id}: ${label.toLocaleUpperCase(lang).replaceAll(" ", "_")}`,
+    desc: t(`lagrange.v${index}.desc`),
+    sample: samplePresetOrbit(id),
+  };
+});
 ---
 
-<div class={className} id="lagrange-container">
+<div class={className} id="lagrange-container" data-lag-stopped>
   <!-- Ambient Orbit Glow behind card -->
-  <div class="absolute inset-10 rounded-full border border-primary/5 bg-primary/2 pointer-events-none blur-xs"></div>
+  <div class="orbit-glow absolute inset-10 rounded-full border border-primary/5 bg-primary/2 pointer-events-none blur-xs"></div>
 
   <!-- Star Chart Card (Lagrange Simulation) -->
   <div
     class="relative w-100 h-117.5 rounded-2xl border border-base-content/10 bg-base-200/30 backdrop-blur-md p-7 shadow-2xl flex flex-col justify-between overflow-hidden lagrange-card"
-    style="box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.05);"
     data-default-title={t("lagrange.title")}
     data-default-desc={t("lagrange.desc")}
   >
@@ -80,14 +104,11 @@ const LAGRANGE_NODES = [
     <div class="absolute inset-0 opacity-[0.03] pointer-events-none bg-[linear-gradient(rgba(255,255,255,0.05)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.05)_1px,transparent_1px)] bg-size-[24px_24px]"></div>
 
     <!-- Radar Sweep Line -->
-    <div
-      class="absolute inset-x-0 h-1/2 bg-linear-to-b from-transparent via-primary/4 to-transparent pointer-events-none"
-      style="animation: radar-sweep 5s linear infinite;"
-    ></div>
+    <div class="radar-sweep absolute inset-x-0 h-1/2 bg-linear-to-b from-transparent via-primary/4 to-transparent pointer-events-none"></div>
 
     <!-- Header -->
-    <div class="flex justify-between items-center border-b border-base-content/10 pb-3.5 z-10 gap-2">
-      <span class="font-mono text-xs tracking-widest uppercase opacity-70 truncate">
+    <div class="orbit-header flex flex-wrap justify-between items-center border-b border-base-content/10 pb-3.5 z-10 gap-2">
+      <span class="font-mono text-xs tracking-widest uppercase opacity-70">
         {t("lagrange.equilibrium")}
       </span>
       <div class="flex items-center gap-2 shrink-0">
@@ -101,20 +122,22 @@ const LAGRANGE_NODES = [
           ↺
         </button>
         <div class="flex items-center gap-1.5">
-          <span class="w-1.5 h-1.5 rounded-full bg-success animate-ping"></span>
+          <span class="orbit-dot w-1.5 h-1.5 rounded-full bg-success animate-ping"></span>
           <span class="font-mono text-xs text-success tracking-wider uppercase">
-            {t("lagrange.active")}
+            <span class="orbit-live">{t("lagrange.active")}</span>
+            <span class="orbit-sample">{t("lagrange.sample")}</span>
           </span>
         </div>
       </div>
     </div>
 
     <!-- Constellation SVG (Lagrange Points & Live RK4 Orbital Field) -->
-    <div class="relative grow flex flex-col items-center justify-center py-2 z-10 svg-container">
+    <div class="relative z-10 svg-container">
       <svg
         data-lagrange-svg
-        class="w-52 h-52 text-primary cursor-crosshair"
-        viewBox="0 0 200 200"
+        class="text-primary cursor-crosshair"
+        viewBox="-58 -8 316 216"
+        data-sample-hint={t("lagrange.sampleHint")}
         fill="none"
         role="group"
         aria-label={c.lagrangeHint}
@@ -428,36 +451,40 @@ const LAGRANGE_NODES = [
             stroke-width="0.65"
             class="opacity-55"
           />
-          <circle
-            data-lagrange-probe-glow
-            cx="125"
-            cy="57"
-            r="4.2"
-            fill="currentColor"
-            class="opacity-25"
-          />
-          <circle
-            data-lagrange-probe
-            cx="125"
-            cy="57"
-            r="1.9"
-            fill="currentColor"
-          />
+          <g data-lagrange-sample-probe>
+            <circle
+              data-lagrange-probe-glow
+              cx="125"
+              cy="57"
+              r="4.2"
+              fill="currentColor"
+              class="opacity-25"
+            />
+            <circle
+              data-lagrange-probe
+              cx="125"
+              cy="57"
+              r="1.9"
+              fill="currentColor"
+            />
+          </g>
         </g>
 
         <!-- Lagrange Point Nodes (Crosshair Reticles with Gravitational Ripple Waves) -->
-        {LAGRANGE_NODES.map((node) => (
+        {nodes.map((node) => (
           <g
-            class={`lagrange-node cursor-pointer group/node ${node.hoverClass} transition-colors duration-300`}
+            class="lagrange-node cursor-pointer group/node transition-colors duration-300"
             data-id={node.id}
             role="button"
             tabindex="0"
-            aria-label={node.title}
+            aria-label={`${node.id} ${node.label}`}
+            data-sample-points={node.sample.points}
+            data-sample-jacobi={node.sample.jacobi}
             aria-describedby="lagrange-description"
             data-title={node.title}
             data-desc={node.desc}
           >
-            <circle cx={node.cx} cy={node.cy} r="10" fill="transparent" />
+            <circle cx={node.cx} cy={node.cy} r="13" fill="transparent" />
             <!-- Concentric Force Waves (Glow/potential lines rippling on hover) -->
             <circle
               cx={node.cx}
@@ -515,25 +542,33 @@ const LAGRANGE_NODES = [
           </g>
         ))}
 
-        <!-- Label tags (hidden by default, fade in on hover) -->
-        {LAGRANGE_NODES.map((node) => (
-          <text
-            x={node.labelX}
-            y={node.labelY}
-            fill="currentColor"
-            font-family="monospace"
-            font-size="10"
-            class="text-node-label opacity-0 pointer-events-none select-none"
-            data-id={node.id}
-          >
-            {node.id}
-          </text>
+        <!-- Give each principle a permanent label and a generous touch target. -->
+        {nodes.map(({ id, label, x, y, anchor, leader, width }) => (
+          <g class="lagrange-label" data-lagrange-label={id} aria-hidden="true">
+            <path d={leader} />
+            <rect
+              x={anchor === "start" ? x - 3 : x - width - 3}
+              y={y - 17}
+              width={width + 6}
+              height="26"
+              fill="transparent"
+            />
+            <text
+              x={x}
+              y={y}
+              text-anchor={anchor}
+              textLength={id === "L2" ? l2Label.textLength : undefined}
+              lengthAdjust="spacingAndGlyphs"
+            >
+              <tspan>{id}</tspan> {label}
+            </text>
+          </g>
         ))}
       </svg>
     </div>
 
     <!-- Interactive Microcopy Area -->
-    <div class="h-12 flex flex-col justify-center text-center z-10 px-2 select-none border-t border-b border-base-content/5 py-1">
+    <div class="orbit-caption flex flex-col justify-center text-center z-10 px-2 select-none border-t border-b border-base-content/5 py-1">
       <span class="system-status-title font-mono text-sm font-bold uppercase tracking-widest opacity-80 transition-colors duration-200">
         {t("lagrange.title")}
       </span>
@@ -548,11 +583,14 @@ const LAGRANGE_NODES = [
     </div>
 
     <!-- Footer Telemetry HUD -->
-    <div class="pt-3 flex justify-between items-center z-10 font-mono text-[11px] opacity-85 tracking-wider text-base-content gap-2">
+    <div class="orbit-telemetry pt-3 flex flex-wrap justify-between items-center z-10 font-mono text-[11px] opacity-85 tracking-wider text-base-content gap-2">
       <div class="flex flex-col text-left">
         <span>{t("lagrange.status")}</span>
         <span class="text-primary">
-          {c.lagrangeJacobi}: <span data-lagrange-jacobi>3.000</span>
+          {c.lagrangeJacobi}:{" "}
+          <span data-lagrange-jacobi>
+            {nodes.find(({ id }) => id === "L4")?.sample.jacobi}
+          </span>
         </span>
       </div>
       <div class="flex flex-col text-right">
@@ -585,58 +623,163 @@ const LAGRANGE_NODES = [
     }
   }
 
-  /* SVG Lagrange simulation styles */
+  #lagrange-container {
+    --lag-metal: #dfbd88;
+    --lag-leader: #c2b5a1;
+    --lag-paper: #f0eee9;
+  }
+
+  :global([data-theme="light"]) #lagrange-container {
+    --lag-metal: #81521e;
+    --lag-leader: #785d3a;
+    --lag-paper: #222326;
+  }
+
+  .lagrange-card {
+    flex-shrink: 0;
+    box-shadow:
+      0 25px 50px -12px #0006,
+      inset 0 1px 1px #ffffff0d;
+    overflow-wrap: anywhere;
+  }
+
+  .radar-sweep {
+    animation: radar-sweep 5s linear infinite;
+  }
+  .orbit-sample {
+    display: none;
+  }
+
+  .svg-container {
+    min-height: 0;
+    min-width: 0;
+    flex: 1 1 0;
+  }
+
   .svg-container svg {
+    position: absolute;
+    top: 0;
+    left: -19px;
+    width: calc(100% + 38px);
+    height: 100%;
+    max-width: none;
+    overflow: hidden;
     animation: float-svg 10s ease-in-out infinite;
     will-change: transform;
   }
 
-  :global(.line-element) {
+  .orbit-caption {
+    min-height: 3.5rem;
+    flex-shrink: 0;
+  }
+
+  .system-status-title {
+    line-height: 1.25;
+  }
+
+  .lagrange-card:has(.lagrange-node[data-lit]) .system-status-title {
+    color: color-mix(in srgb, var(--active-color) 58%, var(--lag-paper));
+    opacity: 1;
+  }
+
+  .system-status-desc {
+    line-height: 1.32;
+  }
+
+  .lagrange-label {
+    cursor: pointer;
+  }
+  .lagrange-label path {
+    stroke: var(--lag-leader);
+    stroke-width: 0.8;
+    vector-effect: non-scaling-stroke;
+    stroke-opacity: 0.87;
+    pointer-events: none;
+  }
+
+  .lagrange-label text {
+    font: 620 11.2px/1 var(--font-sans);
+    letter-spacing: -0.018em;
+    fill: var(--lag-paper);
+    user-select: none;
+    paint-order: stroke fill;
+    stroke: color-mix(in srgb, var(--color-base-100) 80%, transparent);
+    stroke-width: 2px;
+    stroke-linejoin: round;
+  }
+
+  .lagrange-label tspan {
+    font: 630 9.7px var(--font-mono);
+    letter-spacing: 0.01em;
+    fill: var(--lag-metal);
+  }
+
+  .lagrange-label[data-lit] path {
+    stroke: var(--active-color);
+    stroke-width: 1.3;
+    stroke-opacity: 1;
+  }
+
+  .lagrange-label[data-lit] tspan {
+    fill: color-mix(in srgb, var(--active-color) 58%, var(--lag-paper));
+  }
+
+  .lagrange-node[data-lit] {
+    color: var(--active-color);
+  }
+
+  .lagrange-node circle {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  .lagrange-node:focus-visible {
+    outline: 1.5px solid currentColor;
+    outline-offset: 2px;
+  }
+
+  .line-element {
     transition:
       opacity 0.3s ease,
       stroke-width 0.3s ease;
   }
 
-  :global(.line-active) {
+  .line-active {
     opacity: 0.75 !important;
     stroke-width: 1.25px !important;
     color: var(--active-color, var(--color-primary));
   }
 
-  :global(.line-inactive) {
+  .line-inactive {
     opacity: 0.04 !important;
   }
 
-  :global(.contour-element) {
+  .contour-element {
     transition:
       opacity 0.35s ease,
       stroke 0.35s ease,
       stroke-width 0.35s ease;
   }
 
-  :global(.contour-active) {
+  .contour-active {
     opacity: 0.45 !important;
     stroke-width: 0.65px !important;
     stroke: var(--active-color, var(--color-primary)) !important;
     filter: drop-shadow(0 0 1px var(--active-color, var(--color-primary)));
   }
 
-  :global(.contour-inactive) {
+  .contour-inactive {
     opacity: 0.03 !important;
   }
 
-  :global(.lagrange-node) {
+  .lagrange-node {
     transition:
       opacity 0.3s ease,
       transform 0.3s ease;
   }
 
-  :global(.node-inactive) {
-    opacity: 0.25 !important;
-  }
-
-  :global(.text-node-label) {
-    transition: opacity 0.3s ease;
+  .node-inactive {
+    opacity: 0.25;
   }
 
   /* Concentric Gravitational Force Waves */
@@ -651,29 +794,24 @@ const LAGRANGE_NODES = [
     }
   }
 
-  :global(.force-wave) {
+  .force-wave {
     transition: opacity 0.3s ease;
   }
 
-  :global(.lagrange-node:hover .force-wave-1),
-  :global(.lagrange-node:focus-visible .force-wave-1) {
+  .lagrange-node:hover .force-wave-1,
+  .lagrange-node:focus-visible .force-wave-1 {
     animation: force-ripple 2s cubic-bezier(0.1, 0.8, 0.3, 1) infinite;
     opacity: 1 !important;
   }
 
-  :global(.lagrange-node:hover .force-wave-2),
-  :global(.lagrange-node:focus-visible .force-wave-2) {
+  .lagrange-node:hover .force-wave-2,
+  .lagrange-node:focus-visible .force-wave-2 {
     animation: force-ripple 2s cubic-bezier(0.1, 0.8, 0.3, 1) infinite;
     animation-delay: 1s;
     opacity: 1 !important;
   }
 
-  :global(.earth-orbit-ring) {
-    transform-origin: 100px 100px;
-    animation: moon-orbit 45s linear infinite;
-  }
-
-  :global(.corona-pulse) {
+  .corona-pulse {
     animation: corona-glow-pulse 4s ease-in-out infinite;
     will-change: opacity;
   }
@@ -687,7 +825,7 @@ const LAGRANGE_NODES = [
     }
   }
 
-  :global(.moon-orbit-group) {
+  .moon-orbit-group {
     transform-origin: 150px 100px;
     animation: moon-orbit 8s linear infinite;
   }
@@ -700,21 +838,237 @@ const LAGRANGE_NODES = [
     }
   }
 
-  @media (prefers-reduced-motion: reduce) {
+  @media (48rem <= width < 72rem) {
+    #lagrange-container {
+      flex-shrink: 0;
+    }
+  }
+
+  @media (64rem <= width < 72rem) {
+    #lagrange-container {
+      width: 25rem;
+    }
+  }
+
+  /* Compact layouts use the same diagram with sampled RK4 positions.
+       Keep this breakpoint in sync with SAMPLE_MEDIA in lagrange-simulation.ts. */
+  @media (width < 48rem),
+    (pointer: coarse) and (height <= 520px) and (width < 64rem) {
+    #lagrange-container {
+      width: min(100%, 400px);
+      height: auto;
+      max-width: 100%;
+      isolation: isolate;
+      flex: none;
+    }
+
+    .orbit-glow,
+    .radar-sweep,
+    .orbit-live,
+    [data-lagrange-velocity],
+    .force-wave {
+      display: none;
+    }
+
+    .lagrange-card {
+      width: 100%;
+      height: auto;
+      flex: none;
+      padding: 10px 14px 11px;
+      overflow: visible;
+      background: color-mix(
+        in srgb,
+        var(--color-base-200) 76%,
+        var(--color-base-100)
+      );
+      border-color: color-mix(
+        in srgb,
+        var(--color-base-content) 19%,
+        transparent
+      );
+      backdrop-filter: none;
+      box-shadow:
+        0 9px 23px -15px #0007,
+        inset 0 1px 1px #fff1;
+    }
+
+    .orbit-header {
+      row-gap: 2px;
+      padding-block: 0 6px;
+    }
+    .orbit-header .font-mono {
+      font-size: 0.6875rem;
+      letter-spacing: 0.075em;
+    }
+    .orbit-header > span {
+      opacity: 1;
+    }
+    [data-lagrange-reset] {
+      min-width: 26px;
+      height: 24px;
+      opacity: 1;
+    }
+    .orbit-sample {
+      display: inline;
+      color: var(--lag-metal);
+    }
+    .orbit-dot {
+      animation: none;
+      background: var(--lag-metal);
+    }
+
+    .svg-container {
+      flex: none;
+      width: calc(100% + 20px);
+      margin-inline: -10px;
+      aspect-ratio: 316 / 216;
+    }
+
+    .svg-container svg {
+      display: block;
+      position: static;
+      width: 100%;
+      overflow: visible;
+      cursor: default;
+      pointer-events: none;
+    }
+
     .svg-container svg,
-    :global(.corona-pulse),
-    :global(.moon-orbit-group),
-    :global(.force-wave) {
+    .corona-pulse {
+      animation: none;
+      will-change: auto;
+    }
+
+    .lagrange-node,
+    .lagrange-label {
+      pointer-events: auto;
+      touch-action: manipulation;
+    }
+
+    .lagrange-node.node-inactive {
+      opacity: 0.7;
+    }
+    .lagrange-label text {
+      font-size: 12px;
+      letter-spacing: -0.021em;
+    }
+    .lagrange-label tspan {
+      font-size: 10.8px;
+    }
+    .lagrange-label path {
+      stroke-width: 0.85;
+      stroke-opacity: 1;
+    }
+
+    .orbit-caption {
+      min-height: 3.2rem;
+      padding: 4px 0 5px;
+      border-color: color-mix(in srgb, currentColor 14%, transparent);
+    }
+
+    .system-status-title {
+      font-size: 0.75rem;
+      letter-spacing: 0.075em;
+      line-height: 1.3;
+      opacity: 1;
+    }
+
+    .system-status-desc {
+      font-size: 0.6875rem;
+      line-height: 1.3;
+      opacity: 1;
+      margin-top: 2px;
+    }
+
+    .orbit-telemetry {
+      padding-top: 7px;
+      line-height: 1.42;
+      font-size: 0.65625rem;
+      letter-spacing: 0.02em;
+      opacity: 1;
+      row-gap: 2px;
+    }
+  }
+
+  @media (width <= 355px) {
+    .lagrange-label text {
+      font-size: 13px;
+    }
+    .lagrange-label tspan {
+      font-size: 11.6px;
+    }
+    .lagrange-card {
+      padding-inline: 11px;
+    }
+  }
+
+  @media (width < 48rem) and (height < 799px) {
+    #lagrange-container {
+      max-width: 332px;
+    }
+    .lagrange-card {
+      padding-block: 6px 7px;
+    }
+    .orbit-header {
+      padding-bottom: 4px;
+    }
+    .orbit-telemetry {
+      padding-top: 5px;
+    }
+    .orbit-caption {
+      padding-block: 2px 3px;
+    }
+    .svg-container {
+      width: calc(100% + 14px);
+      margin-inline: -7px;
+    }
+  }
+
+  @media (410px <= width < 48rem) and (799px <= height <= 835px) {
+    #lagrange-container {
+      max-width: 365px;
+    }
+  }
+
+  [data-lag-stopped] * {
+    animation-play-state: paused !important;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #lagrange-container * {
       animation: none !important;
+      transition: none !important;
+    }
+  }
+
+  @media (width >= 48rem) {
+    @container landing (width < 48rem) {
+      #lagrange-container {
+        max-width: 100%;
+        height: auto;
+      }
+      .lagrange-card {
+        max-width: 100%;
+        height: auto;
+        padding: 1rem;
+      }
+      #lagrange-container .svg-container {
+        aspect-ratio: 1.3;
+        flex: none;
+      }
+      .orbit-telemetry {
+        font-size: 0.6875rem;
+      }
     }
   }
 </style>
 
 <script>
   import { onPageLoad } from "../../scripts/page-lifecycle";
-  import { initLagrangeSimulation } from "../../scripts/lagrange-physics";
+  import { setupLagrangeSimulation } from "../../scripts/lagrange-simulation";
 
   onPageLoad((signal) => {
-    initLagrangeSimulation(signal);
+    const card = document.getElementById("lagrange-container");
+    if (card) setupLagrangeSimulation(card, signal);
   });
 </script>

@@ -131,6 +131,9 @@ export const home = {
 
   "lagrange.equilibrium": "ORBITAL.RESONANCE",
   "lagrange.active": "ACTIVE",
+  "lagrange.sample": "Sample",
+  "lagrange.sampleHint":
+    "Choose a point to see its principle and a precomputed RK4 trajectory.",
   "lagrange.title": "LAGRANGE_EQUILIBRIUM",
   "lagrange.desc": "The fundamental forces balancing my engineering",
 
@@ -139,19 +142,19 @@ export const home = {
   "lagrange.integrity": "COHESION: OPTIMAL",
   "lagrange.version": "SYS.REV: 04",
 
-  "lagrange.v1.title": "L1: PRECISION",
+  "lagrange.v1.label": "Precision",
   "lagrange.v1.desc": "Exact execution at the critical point",
 
-  "lagrange.v2.title": "L2: ADAPTABILITY",
+  "lagrange.v2.label": "Adaptability",
   "lagrange.v2.desc": "Expanding capabilities beyond the comfort zone",
 
-  "lagrange.v3.title": "L3: INSIGHT",
+  "lagrange.v3.label": "Insight",
   "lagrange.v3.desc": "Observing the architecture from hidden angles",
 
-  "lagrange.v4.title": "L4: SYSTEM_THINKING",
+  "lagrange.v4.label": "Systems thinking",
   "lagrange.v4.desc": "Holistic stability through interconnected design",
 
-  "lagrange.v5.title": "L5: AUTONOMY",
+  "lagrange.v5.label": "Autonomy",
   "lagrange.v5.desc": "Self-sustaining and independent operation",
 
   "404.title": "Page Not Found",

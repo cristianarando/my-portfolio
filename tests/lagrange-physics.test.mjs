@@ -6,11 +6,12 @@ import {
   createInjectedProbe,
   createPresetOrbit,
   precomputeOrbitTrail,
-  setupLagrangeSimulation,
+  samplePresetOrbit,
   stepCr3bpRk4,
   svgToSynodic,
   synodicToSvg,
 } from "../src/scripts/lagrange-physics.ts";
+import { setupLagrangeSimulation } from "../src/scripts/lagrange-simulation.ts";
 
 test("CR3BP RK4 solver conserves Jacobi integral and preserves synodic-SVG coordinate bijection", () => {
   // Coordinate bijection across orbital plane
@@ -74,7 +75,7 @@ test("CR3BP RK4 solver conserves Jacobi integral and preserves synodic-SVG coord
   }
 });
 
-test("setupLagrangeSimulation initializes L4 orbit, switches regimes, injects custom SVG probes, and resets", () => {
+function createFixture(t, sampled = false) {
   const dom = new JSDOM(
     `<!doctype html><html lang="en"><body>
       <div id="lagrange-container">
@@ -84,17 +85,21 @@ test("setupLagrangeSimulation initializes L4 orbit, switches regimes, injects cu
           data-default-desc="The fundamental forces balancing my engineering"
         >
           <button type="button" data-lagrange-reset>↺</button>
-          <svg data-lagrange-svg viewBox="0 0 200 200">
+          <svg data-lagrange-svg aria-label="Live orbit" data-sample-hint="Sample arc" viewBox="-58 -8 316 216">
             <line class="line-element line-L2" />
             <path class="contour-element contour-L2" />
             <polyline data-lagrange-trail points="" />
             <line data-lagrange-velocity x1="0" y1="0" x2="0" y2="0" />
+            <g data-lagrange-sample-probe>
             <circle data-lagrange-probe-glow cx="0" cy="0" r="4" />
             <circle data-lagrange-probe cx="0" cy="0" r="2" />
+            </g>
             <g class="lagrange-node" data-id="L1" data-title="L1: PRECISION" data-desc="Exact execution"></g>
             <g class="lagrange-node" data-id="L2" data-title="L2: ADAPTABILITY" data-desc="Expanding capabilities"></g>
+            <g class="lagrange-node" data-id="L3"></g>
+            <g class="lagrange-node" data-id="L5"></g>
             <g class="lagrange-node" data-id="L4" data-title="L4: SYSTEM_THINKING" data-desc="Holistic stability"></g>
-            <text class="text-node-label opacity-0" data-id="L2">L2</text>
+            <g class="lagrange-label" data-lagrange-label="L2" aria-hidden="true"><text>L2 Adaptability</text></g>
           </svg>
           <span class="system-status-title">LAGRANGE_EQUILIBRIUM</span>
           <span class="system-status-desc">The fundamental forces balancing my engineering</span>
@@ -103,12 +108,22 @@ test("setupLagrangeSimulation initializes L4 orbit, switches regimes, injects cu
         </div>
       </div>
     </body></html>`,
-    { url: "https://example.test/en/" },
+    { url: "https://example.test/en/", pretendToBeVisual: true },
   );
 
-  dom.window.matchMedia = () => ({ matches: false });
-  let frameRequests = 0;
-  let frameCancellations = 0;
+  const media = (matches) =>
+    Object.assign(new dom.window.EventTarget(), {
+      matches,
+      change(value) {
+        this.matches = value;
+        this.dispatchEvent(new dom.window.Event("change"));
+      },
+    });
+  const compact = media(sampled),
+    reduced = media(false);
+  dom.window.matchMedia = (query) =>
+    query.includes("prefers-reduced-motion") ? reduced : compact;
+  const frames = { requested: 0, cancelled: 0 };
   const originalGlobals = new Map();
   for (const key of [
     "window",
@@ -122,9 +137,9 @@ test("setupLagrangeSimulation initializes L4 orbit, switches regimes, injects cu
       configurable: true,
       value:
         key === "requestAnimationFrame"
-          ? () => ++frameRequests
+          ? () => ++frames.requested
           : key === "cancelAnimationFrame"
-            ? () => ++frameCancellations
+            ? () => ++frames.cancelled
             : dom.window[key],
     });
   }
@@ -134,97 +149,185 @@ test("setupLagrangeSimulation initializes L4 orbit, switches regimes, injects cu
   svg.getBoundingClientRect = () => ({
     left: 0,
     top: 0,
-    width: 200,
-    height: 200,
-    right: 200,
-    bottom: 200,
-    x: 0,
-    y: 0,
-    toJSON() {},
+    width: 316,
+    height: 216,
   });
+  for (const node of card.querySelectorAll(".lagrange-node")) {
+    const { points, jacobi } = samplePresetOrbit(node.dataset.id);
+    node.dataset.samplePoints = points;
+    node.dataset.sampleJacobi = jacobi;
+  }
 
   const controller = new dom.window.AbortController();
   const $ = (selector) => card.querySelector(selector);
 
-  try {
-    const cleanup = setupLagrangeSimulation(card, controller.signal);
-
-    // 1. Initial L4 Trojan orbit populated
-    const initialTrail = $("[data-lagrange-trail]").getAttribute("points");
-    assert.ok(initialTrail && initialTrail.split(" ").length > 100);
-    assert.equal(
-      $("[data-lagrange-regime]").textContent.trim(),
-      "RK4 · L4_TROJAN",
-    );
-    assert.ok(Number($("[data-lagrange-jacobi]").textContent) > 2.5);
-
-    // 2. Clicking L2 node locks L2 epicycle regime & highlights L2 UI
-    $("[data-id='L2']").dispatchEvent(
-      new dom.window.MouseEvent("click", { bubbles: true }),
-    );
-    assert.equal(
-      $("[data-lagrange-regime]").textContent.trim(),
-      "RK4 · L2_EPICYCLE",
-    );
-    assert.equal(
-      $(".system-status-title").textContent.trim(),
-      "L2: ADAPTABILITY",
-    );
-    assert.ok($(".contour-L2").classList.contains("contour-active"));
-
-    const l2Trail = $("[data-lagrange-trail]").getAttribute("points");
-    assert.notEqual(l2Trail, initialTrail);
-
-    // 3. Clicking empty orbital space injects a custom RK4 test probe at the exact click point
-    svg.dispatchEvent(
-      new dom.window.MouseEvent("click", {
-        bubbles: true,
-        clientX: 60,
-        clientY: 75,
-      }),
-    );
-    assert.equal(
-      $("[data-lagrange-regime]").textContent.trim(),
-      "RK4 · TEST_PROBE",
-    );
-    assert.equal($("[data-lagrange-probe]").getAttribute("cx"), "60.00");
-    assert.equal($("[data-lagrange-probe]").getAttribute("cy"), "75.00");
-    assert.equal(
-      $("[data-lagrange-trail]").getAttribute("points"),
-      "60.0,75.0",
-    );
-    assert.equal(
-      $(".system-status-title").textContent.trim(),
-      "LAGRANGE_EQUILIBRIUM",
-    );
-
-    // 4. Reset button restores L4 orbit cleanly
-    $("[data-lagrange-reset]").click();
-    assert.equal(
-      $("[data-lagrange-regime]").textContent.trim(),
-      "RK4 · L4_TROJAN",
-    );
-    assert.equal(
-      $("[data-lagrange-trail]").getAttribute("points"),
-      initialTrail,
-    );
-
-    const notify = (type) =>
-      dom.window.dispatchEvent(new dom.window.Event(type));
-    assert.equal(frameRequests, 1);
-    notify("monolith:open");
-    assert.equal(frameCancellations, 1);
-    notify("monolith:close");
-    assert.equal(frameRequests, 2);
-    cleanup();
-    notify("monolith:close");
-    assert.equal(frameRequests, 2, "a disposed orbit stays stopped");
-  } finally {
+  t.after(() => {
     controller.abort();
     dom.window.close();
     for (const [key, descriptor] of originalGlobals) {
       if (descriptor) Object.defineProperty(globalThis, key, descriptor);
       else delete globalThis[key];
     }
+  });
+  return { dom, card, svg, $, frames, controller, compact, reduced };
+}
+
+test("setupLagrangeSimulation initializes L4 orbit, switches regimes, injects custom SVG probes, and resets", (t) => {
+  const { dom, card, svg, $, frames, controller } = createFixture(t);
+  setupLagrangeSimulation(card, controller.signal);
+
+  // 1. Initial L4 Trojan orbit populated
+  const initialTrail = $("[data-lagrange-trail]").getAttribute("points");
+  assert.ok(initialTrail && initialTrail.split(" ").length > 100);
+  assert.equal(
+    $("[data-lagrange-regime]").textContent.trim(),
+    "RK4 · L4_TROJAN",
+  );
+  assert.ok(Number($("[data-lagrange-jacobi]").textContent) > 2.5);
+
+  // 2. Clicking L2 node locks L2 epicycle regime & highlights L2 UI
+  $("[data-id='L2']").dispatchEvent(
+    new dom.window.MouseEvent("click", { bubbles: true }),
+  );
+  assert.equal(
+    $("[data-lagrange-regime]").textContent.trim(),
+    "RK4 · L2_EPICYCLE",
+  );
+  assert.equal(
+    $(".system-status-title").textContent.trim(),
+    "L2: ADAPTABILITY",
+  );
+  assert.ok($(".contour-L2").classList.contains("contour-active"));
+
+  const l2Trail = $("[data-lagrange-trail]").getAttribute("points");
+  assert.notEqual(l2Trail, initialTrail);
+
+  // 3. Clicking empty orbital space injects a custom RK4 test probe at the exact click point
+  svg.dispatchEvent(
+    new dom.window.MouseEvent("click", {
+      bubbles: true,
+      clientX: 118,
+      clientY: 83,
+    }),
+  );
+  assert.equal(
+    $("[data-lagrange-regime]").textContent.trim(),
+    "RK4 · TEST_PROBE",
+  );
+  assert.equal($("[data-lagrange-probe]").getAttribute("cx"), "60.00");
+  assert.equal($("[data-lagrange-probe]").getAttribute("cy"), "75.00");
+  assert.equal($("[data-lagrange-trail]").getAttribute("points"), "60.0,75.0");
+  assert.equal(
+    $(".system-status-title").textContent.trim(),
+    "LAGRANGE_EQUILIBRIUM",
+  );
+
+  // 4. Reset button restores L4 orbit cleanly
+  $("[data-lagrange-reset]").click();
+  assert.equal(
+    $("[data-lagrange-regime]").textContent.trim(),
+    "RK4 · L4_TROJAN",
+  );
+  assert.equal($("[data-lagrange-trail]").getAttribute("points"), initialTrail);
+
+  const notify = (type) => dom.window.dispatchEvent(new dom.window.Event(type));
+  assert.equal(frames.requested, 1);
+  notify("monolith:open");
+  assert.equal(frames.cancelled, 1);
+  notify("monolith:close");
+  assert.equal(frames.requested, 2);
+  controller.abort();
+  notify("monolith:close");
+  assert.equal(frames.requested, 2, "a disposed orbit stays stopped");
+});
+
+test("compact orbits replay five sampled RK4 arcs with no solver frames", (t) => {
+  const { card, svg, $, frames, controller, reduced, compact } = createFixture(
+    t,
+    true,
+  );
+  const probe = $("[data-lagrange-sample-probe]");
+  const path = () => $("[data-lagrange-trail]").getAttribute("points");
+  let animation;
+  probe.animate = (keyframes, options) => {
+    animation = {
+      keyframes,
+      options,
+      state: "running",
+      pause() {
+        this.state = "paused";
+      },
+      play() {
+        this.state = "running";
+      },
+      cancel() {
+        this.state = "cancelled";
+      },
+    };
+    return animation;
+  };
+  reduced.change(true);
+  setupLagrangeSimulation(card, controller.signal);
+  assert.ok(card.hasAttribute("data-lag-sample"));
+  assert.equal(svg.getAttribute("aria-label"), "Sample arc");
+  assert.equal(path(), samplePresetOrbit("L4").points);
+  assert.ok(probe.hasAttribute("transform"));
+  assert.equal(animation, undefined);
+  reduced.change(false);
+  assert.equal(animation.options.direction, "alternate");
+  assert.equal(animation.options.iterations, Infinity);
+
+  for (const id of ["L1", "L2", "L3", "L4", "L5"]) {
+    const old = animation;
+    const node = $(`[data-id="${id}"]`);
+    if (id === "L2") {
+      $("[data-lagrange-label] text").dispatchEvent(
+        new window.MouseEvent("click", { bubbles: true }),
+      );
+      assert.equal($(".system-status-title").textContent, "L2: ADAPTABILITY");
+    } else {
+      node.dispatchEvent(
+        new window.KeyboardEvent("keydown", {
+          key: id === "L1" ? "Enter" : " ",
+        }),
+      );
+    }
+    assert.ok(node.hasAttribute("data-lit"));
+    assert.equal(old.state, "cancelled");
+    const { points, jacobi } = samplePresetOrbit(id);
+    assert.equal(path(), points);
+    assert.equal(animation.keyframes.length, 13);
+    assert.equal($("[data-lagrange-jacobi]").textContent, jacobi);
+    assert.equal(
+      jacobi,
+      computeJacobiConstant(createPresetOrbit(id)).toFixed(3),
+    );
   }
+
+  svg.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+  assert.equal(
+    path(),
+    samplePresetOrbit("L5").points,
+    "empty taps cannot inject probes",
+  );
+  $("[data-lagrange-reset]").click();
+  assert.equal(path(), samplePresetOrbit("L4").points);
+  reduced.change(true);
+  assert.equal(animation.state, "paused");
+  reduced.change(false);
+  assert.equal(animation.state, "running");
+  assert.equal(frames.requested, 0);
+
+  compact.change(false);
+  assert.equal(svg.getAttribute("aria-label"), "Live orbit");
+  assert.ok(!probe.hasAttribute("transform"));
+  assert.equal(animation.state, "cancelled");
+  assert.equal(frames.requested, 1);
+  compact.change(true);
+  assert.equal(frames.cancelled, 1);
+  assert.equal(animation.state, "running");
+  controller.abort();
+  assert.equal(animation.state, "cancelled");
+  compact.change(false);
+  assert.equal(frames.requested, 1);
 });

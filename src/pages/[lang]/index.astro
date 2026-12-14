@@ -37,3 +37,22 @@ export function getStaticPaths() {
   </main>
   <Footer />
 </Layout>
+
+<style>
+  /* Prevent oversized content from shrinking the home page at high text zoom. */
+  :global(div):has(> #main-content) {
+    container: landing / inline-size;
+  }
+  @container landing (width < 19rem) {
+    #main-content {
+      overflow-x: auto;
+    }
+  }
+  @media (width >= 48rem) {
+    @container landing (width < 48rem) {
+      #main-content {
+        overflow-x: auto;
+      }
+    }
+  }
+</style>
