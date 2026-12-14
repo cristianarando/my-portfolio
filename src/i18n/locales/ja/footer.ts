@@ -1,8 +1,6 @@
 export const footer = {
   "footer.tagline":
     "構造化された、保守性の高い、目的主導のソフトウェアシステムの構築に専念しています。",
-  "footer.quickLinks": "クイックリンク",
-  "footer.connect": "接続",
   "footer.profile": "プロフィール",
   "footer.reading": "読書",
   "footer.contact": "連絡先",

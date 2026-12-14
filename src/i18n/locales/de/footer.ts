@@ -1,8 +1,6 @@
 export const footer = {
   "footer.tagline":
     "Fokus auf den Aufbau strukturierter, wartbarer und zweckorientierter Softwaresysteme.",
-  "footer.quickLinks": "Schnelllinks",
-  "footer.connect": "Verbinden",
   "footer.profile": "Profil",
   "footer.reading": "Lesestoff",
   "footer.contact": "Kontakt",

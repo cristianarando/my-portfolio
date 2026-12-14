@@ -158,22 +158,26 @@ function checkFooter(route, document) {
   const home = `/${lang}/`;
   const isHome = route === home;
   const local = (...paths) => paths.map((path) => home + path);
-  const profile = local("", "#about", "projects/", "uses/");
-  const shortcuts = local("#education", "#experience", "#skills");
-  const reading = local("blog/", "series/", "bookshelf/", "library/");
-  reading.push("/llms.txt");
   const { github, linkedin } = SITE.social;
-  const contactLinks = [github, linkedin, SITE.links, `mailto:${SITE.email}`];
-  const groups = isHome
-    ? [
-        ["profile", [...profile, ...shortcuts]],
-        ["reading", reading],
-        ["contact", contactLinks],
-      ]
-    : [
-        ["quickLinks", [...profile, ...reading]],
-        ["connect", contactLinks],
-      ];
+  const groups = [
+    [
+      "profile",
+      local(
+        "",
+        "#about",
+        "#education",
+        "#experience",
+        "projects/",
+        "#skills",
+        "uses/",
+      ),
+    ],
+    [
+      "reading",
+      [...local("blog/", "series/", "bookshelf/", "library/"), "/llms.txt"],
+    ],
+    ["contact", [github, linkedin, SITE.links, `mailto:${SITE.email}`]],
+  ];
   const headings = document.querySelectorAll("footer .footer-title");
   assert.equal(headings.length, groups.length, `${route}: footer groups`);
   groups.forEach(([key, hrefs], i) => {
@@ -181,19 +185,24 @@ function checkFooter(route, document) {
     assert.equal(heading.textContent.trim(), copy[`footer.${key}`], route);
     const links = heading.parentElement.querySelectorAll("a[href]");
     assert.deepEqual(
-      Array.from(links, (link) => link.getAttribute("href")).sort(),
-      hrefs.sort(),
+      Array.from(links, (link) => link.getAttribute("href")),
+      hrefs,
       `${route}: footer ${key} destinations`,
     );
   });
 
   const videos = document.querySelectorAll("footer video");
-  assert.equal(videos.length, isHome ? 1 : 0, `${route}: home-only black hole`);
-  if (!isHome) return;
+  assert.equal(videos.length, 1, `${route}: one shared black hole`);
+  assert.equal(
+    document.querySelectorAll("footer #copy-email-btn").length,
+    isHome ? 1 : 0,
+    `${route}: invitation only on home`,
+  );
   assert.ok(
     !videos[0].hasAttribute("src") && !videos[0].querySelector("source[src]"),
     `${route}: defer video until the footer is visible`,
   );
+  if (!isHome) return;
   const contact = document.querySelector('#home a[href^="mailto:"]');
   assert.ok(contact, `${route}: hero email action`);
   assert.equal(
@@ -202,7 +211,7 @@ function checkFooter(route, document) {
     `${route}: matching contact title`,
   );
   assert.equal(
-    document.querySelector("footer > div:first-child > p")?.textContent.trim(),
+    document.querySelector("footer .footer-invitation > p")?.textContent.trim(),
     copy["footer.contactText"],
     `${route}: contact invitation`,
   );

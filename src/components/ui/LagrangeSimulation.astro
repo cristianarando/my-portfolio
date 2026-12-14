@@ -227,7 +227,7 @@ const nodes = positions.map(({ index, ...position }) => {
           stroke="currentColor"
           stroke-width="0.5"
           stroke-dasharray="2 4"
-          class="opacity-20"
+          class="orbital-track opacity-20"
         />
 
         <!-- Horizontal axis line -->
@@ -850,8 +850,7 @@ const nodes = positions.map(({ index, ...position }) => {
     }
   }
 
-  /* Compact layouts use the same diagram with sampled RK4 positions.
-       Keep this breakpoint in sync with SAMPLE_MEDIA in lagrange-simulation.ts. */
+  /* Match SAMPLE_MEDIA in lagrange-simulation.ts for sampled RK4 playback. */
   @media (width < 48rem),
     (pointer: coarse) and (height <= 520px) and (width < 64rem) {
     #lagrange-container {
@@ -948,16 +947,26 @@ const nodes = positions.map(({ index, ...position }) => {
     .lagrange-node.node-inactive {
       opacity: 0.7;
     }
+    /* Reduce the emphasis of labels without shrinking their touch targets. */
     .lagrange-label text {
-      font-size: 12px;
-      letter-spacing: -0.021em;
+      font-size: 10.2px;
+      font-weight: 440;
+      letter-spacing: 0;
     }
     .lagrange-label tspan {
-      font-size: 10.8px;
+      font-size: 9.4px;
+      font-weight: 500;
     }
     .lagrange-label path {
-      stroke-width: 0.85;
-      stroke-opacity: 1;
+      stroke-width: 0.7;
+      stroke-opacity: 0.68;
+    }
+    [data-lagrange-trail] {
+      stroke-width: 1.15;
+      opacity: 0.9;
+    }
+    .orbital-track {
+      opacity: 0.4;
     }
 
     .orbit-caption {
@@ -992,10 +1001,10 @@ const nodes = positions.map(({ index, ...position }) => {
 
   @media (width <= 355px) {
     .lagrange-label text {
-      font-size: 13px;
+      font-size: 11.4px;
     }
     .lagrange-label tspan {
-      font-size: 11.6px;
+      font-size: 10.4px;
     }
     .lagrange-card {
       padding-inline: 11px;

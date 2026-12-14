@@ -32,49 +32,29 @@ const readingPage = (key: "library" | "series" | "bookshelf") => ({
   href: getRelativeLocaleUrl(lang, key),
   label: features[key],
 });
-const library = readingPage("library");
-const series = readingPage("series");
-const bookshelf = readingPage("bookshelf");
 const llms = { href: "/llms.txt", label: "llms.txt" };
-
-const groups = isHome
-  ? [
-      {
-        title: t("footer.profile"),
-        links: [home, about, education, experience, projects, skills, uses],
-      },
-      {
-        title: t("footer.reading"),
-        links: [blog, series, bookshelf, library, llms],
-      },
-    ]
-  : [
-      {
-        title: t("footer.quickLinks"),
-        links: [
-          home,
-          about,
-          projects,
-          blog,
-          library,
-          series,
-          bookshelf,
-          uses,
-          llms,
-        ],
-      },
-    ];
+const groups = [
+  {
+    title: t("footer.profile"),
+    links: [home, about, education, experience, projects, skills, uses],
+  },
+  {
+    title: t("footer.reading"),
+    links: [
+      blog,
+      readingPage("series"),
+      readingPage("bookshelf"),
+      readingPage("library"),
+      llms,
+    ],
+  },
+];
 ---
 
-<footer
-  class:list={[
-    "text-base-content mt-auto relative overflow-hidden bg-transparent",
-    { "home-footer": isHome },
-  ]}
->
-  <!-- ── 1. PRE-FOOTER CALLOUT: CROWNING THE PLANETARY HORIZON (HOME ONLY) ── -->
+<footer class="text-base-content mt-auto relative overflow-hidden bg-transparent">
+  <!-- The invitation belongs to the landing page. -->
   {isHome && (
-    <div class="relative z-20 max-w-4xl mx-auto px-4 md:px-8 pt-16 md:pt-24 pb-10 text-center space-y-4 md:space-y-6">
+    <div class="footer-invitation relative z-20 max-w-4xl mx-auto px-4 md:px-8 pt-16 md:pt-24 pb-10 text-center space-y-4 md:space-y-6">
       <SectionHeading
         subtitle={`// ${contactTitle}`}
         title={contactTitle}
@@ -128,17 +108,11 @@ const groups = isHome
 
   <PlanetaryHorizon />
 
-  <!-- ── 3. CONTINUOUS OBSIDIAN SURFACE BODY (HOSTS ALL COLUMNS SEAMLESSLY) ── -->
   <div class="footer-obsidian-surface text-base-content relative w-full bg-linear-to-b from-[#111217] via-[#0d0e12] to-[#050507] px-4 md:px-8 pt-8 md:pt-12 pb-10 -mt-0.5 z-10">
     <div class="max-w-6xl mx-auto space-y-10 relative z-20">
-      <div
-        class:list={[
-          "grid grid-cols-2 md:flex md:flex-row md:justify-between gap-y-8 gap-x-4 md:gap-10",
-          { "home-links": isHome },
-        ]}
-      >
+      <div class="footer-links grid md:flex md:justify-between">
         <!-- Column 1: Info -->
-        <div class="col-span-2 md:col-span-1 max-w-xs space-y-2 md:space-y-3">
+        <div class="max-w-xs space-y-2 md:space-y-3">
           <p class="font-bold text-lg text-base-content flex items-center gap-2">
             <span>{t("home.name")}</span>
             <span class="inline-block w-1.5 h-1.5 rounded-full bg-primary/70 animate-pulse"></span>
@@ -149,11 +123,11 @@ const groups = isHome
           <p class="text-xs opacity-70 leading-relaxed font-normal">
             {t("footer.tagline")}
           </p>
-          {isHome && <BlackHole />}
+          <BlackHole />
         </div>
 
         {groups.map(({ title, links }) => (
-          <div class="col-span-1">
+          <div>
             <p class="footer-title opacity-80 font-semibold tracking-wider text-xs uppercase mb-2 md:mb-3 font-mono">
               {title}
             </p>
@@ -174,9 +148,9 @@ const groups = isHome
         ))}
 
         <!-- Social links -->
-        <div class="col-span-1">
+        <div>
           <p class="footer-title opacity-80 font-semibold tracking-wider text-xs uppercase mb-2 md:mb-3 font-mono">
-            {isHome ? t("footer.contact") : t("footer.connect")}
+            {t("footer.contact")}
           </p>
           <SocialLinks size="sm" showLabels={true} variant="link" />
           <a
@@ -225,49 +199,54 @@ const groups = isHome
 </script>
 
 <style>
-  /* Leave the fixed chat launcher a clear corner at the end of the page. */
-  @media (40rem <= width < 80rem) {
-    .home-footer #back-to-top {
-      margin-inline-end: 3.25rem;
+  /* Reserve the fixed controls' corner until the 72rem bar has 2rem free
+     on either side. Container units follow the reader's text scale. */
+  @media (width >= 40rem) {
+    @container (width < 76rem) {
+      #back-to-top {
+        margin-inline-end: 3.25rem;
+      }
     }
   }
 
-  .home-links {
+  .footer-links {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.21fr) minmax(0, 1fr);
     column-gap: clamp(0.5rem, 3vw, 2.5rem);
     row-gap: 1.5rem;
     overflow-wrap: anywhere;
   }
 
-  .home-links > :first-child {
+  .footer-links > :first-child {
     grid-column: 1 / -1;
     width: 100%;
   }
 
   @media (min-width: 48rem) {
-    .home-links > :first-child {
+    .footer-links > :first-child {
       flex-shrink: 1;
       min-width: 15rem;
     }
 
-    .home-links > :not(:first-child) {
+    .footer-links > :not(:first-child) {
       flex-shrink: 0;
     }
   }
 
   /* Preserve the type scale when enlarged text needs more than a column. */
-  .home-footer .footer-obsidian-surface {
+  footer,
+  .footer-obsidian-surface {
     container-type: inline-size;
   }
 
   @container (width < 18rem) {
-    .home-links {
+    .footer-links {
+      display: grid;
       grid-template-columns: minmax(0, 1fr);
     }
   }
 
   @container (18rem <= width < 42rem) {
-    .home-links {
+    .footer-links {
       display: grid;
     }
   }
@@ -286,24 +265,21 @@ const groups = isHome
     color: var(--color-base-content);
   }
 
-  .home-footer {
-    container-type: inline-size;
-  }
   @container (width < 19rem) {
-    .home-footer #back-to-top {
+    #back-to-top {
       margin-bottom: 3rem;
     }
-    .home-footer > div:first-child {
+    .footer-invitation {
       padding-inline: 0.25rem;
       overflow-wrap: anywhere;
     }
-    .home-footer > div:first-child .btn {
+    .footer-invitation .btn {
       max-width: 100%;
       height: auto;
       min-height: 2rem;
       white-space: normal;
     }
-    .home-footer > div:first-child :global(h2) {
+    .footer-invitation :global(h2) {
       font-size: min(1.5rem, 11cqi);
     }
   }

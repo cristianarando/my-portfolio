@@ -2,7 +2,9 @@
 import poster from "@assets/images/black-hole.webp";
 ---
 
+<!-- The decorative player is independent of route and language. Reuse its decoded media across swaps. -->
 <div
+  transition:persist="footer-black-hole"
   class="black-hole relative isolate w-full max-w-[300px] overflow-hidden pointer-events-none select-none"
   aria-hidden="true"
 >

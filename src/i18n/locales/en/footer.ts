@@ -2,9 +2,6 @@ export const footer = {
   "footer.tagline":
     "Focused on building structured, maintainable, and purpose-driven software systems.",
 
-  "footer.quickLinks": "Quick Links",
-  "footer.connect": "Connect",
-
   "footer.profile": "Profile",
   "footer.reading": "Reading",
   "footer.contact": "Contact",

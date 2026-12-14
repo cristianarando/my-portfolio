@@ -1,8 +1,6 @@
 export const footer = {
   "footer.tagline":
     "Сосредоточен на создании структурированных, поддерживаемых и целенаправленных программных систем.",
-  "footer.quickLinks": "Быстрые ссылки",
-  "footer.connect": "Связаться",
   "footer.profile": "Профиль",
   "footer.reading": "Чтение",
   "footer.contact": "Контакты",
