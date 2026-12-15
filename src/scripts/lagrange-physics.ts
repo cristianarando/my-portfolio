@@ -25,6 +25,8 @@ const SVG_ORBIT_RADIUS = 50;
 
 const DEFAULT_DT = 0.01;
 export const TRAIL_STEPS = 240;
+export const LIVE_SUBSTEPS = 3;
+const REFERENCE_HZ = 60;
 
 /**
  * Convert rotating synodic CR3BP coordinates into orbital SVG coordinates.
@@ -251,9 +253,16 @@ const SAMPLE_WINDOWS: Record<LagrangePointId, [start: number, stride: number]> =
     L5: [0, 36],
   };
 
+const SAMPLE_SEGMENTS = 12;
+
+export function sampleDurationMs(id: LagrangePointId) {
+  const [, stride] = SAMPLE_WINDOWS[id];
+  return (1000 * SAMPLE_SEGMENTS * stride) / (LIVE_SUBSTEPS * REFERENCE_HZ);
+}
+
 export function samplePresetOrbit(id: LagrangePointId) {
   const [start, stride] = SAMPLE_WINDOWS[id];
-  const segments = 12;
+  const segments = SAMPLE_SEGMENTS;
   const initial = createPresetOrbit(id);
   const { svgTrail } = precomputeOrbitTrail(initial, start + segments * stride);
   const points = Array.from({ length: segments + 1 }, (_, index) => {

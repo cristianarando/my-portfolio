@@ -257,10 +257,12 @@ test("compact orbits replay five sampled RK4 arcs with no solver frames", (t) =>
     true,
   );
   const probe = $("[data-lagrange-sample-probe]");
-  const path = () => $("[data-lagrange-trail]").getAttribute("points");
-  let animation;
-  probe.animate = (keyframes, options) => {
-    animation = {
+  const trail = $("[data-lagrange-trail]");
+  const path = () => trail.getAttribute("points");
+  const steps = { L1: 192, L2: 180, L3: 120, L4: 336, L5: 432 };
+  let animation, dash;
+  function animate(keyframes, options) {
+    return {
       keyframes,
       options,
       state: "running",
@@ -274,8 +276,9 @@ test("compact orbits replay five sampled RK4 arcs with no solver frames", (t) =>
         this.state = "cancelled";
       },
     };
-    return animation;
-  };
+  }
+  probe.animate = (...args) => (animation = animate(...args));
+  trail.animate = (...args) => (dash = animate(...args));
   reduced.change(true);
   setupLagrangeSimulation(card, controller.signal);
   assert.ok(card.hasAttribute("data-lag-sample"));
@@ -283,12 +286,14 @@ test("compact orbits replay five sampled RK4 arcs with no solver frames", (t) =>
   assert.equal(path(), samplePresetOrbit("L4").points);
   assert.ok(probe.hasAttribute("transform"));
   assert.equal(animation, undefined);
+  assert.equal(dash, undefined);
   reduced.change(false);
   assert.equal(animation.options.direction, "alternate");
   assert.equal(animation.options.iterations, Infinity);
 
   for (const id of ["L1", "L2", "L3", "L4", "L5"]) {
     const old = animation;
+    const oldDash = dash;
     const node = $(`[data-id="${id}"]`);
     if (id === "L2") {
       $("[data-lagrange-label] text").dispatchEvent(
@@ -304,9 +309,19 @@ test("compact orbits replay five sampled RK4 arcs with no solver frames", (t) =>
     }
     assert.ok(node.hasAttribute("data-lit"));
     assert.equal(old.state, "cancelled");
+    assert.equal(oldDash.state, "cancelled");
     const { points, jacobi } = samplePresetOrbit(id);
     assert.equal(path(), points);
     assert.equal(animation.keyframes.length, 13);
+    assert.equal(animation.options.duration, (1000 * steps[id]) / 180);
+    assert.equal(animation.options.easing, "linear");
+    assert.equal(dash.options.duration, 2 * animation.options.duration);
+    assert.equal(dash.keyframes.length, 25);
+    for (const i of [0, 12, 24]) {
+      assert.equal(parseFloat(dash.keyframes[i].strokeDasharray), 0);
+    }
+    assert.ok(parseFloat(dash.keyframes[6].strokeDasharray) > 0);
+    assert.ok(parseFloat(dash.keyframes[18].strokeDasharray) > 0);
     assert.equal($("[data-lagrange-jacobi]").textContent, jacobi);
     assert.equal(
       jacobi,
@@ -324,20 +339,24 @@ test("compact orbits replay five sampled RK4 arcs with no solver frames", (t) =>
   assert.equal(path(), samplePresetOrbit("L4").points);
   reduced.change(true);
   assert.equal(animation.state, "paused");
+  assert.equal(dash.state, "paused");
   reduced.change(false);
   assert.equal(animation.state, "running");
+  assert.equal(dash.state, "running");
   assert.equal(frames.requested, 0);
 
   compact.change(false);
   assert.equal(svg.getAttribute("aria-label"), "Live orbit");
   assert.ok(!probe.hasAttribute("transform"));
   assert.equal(animation.state, "cancelled");
+  assert.equal(dash.state, "cancelled");
   assert.equal(frames.requested, 1);
   compact.change(true);
   assert.equal(frames.cancelled, 1);
   assert.equal(animation.state, "running");
   controller.abort();
   assert.equal(animation.state, "cancelled");
+  assert.equal(dash.state, "cancelled");
   compact.change(false);
   assert.equal(frames.requested, 1);
 });

@@ -4,7 +4,9 @@ import {
   computeJacobiConstant,
   createInjectedProbe,
   createPresetOrbit,
+  LIVE_SUBSTEPS,
   precomputeOrbitTrail,
+  sampleDurationMs,
   stepCr3bpRk4,
   synodicToSvg,
   TRAIL_STEPS,
@@ -39,6 +41,30 @@ const REGIME_LABELS: Record<Regime, string> = {
   CUSTOM: "RK4 · TEST_PROBE",
 };
 
+// Equal RK4 time intervals have unequal lengths. Follow the probe with one
+// animated dash on the existing polyline, shrinking it at both turnarounds.
+function sampleTrailFrames(positions: number[][]) {
+  const distances = [0];
+  for (let i = 1; i < positions.length; i++) {
+    const [x, y] = positions[i];
+    const [px, py] = positions[i - 1];
+    distances.push(distances[i - 1] + Math.hypot(x - px, y - py));
+  }
+  const end = distances.length - 1;
+  const tail = Math.ceil(end / 4);
+  return Array.from({ length: end * 2 + 1 }, (_, i) => {
+    const forward = i <= end;
+    const head = forward ? i : 2 * end - i;
+    const span = Math.min(tail, head, end - head);
+    const start = forward ? head - span : head;
+    const length = distances[start + span] - distances[start];
+    return {
+      strokeDasharray: `${length}px ${distances[end] + 1}px`,
+      strokeDashoffset: `${-distances[start]}px`,
+    };
+  });
+}
+
 // One path, probe and telemetry readout shared by live integration and sample playback.
 function createOrbitDisplay(
   card: HTMLElement,
@@ -60,7 +86,7 @@ function createOrbitDisplay(
   let history: SvgPoint[];
   let regime: Regime = DEFAULT_POINT;
   let frame: number | undefined;
-  let sample: Animation | undefined;
+  const sample: Animation[] = [];
   let running = false;
 
   function setRegime(id: Regime, interactive = false) {
@@ -115,7 +141,7 @@ function createOrbitDisplay(
       return;
     }
     // Match the original three RK4 substeps per frame and re-center runaway probes.
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < LIVE_SUBSTEPS; i++) {
       state = stepCr3bpRk4(state);
       const pt = synodicToSvg(state.x, state.y);
       if (
@@ -152,33 +178,46 @@ function createOrbitDisplay(
 
   function playSample() {
     const points = trail?.getAttribute("points");
-    if (!points || !probe) return;
-    if (sample) {
-      sample.play();
+    if (!points || !probe?.animate || regime === "CUSTOM") return;
+    if (sample.length) {
+      for (const animation of sample) animation.play();
       return;
     }
-    const keyframes = points.split(" ").map((point) => {
-      const [x, y] = point.split(",");
-      return { transform: `translate(${x}px, ${y}px)` };
-    });
-    sample = probe.animate?.(keyframes, {
-      duration: 4500,
-      direction: "alternate",
-      easing: "ease-in-out",
-      iterations: Infinity,
-    });
+    const duration = sampleDurationMs(regime);
+    const positions = points
+      .split(" ")
+      .map((pair) => pair.split(",").map(Number));
+    const keyframes = positions.map(([x, y]) => ({
+      transform: `translate(${x}px, ${y}px)`,
+    }));
+    sample.push(
+      probe.animate(keyframes, {
+        duration,
+        direction: "alternate",
+        easing: "linear",
+        iterations: Infinity,
+      }),
+    );
+    if (trail?.animate) {
+      sample.push(
+        trail.animate(sampleTrailFrames(positions), {
+          duration: duration * 2,
+          iterations: Infinity,
+        }),
+      );
+    }
   }
 
   function stop() {
     if (frame !== undefined) cancelAnimationFrame(frame);
     frame = undefined;
-    sample?.pause();
+    for (const animation of sample) animation.pause();
   }
 
   function dispose() {
     stop();
-    sample?.cancel();
-    sample = undefined;
+    for (const animation of sample) animation.cancel();
+    sample.length = 0;
     probe?.removeAttribute("transform");
   }
 
@@ -194,7 +233,7 @@ function createOrbitDisplay(
   return {
     setRunning,
     select(id: LagrangePointId, node?: SVGElement, interactive = false) {
-      if (sample || compact.matches) dispose();
+      if (sample.length || compact.matches) dispose();
       setRegime(id, interactive);
       if (compact.matches) loadSample(node);
       else {
