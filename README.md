@@ -303,11 +303,11 @@ The project uses **GitHub Actions** for continuous integration on every push and
 
 ```mermaid
 graph LR
-    A["📥 Push / PR"] --> B["📋 Lint"]
-    B --> C["🌍 i18n Check"]
-    C --> D["✅ Type Check"]
-    D --> E["🏗️ Build"]
-    E --> F["🧪 Tests & Output Audit"]
+    A["📥 Push / PR"] --> B["📋 Format & i18n"]
+    B --> C["✅ Astro & TypeScript"]
+    C --> D["🧪 Tests, retrieval & dependency audit"]
+    A --> E["🏗️ Build"]
+    E --> F["🔎 Output & Digital Twin checks"]
 
     style A fill:#1a1a2e,stroke:#e94560,color:#fff
     style B fill:#16213e,stroke:#0f3460,color:#fff
@@ -317,17 +317,17 @@ graph LR
     style F fill:#0f3460,stroke:#53a653,color:#fff
 ```
 
-| Step                      | Command                         | Purpose                                                               |
-| ------------------------- | ------------------------------- | --------------------------------------------------------------------- |
-| **Lint & Semantic Check** | `pnpm lint`                     | Prettier formatting + strict TypeScript unused/return checks          |
-| **i18n Key Alignment**    | `pnpm check:i18n`               | Validates all 4 non-English locales match English keys & placeholders |
-| **Type & Astro Check**    | `pnpm check`                    | TypeScript and Astro diagnostics                                      |
-| **Production Build**      | `pnpm build`                    | Full static build to catch any runtime/build errors                   |
-| **Regression Tests**      | `pnpm test`                     | Runs unit and DOM integration tests (`node --test`)                   |
-| **Build Output Audit**    | `pnpm check:build`              | Verifies HTML, XML, CSP compliance, JSON-LD, OG images, & links       |
-| **Dependency Audit**      | `pnpm audit --audit-level=high` | Checks dependency tree for high/critical CVEs                         |
+| Step                   | Command                                | Purpose                                                               |
+| ---------------------- | -------------------------------------- | --------------------------------------------------------------------- |
+| **Formatting**         | `pnpm format:check`                    | Checks source formatting with Prettier                                |
+| **i18n Key Alignment** | `pnpm check:i18n`                      | Validates all 4 non-English locales match English keys & placeholders |
+| **Type & Astro Check** | `pnpm check && pnpm exec tsc --noEmit` | Syncs generated types once, then runs both diagnostic tools           |
+| **Production Build**   | `pnpm build`                           | Full static build to catch any runtime/build errors                   |
+| **Regression Tests**   | `pnpm test`                            | Runs unit and DOM integration tests (`node --test`)                   |
+| **Build Output Audit** | `pnpm check:build`                     | Verifies HTML, XML, CSP compliance, JSON-LD, OG images, & links       |
+| **Dependency Audit**   | `pnpm audit --audit-level=high`        | Checks dependency tree for high/critical CVEs                         |
 
-The pipeline runs on **Node.js 26** with **pnpm 10.34.7** and uses `--frozen-lockfile` to guarantee reproducible installs.
+The `checks` and `build` jobs run in parallel on **Node.js 26** with **pnpm 10.34.7** and a frozen lockfile. A new push to the same branch or pull request cancels its superseded run. Both jobs must pass. The build job also exercises the compiled Digital Twin with offline and mocked responses.
 
 > [!TIP]
 > **Before pushing or opening a PR**, run the verification suite locally to ensure the GitHub Actions workflow passes cleanly:

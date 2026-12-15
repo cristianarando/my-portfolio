@@ -6,43 +6,50 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  build:
+  checks:
     runs-on: ubuntu-24.04
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
 
-      - name: Install pnpm
-        uses: pnpm/action-setup@v6
+      - name: Formatting
+        run: pnpm run format:check
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Lint and Format Check
-        run: pnpm run lint
-
-      - name: i18n Key Alignment Check
+      - name: Translation keys
         run: pnpm run check:i18n
 
-      - name: Type and Astro Check
+      # Astro check already syncs the generated types needed by tsc.
+      - name: Astro diagnostics
         run: pnpm run check
 
-      - name: Build Project
-        run: pnpm run build
+      - name: Strict TypeScript checks
+        run: pnpm exec tsc --noEmit
 
       - name: Regression tests
         run: pnpm test
 
       - name: Evaluate offline RAG retrieval
         run: pnpm run rag:eval
+
+      - name: Dependency security check
+        run: pnpm audit --audit-level=high
+
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+
+      - name: Production build
+        run: pnpm run build
 
       - name: Verify generated pages, links, feeds and metadata
         run: pnpm check:build
@@ -51,6 +58,3 @@ jobs:
         run: |
           node scripts/check-portfolio-chat.mjs
           node scripts/check-portfolio-chat-workers-ai.mjs
-
-      - name: Dependency security check
-        run: pnpm audit --audit-level=high

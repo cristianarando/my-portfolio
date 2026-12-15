@@ -1,4 +1,5 @@
 // @ts-check
+import { availableParallelism } from "node:os";
 import { defineConfig } from "astro/config";
 import { SITE } from "./src/config/site";
 import tailwindcss from "@tailwindcss/vite";
@@ -11,6 +12,8 @@ import { locales, SITEMAP_LOCALES } from "./src/i18n/ui";
 export default defineConfig({
   adapter: vercel(),
   site: SITE.url,
+  // Overlap independent Open Graph renders without queuing every PNG in memory.
+  build: { concurrency: Math.min(4, availableParallelism()) },
   trailingSlash: "always",
   integrations: [
     mdx(),

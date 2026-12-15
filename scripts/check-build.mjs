@@ -1,4 +1,4 @@
-import { readdir, readFile, access } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
@@ -127,13 +127,24 @@ const iconLinks = [
   ['link[rel="manifest"]', "/site.webmanifest"],
 ];
 const allFiles = await files(root);
+// Reuse the build inventory for assets shared across pages.
+const outputFiles = new Set(allFiles);
+function hasAsset(pathname) {
+  return outputFiles.has(path.join(root, decodeURIComponent(pathname)));
+}
+
+// Each parse creates a separate document, without booting another window.
+const dom = new JSDOM();
+const parser = new dom.window.DOMParser();
 const pages = new Map();
 for (const file of allFiles.filter((file) => file.endsWith(".html"))) {
   const relative = path.relative(root, file).replaceAll("\\", "/");
   const route = "/" + relative.replace(/index\.html$/, "");
-  const document = new JSDOM(await readFile(file, "utf8"), {
-    url: origin + route,
-  }).window.document;
+  dom.reconfigure({ url: origin + route });
+  const document = parser.parseFromString(
+    await readFile(file, "utf8"),
+    "text/html",
+  );
   pages.set(route, document);
   for (const script of document.querySelectorAll("script:not([src])")) {
     assert.equal(
@@ -260,7 +271,7 @@ for (const [route, document] of pages) {
     );
     const url = new URL(ogImage);
     if (url.pathname.startsWith("/og/")) {
-      await access(path.join(root, decodeURIComponent(url.pathname)));
+      assert.ok(hasAsset(url.pathname), `${route}: missing ${url.pathname}`);
     }
   }
   if (route === "/") continue; // Intentional static-host redirect fallback.
@@ -340,11 +351,8 @@ for (const [route, document] of pages) {
       "Cristian Arando",
       `${route}: consistent og:site_name`,
     );
-    const ogImageContent = document.querySelector(
-      'meta[property="og:image"]',
-    )?.content;
-    assert.ok(ogImageContent, `${route}: og:image present`);
-    const ogUrl = new URL(ogImageContent, origin);
+    assert.ok(ogImage, `${route}: og:image present`);
+    const ogUrl = new URL(ogImage, origin);
     const ogFilePath = path.join(root, decodeURIComponent(ogUrl.pathname));
     const ogBuf = await readFile(ogFilePath).catch(() =>
       assert.fail(`${route}: missing og:image asset ${ogUrl.pathname}`),
@@ -475,8 +483,9 @@ for (const [route, document] of pages) {
           `${route}: missing anchor ${value}`,
         );
     } else {
-      await access(path.join(root, decodeURIComponent(url.pathname))).catch(
-        () => assert.fail(`${route}: missing asset/link ${value}`),
+      assert.ok(
+        hasAsset(url.pathname),
+        `${route}: missing asset/link ${value}`,
       );
     }
   }
@@ -484,8 +493,12 @@ for (const [route, document] of pages) {
 let xmlCount = 0;
 for (const file of allFiles.filter((file) => file.endsWith(".xml"))) {
   const xml = await readFile(file, "utf8");
-  const document = new JSDOM(xml, { contentType: "application/xml" }).window
-    .document;
+  const document = parser.parseFromString(xml, "application/xml");
+  assert.notEqual(
+    document.documentElement.localName,
+    "parsererror",
+    `${file}: invalid XML`,
+  );
   xmlCount++;
   if (file.endsWith("rss.xml")) {
     assert.equal(
@@ -540,15 +553,10 @@ for (const entry of searchEntries) {
   );
 }
 for (const lang of ["en", "es", "de", "ru", "ja"]) {
-  for (const route of ["search", "library", "series", "bookshelf"])
-    assert.ok(
-      pages.has(`/${lang}/${route}/`),
-      `${lang}: discovery page ${route}`,
-    );
   for (const route of ["search", "library", "series", "bookshelf"]) {
-    const nav = pages
-      .get("/" + lang + "/" + route + "/")
-      .querySelector("main nav");
+    const page = pages.get(`/${lang}/${route}/`);
+    assert.ok(page, `${lang}: discovery page ${route}`);
+    const nav = page.querySelector("main nav");
     assert.equal(
       nav.querySelectorAll('[aria-current="page"]').length,
       1,
@@ -587,8 +595,9 @@ for (const staticArtifact of [
   "portfolio.json",
   ".well-known/security.txt",
 ]) {
-  await access(path.join(root, staticArtifact)).catch(() =>
-    assert.fail(`Missing static machine-readable artifact: ${staticArtifact}`),
+  assert.ok(
+    hasAsset(staticArtifact),
+    `Missing static machine-readable artifact: ${staticArtifact}`,
   );
 }
 const secretLeakPattern = /monolith|quasar alpha|1:4:9|\b2001\b/i;
