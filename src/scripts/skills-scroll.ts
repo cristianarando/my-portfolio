@@ -22,14 +22,15 @@ const MIN_BEAM_PCT = 8;
 
 const DESKTOP_FOCUS: FocusProfile = {
   deadzone: 0.18,
-  maxOpacityDrop: 0.62,
+  // This fade compounds with the constellation label's own text opacity.
+  maxOpacityDrop: 0.1,
   maxBlurPx: 1.65,
   maxScaleDrop: 0.015,
 };
 
 const TABLET_FOCUS: FocusProfile = {
   deadzone: 0.3,
-  maxOpacityDrop: 0.28,
+  maxOpacityDrop: 0.06,
   maxBlurPx: 0.65,
   maxScaleDrop: 0.008,
 };

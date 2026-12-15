@@ -28,6 +28,26 @@ const {
 
 const { lang } = Astro.locals;
 const t = useTranslations(lang);
+const detailUrl = `/${lang}/projects/${project.id}/`;
+const actions = [
+  {
+    href: detailUrl,
+    label: featureCopy(lang).caseStudy,
+    variant: "btn-primary",
+  },
+  {
+    href: project.github,
+    label: t("projects.code"),
+    variant: "btn-outline",
+    target: "_blank",
+  },
+  {
+    href: project.live,
+    label: t("projects.demo"),
+    variant: "btn-primary",
+    target: "_blank",
+  },
+];
 
 // Dynamically resolve optimized project image from src/assets/images/projects/
 const images = import.meta.glob<{ default: ImageMetadata }>(
@@ -122,7 +142,7 @@ const imageSizes = tabletRow
           class="card-title text-sm md:text-base hover:text-primary transition-colors project-title"
           transition:name={`project-title-${project.id}`}
         >
-          <a href={`/${lang}/projects/${project.id}/`}>{project.title}</a>
+          <a href={detailUrl}>{project.title}</a>
         </Heading>
         {(project.featured || showFeaturedBadge) && (
           <FeaturedBadge
@@ -144,19 +164,18 @@ const imageSizes = tabletRow
       </div>
     </div>
     <div class="project-footer card-actions justify-start gap-2 pt-4 mt-auto border-t border-base-300 transition-all">
-      <a
-        href={`/${lang}/projects/${project.id}/`}
-        class="btn btn-xs btn-primary"
-      >
-        {featureCopy(lang).caseStudy}
-      </a>
-      <a href={project.github} target="_blank" class="btn btn-xs btn-outline">
-        {t("projects.code")}
-      </a>
-      {project.live && (
-        <a href={project.live} target="_blank" class="btn btn-xs btn-primary">
-          {t("projects.demo")}
-        </a>
+      {actions.map(
+        ({ href, label, target, variant }) =>
+          href && (
+            <a
+              href={href}
+              target={target}
+              class:list={["btn btn-xs", variant]}
+              aria-label={`${label} — ${project.title}`}
+            >
+              {label}
+            </a>
+          ),
       )}
     </div>
   </div>

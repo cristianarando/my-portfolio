@@ -14,7 +14,9 @@ const FOCAL_DEADZONE = 0.14;
 const FOCUS_EXPONENT = 1.35;
 const MAX_PARALLAX_PX = 6;
 const MAX_SCALE_DROP = 0.024;
-const MAX_OPACITY_DROP = 0.48;
+// The company name uses the secondary palette. Let blur and scale carry
+// the depth effect without washing out that text on an unfocused card.
+const MAX_OPACITY_DROP = 0.06;
 const MAX_BLUR_PX = 1.1;
 const RETICLE_OFFSET_PX = 30;
 const MIN_BEAM_PCT = 4;

@@ -221,6 +221,14 @@ const groups = [
     width: 100%;
   }
 
+  @media (width < 48rem) {
+    .footer-links :global(a) {
+      display: flex;
+      align-items: center;
+      min-height: 1.75rem;
+    }
+  }
+
   @media (min-width: 48rem) {
     .footer-links > :first-child {
       flex-shrink: 1;

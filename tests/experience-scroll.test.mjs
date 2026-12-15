@@ -161,6 +161,7 @@ test("setupExperienceScroll tracks active role, spine beam, year reticle, focus 
     assert.equal(reticle.textContent, "2025+");
     assert.equal(cards[0].style.filter, "none");
     assert.match(cards[1].style.filter, /^blur\(/);
+    assert.ok(Number(cards[1].style.opacity) >= 0.94);
 
     // Scroll down so Card 1 moves into center focus (~480px offset)
     scrollOffset = 480;

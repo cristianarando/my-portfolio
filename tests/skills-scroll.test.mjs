@@ -153,6 +153,7 @@ test("setupSkillsScroll tracks active constellation radar, rail beam, soft blur,
     assert.equal(alpha.textContent, "★ Deneb");
     assert.equal(sectors[0].style.filter, "none");
     assert.match(sectors[2].style.filter, /^blur\(/);
+    assert.ok(Number(sectors[2].style.opacity) >= 0.9);
 
     // Selecting a category marks it immediately, then scrolls to its focal point.
     Object.defineProperty(doc, "onscrollend", {
@@ -223,8 +224,8 @@ test("setupSkillsScroll tracks active constellation radar, rail beam, soft blur,
       `expected tablet blur <= 0.65px, got ${tabletBlur}`,
     );
     assert.ok(
-      parseFloat(sectors[0].style.opacity) >= 0.72,
-      "tablet opacity must stay readable (>= 0.72)",
+      Number(sectors[0].style.opacity) >= 0.94,
+      "tablet focus keeps the constellation label legible",
     );
 
     // 6. Resizing to mobile (< 560px) clears inline transform, opacity, filter
