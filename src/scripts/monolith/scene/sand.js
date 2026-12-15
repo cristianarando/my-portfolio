@@ -5,7 +5,9 @@ import {
   ShaderMaterial,
   DoubleSide,
   Mesh,
+  Vector3,
 } from "three";
+import { surfaceShader } from "./surfaceShader.js";
 
 const sandNoiseGLSL = `
   float ah(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
@@ -25,6 +27,8 @@ function applySandShader(
 ) {
   const uniforms = {
     uSandT: { value: 0 },
+    uAnomaly: { value: new Vector3() },
+    uResonance: { value: new Vector3() },
     uSandSpeed: { value: speed },
     uSandAmt: { value: amount },
     uSandCol: { value: new Color(color) },
@@ -52,7 +56,8 @@ vSandW = (modelMatrix * vec4(transformed, 1.0)).xyz;`,
         `#include <common>
         uniform float uSandT, uSandSpeed, uSandAmt; uniform vec3 uSandCol, uSandGlow, uSandGlowDir;
         varying vec3 vSandW;
-        ${sandNoiseGLSL}`,
+        ${sandNoiseGLSL}
+        ${surfaceShader}`,
       )
       .replace(
         "#include <color_fragment>",
@@ -75,6 +80,12 @@ vSandW = (modelMatrix * vec4(transformed, 1.0)).xyz;`,
         "#include <emissivemap_fragment>",
         `#include <emissivemap_fragment>
         totalEmissiveRadiance += uSandGlow * sandAmt * uSandAmt * pow(max(dot(normalize(vSandW - cameraPosition), uSandGlowDir), 0.0), 10.0) * 0.08;`,
+      )
+      .replace(
+        "#include <opaque_fragment>",
+        `if(uAnomaly.x>0.) outgoingLight=projectedShadow(outgoingLight,vSandW.xz);
+         if(uResonance.z>0.) outgoingLight+=nodalSand(vSandW.xz);
+         #include <opaque_fragment>`,
       );
   };
   return uniforms;

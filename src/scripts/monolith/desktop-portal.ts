@@ -1,4 +1,5 @@
 import { MonolithAudio } from "./monolith-audio";
+import { traceReturn } from "./return-thread";
 import { bindMonolithSound, createSoundController } from "./sound-controller";
 import { getMonolithThemePalette } from "./theme-palette";
 import { startWarpFlight, type WarpFlightHandle } from "./warp-flight";
@@ -81,6 +82,8 @@ export function openDesktopPortal({
 
   const closeModal = () => {
     if (closed) return;
+    const returning =
+      stage.dataset.warpPhase === "active" && !reducedMotion && !saveData;
     closed = true;
     signal.removeEventListener("abort", closeModal);
     session.abort();
@@ -99,6 +102,7 @@ export function openDesktopPortal({
     if (previousFocus?.isConnected) {
       previousFocus.focus({ preventScroll: true });
     }
+    if (returning) traceReturn(signal, palette.fractureLight);
   };
 
   signal.addEventListener("abort", closeModal, { once: true });

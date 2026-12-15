@@ -27,6 +27,9 @@ export const monolith = {
   anomalyCaption: "ANOMALÍA 1:4:9",
   monolithTitle: "El Monolito",
   approachBtn: "Acercarse",
+  lookBtn: "Asomarse a la grieta",
+  riftHint:
+    "Mueve el puntero para mirar al otro lado. Cambia de banda para ajustar la abertura.",
   crossBtn: "Atravesar la grieta",
   dialAria: "Banda de frecuencia espectral",
   band0Name: "ESTRATO",

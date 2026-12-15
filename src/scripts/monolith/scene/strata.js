@@ -2,7 +2,7 @@ import { Color, Vector3 } from "three";
 import { ContactDust, FALL, ROLL, FLASH } from "./contactDust.js";
 import { createCutFaces } from "./cutFaces.js";
 import { smoothstep } from "./noise.js";
-import { recordSignalChange, echoBeats } from "../signal-rhythm.ts";
+import { recordSignalChange, echoBeats, SAND_MODES } from "../signal-rhythm.ts";
 
 const sand = new Color("#c8bea8");
 const mineral = new Color("#e8c8a0");
@@ -15,12 +15,14 @@ export function createStrata({
   faceMesh,
   fracturePoint,
   rockDetail,
+  riftMap,
   width,
   height,
   depth,
   groundHeight,
   audio,
   rockFields,
+  resonanceUniform,
   reducedMotion = false,
 }) {
   const cut = faceMesh.worldToLocal(fracturePoint.clone());
@@ -32,11 +34,13 @@ export function createStrata({
     depth,
     cut,
     rockDetail,
+    riftMap,
   );
   const dust = new ContactDust(scene, groundHeight);
   const sample = new Vector3();
 
   let frequency = 0;
+  let sounding = -1;
   let opening = 0;
   let energy = 0;
   let suspendedLastFrame = false;
@@ -59,9 +63,13 @@ export function createStrata({
       disposed ||
       !Number.isInteger(index) ||
       index < 0 ||
-      index > 2 ||
-      index === frequency
+      index >= SAND_MODES.length
     ) {
+      return;
+    }
+    // Replaying a chord after unmuting must not add a Doppler gesture.
+    if (index === frequency) {
+      sounding = -1;
       return;
     }
     frequency = index;
@@ -177,15 +185,24 @@ export function createStrata({
 
   function update(
     dt,
-    { camera, progress, suspended },
+    { camera, progress, suspended, rift = 0, look },
     now = performance.now() / 1000,
   ) {
     if (disposed) return result;
     time += dt;
+    const onGround =
+      smoothstep(0.085, 0.18, progress) *
+      (1 - smoothstep(0.265, 0.38, progress));
+    const [m, n] = SAND_MODES[frequency];
+    resonanceUniform.set(m, n, onGround);
+    if (onGround > 0.3 && sounding !== frequency) {
+      audio.resonate(frequency);
+      sounding = frequency;
+    }
+    if (!onGround) sounding = -1;
     scanAge += dt;
     energy *= Math.exp(-dt * 3.8);
-    const view =
-      smoothstep(0.07, 0.2, progress) * (1 - smoothstep(0.58, 0.8, progress));
+    const view = smoothstep(0.07, 0.2, progress);
     opening += (view - opening) * (reducedMotion ? 1 : -Math.expm1(-dt * 5));
 
     if (frequency === 1 && opening > 0.08 && time >= resonantBeat) {
@@ -199,7 +216,7 @@ export function createStrata({
     if (suspended && !suspendedLastFrame) attractGrains();
     suspendedLastFrame = suspended;
 
-    if (frequency === 0 && opening > 0.025 && !reducedMotion) {
+    if (frequency === 0 && rift < 1 && opening > 0.025 && !reducedMotion) {
       dustCarry +=
         dt * (20 * opening + Math.min(24, Math.abs(opening - lastGap) * 320));
       while (dustCarry >= 1) {
@@ -229,10 +246,13 @@ export function createStrata({
       scan,
       frequency === 2 ? energy : 0,
       reducedMotion ? 1 : -Math.expm1(-dt * 9),
+      rift,
+      look,
     );
     result.shake = processContacts(camera);
     result.pulse = opening * energy;
-    dust.update(dt);
+    // Contact flares would fill the aperture when viewed from centimeters away.
+    dust.update(dt, 1 - rift);
     return result;
   }
 

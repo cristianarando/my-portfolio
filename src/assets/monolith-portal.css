@@ -260,6 +260,27 @@ html[data-monolith-open="true"] {
   text-transform: uppercase;
 }
 
+.monolith-rift-credit {
+  display: none;
+  position: absolute;
+  right: var(--m-gutter);
+  bottom: var(--m-gutter);
+  max-width: 26%;
+  z-index: 8;
+  text-align: right;
+  text-wrap: balance;
+  font-size: 0.72rem;
+  color: rgba(242, 236, 228, 0.8);
+  text-shadow:
+    0 1px 4px #000,
+    0 0 12px #000;
+  pointer-events: none;
+}
+
+.monolith-expedition[data-at-rift="true"] .monolith-rift-credit {
+  display: block;
+}
+
 .monolith-channel {
   position: absolute;
   z-index: 8;
@@ -337,6 +358,7 @@ html[data-monolith-open="true"] {
 
 .monolith-band-detail {
   margin: 0;
+  text-wrap: balance;
   font-size: 0.88rem;
   line-height: 1.45;
   color: rgba(242, 236, 228, 0.88);

@@ -1,3 +1,5 @@
+import { SAND_CHORDS } from "./signal-rhythm.ts";
+
 export const DEFAULT_MONOLITH_VOLUME = 60;
 
 const midiFrequency = (midi: number) => 440 * Math.pow(2, (midi - 69) / 12);
@@ -650,6 +652,31 @@ export class MonolithAudio {
     };
     rumble.start(reflection);
     rumble.stop(reflection + duration + 0.01);
+  }
+
+  resonate(band: number): void {
+    if (!this.on || !this.ctx) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const envelope = ctx.createGain();
+    envelope.gain.setValueAtTime(0.0001, now);
+    envelope.gain.exponentialRampToValueAtTime(0.057, now + 0.035);
+    envelope.gain.exponentialRampToValueAtTime(0.0001, now + 1.35);
+    envelope.connect(this.master);
+    envelope.connect(this.reverb);
+    const frequencies = SAND_CHORDS[band];
+    let remaining = frequencies.length;
+    for (const hz of frequencies) {
+      const tone = ctx.createOscillator();
+      tone.frequency.value = hz;
+      tone.connect(envelope);
+      tone.onended = () => {
+        tone.disconnect();
+        if (--remaining === 0) envelope.disconnect();
+      };
+      tone.start(now);
+      tone.stop(now + 1.36);
+    }
   }
 
   signalPulse(mode: number): void {

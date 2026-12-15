@@ -1,5 +1,5 @@
 import type { MonolithAudio } from "./monolith-audio";
-import { echoBeats, recordSignalChange } from "./signal-rhythm.ts";
+import { echoBeats, recordSignalChange, SAND_CHORDS } from "./signal-rhythm.ts";
 import { getMonolithThemePalette } from "./theme-palette.ts";
 import type { SceneControls } from "./scene/startExperience";
 
@@ -15,6 +15,11 @@ export interface MountMonolithOptions {
 }
 
 type Stage = "loading" | "active" | "fallback" | "outro";
+
+// Normalized scroll targets for direct navigation through the scene.
+const SURVEY = 0.2;
+const RIFT = 0.62;
+const CROSSING = 1;
 
 interface NetworkInfo {
   saveData?: boolean;
@@ -40,6 +45,7 @@ export function mountMonolith({
   let stage: Stage = "loading";
   let frequency = 0;
   let approached = false;
+  let atRift = false;
   let useStatic = false;
   let controls: SceneControls | null = null;
   let pulseTimers: Array<ReturnType<typeof setTimeout | typeof setInterval>> =
@@ -146,6 +152,16 @@ export function mountMonolith({
       });
   };
 
+  // Keep the visible action and its destination together. The static plate
+  // has no camera, so it skips the view through the fracture.
+  const nextStop = () => {
+    if (!approached)
+      return { label: d.approachBtn || "Approach", target: SURVEY };
+    if (atRift || useStatic)
+      return { label: d.crossBtn || "Cross the Rift", target: CROSSING };
+    return { label: d.lookBtn || "Peer inside", target: RIFT };
+  };
+
   const syncUI = () => {
     if (!expeditionEl) return;
     const isOutro = stage === "outro";
@@ -155,6 +171,7 @@ export function mountMonolith({
 
     expeditionEl.dataset.alphaStage = stage;
     expeditionEl.dataset.tuning = showDial ? "true" : "false";
+    expeditionEl.dataset.atRift = String(atRift && !isOutro);
 
     if (canvasEl) {
       canvasEl.setAttribute("aria-hidden", String(isFallback));
@@ -186,13 +203,17 @@ export function mountMonolith({
       btn.tabIndex = checked ? 0 : -1;
     });
     if (bandDetailEl) {
-      bandDetailEl.textContent = bandDetails[frequency] || "";
+      const detail = bandDetails[frequency] || "";
+      if (atRift && !reducedMotion) {
+        bandDetailEl.textContent = d.riftHint || detail;
+      } else if (approached && !atRift && !useStatic) {
+        const pair = SAND_CHORDS[frequency].join("\u00a0+\u00a0");
+        bandDetailEl.textContent = `${detail} · ${pair}\u00a0Hz`;
+      } else {
+        bandDetailEl.textContent = detail;
+      }
     }
-    if (travelBtn) {
-      travelBtn.textContent = approached
-        ? d.crossBtn || "Cross the Rift"
-        : d.approachBtn || "Approach";
-    }
+    if (travelBtn) travelBtn.textContent = nextStop().label;
     if (outroEl) {
       outroEl.toggleAttribute("hidden", !isOutro);
       outroEl.setAttribute("aria-hidden", String(!isOutro));
@@ -210,12 +231,12 @@ export function mountMonolith({
 
   const selectFrequency = (index: number) => {
     if (reducedMotion && !approached && controls) {
-      controls.seek(0.2);
+      controls.seek(SURVEY);
     }
+    controls?.selectFrequency(index);
     if (index === frequency) return;
     frequency = index;
     recordSignalChange(phrase, performance.now() / 1000);
-    controls?.selectFrequency(index);
     syncUI();
     syncStaticSignalLoop();
   };
@@ -225,7 +246,7 @@ export function mountMonolith({
       controls.seek(value);
     } else if (useStatic) {
       approached = value !== 0;
-      stage = value === 1 ? "outro" : "fallback";
+      stage = value === CROSSING ? "outro" : "fallback";
       syncUI();
       syncStaticSignalLoop();
     }
@@ -250,6 +271,7 @@ export function mountMonolith({
     stopScene();
     controls = null;
     useStatic = true;
+    atRift = false;
     approached = true;
     stage = "fallback";
     onProgress(1);
@@ -285,13 +307,9 @@ export function mountMonolith({
     );
   });
 
-  travelBtn?.addEventListener(
-    "click",
-    () => {
-      travelTo(approached ? 1 : 0.2);
-    },
-    { signal: uiSignal },
-  );
+  travelBtn?.addEventListener("click", () => travelTo(nextStop().target), {
+    signal: uiSignal,
+  });
 
   reorbitBtn?.addEventListener(
     "click",
@@ -340,9 +358,10 @@ export function mountMonolith({
       onProgress(value) {
         if (!sceneSignal.aborted && !disposed) onProgress(value);
       },
-      onNavigation({ approached: isNear, outro }) {
+      onNavigation({ approached: isNear, rift, outro }) {
         if (sceneSignal.aborted || disposed) return;
         approached = isNear;
+        atRift = rift;
         stage = outro ? "outro" : "active";
         syncUI();
       },
@@ -383,6 +402,7 @@ export function mountMonolith({
     if (expeditionEl) {
       expeditionEl.dataset.alphaStage = "loading";
       expeditionEl.dataset.tuning = "false";
+      delete expeditionEl.dataset.atRift;
     }
     if (staticEl) staticEl.classList.add("hidden");
     if (outroEl) outroEl.setAttribute("hidden", "");

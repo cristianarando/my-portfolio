@@ -26,6 +26,9 @@ export const monolith = {
   anomalyCaption: "特異点 1:4:9",
   monolithTitle: "モノリス",
   approachBtn: "接近する",
+  lookBtn: "亀裂をのぞく",
+  riftHint:
+    "ポインターを動かすと奥が見えます。周波数帯を変えると亀裂の幅が変わります。",
   crossBtn: "亀裂を越える",
   dialAria: "スペクトル周波数帯",
   band0Name: "地層",

@@ -18,6 +18,10 @@ import {
 } from "three";
 import { RockField } from "../src/scripts/monolith/scene/rocks.js";
 import {
+  ContactDust,
+  FLASH,
+} from "../src/scripts/monolith/scene/contactDust.js";
+import {
   CameraRig,
   fractureViewingDistance,
 } from "../src/scripts/monolith/scene/CameraRig.js";
@@ -28,8 +32,13 @@ import {
 } from "../src/scripts/monolith/scene/session.js";
 import { createStrata } from "../src/scripts/monolith/scene/strata.js";
 import {
+  createLightHistory,
+  createSurfaceSignals,
+} from "../src/scripts/monolith/scene/surfaceSignals.js";
+import {
   echoBeats,
   recordSignalChange,
+  SAND_CHORDS,
 } from "../src/scripts/monolith/signal-rhythm.ts";
 import { monolith as enMonolith } from "../src/i18n/locales/en/monolith.ts";
 import { monolith as esMonolith } from "../src/i18n/locales/es/monolith.ts";
@@ -85,6 +94,8 @@ test("closing during shader compilation stops polling before renderer disposal",
 test("WebGL2 without a renderable HDR color target takes the static path", async (t) => {
   const { window } = new JSDOM(`<main data-monolith-expedition>
     <canvas data-monolith-gl></canvas><svg class="hidden" data-monolith-static></svg>
+    <button data-monolith-travel></button>
+    <button data-monolith-reorbit></button>
   </main>`);
   const { document } = window;
   t.after(() => window.close());
@@ -122,12 +133,25 @@ test("WebGL2 without a renderable HDR color target takes the static path", async
   ]);
   await Promise.resolve();
   assert.equal(ready.mock.callCount(), 1);
-  assert.equal(document.querySelector("main").dataset.alphaStage, "fallback");
+  const expedition = document.querySelector("main");
+  const travel = document.querySelector("[data-monolith-travel]");
+  assert.equal(expedition.dataset.alphaStage, "fallback");
+  assert.equal(travel.textContent, "Cross the Rift");
+  travel.click();
+  assert.equal(expedition.dataset.alphaStage, "outro");
+  document.querySelector("[data-monolith-reorbit]").click();
+  assert.equal(travel.textContent, "Approach");
+  travel.click();
+  assert.equal(travel.textContent, "Cross the Rift");
+  assert.equal(expedition.dataset.atRift, "false");
   assert.equal(
     document.querySelector("svg").classList.contains("hidden"),
     false,
   );
   cleanup();
+  assert.equal(expedition.dataset.atRift, undefined);
+  travel.click();
+  assert.equal(expedition.dataset.alphaStage, "loading");
 });
 
 test("arrival keeps the monolith's front in frame from the first shot", () => {
@@ -227,6 +251,52 @@ test("rock levitation records floor impacts and returns cleanly to rest", () => 
   assert.equal(field.impactCount, 0);
 });
 
+test("occluded dust stays hidden on return until a new impact", () => {
+  const dust = new ContactDust(new Scene(), () => 0);
+  const flash = () =>
+    dust.emit(FLASH, 0, 1, 0, 0, 0, 0, 0.01, 1, new Vector3(1, 1, 1));
+  flash();
+  dust.update(0.1);
+  assert.ok(dust.cloud.visible && dust.opacity[0] > 0);
+  dust.update(0.1, 0);
+  dust.update(0.1);
+  assert.equal(dust.cloud.visible, false);
+  flash();
+  dust.update(0.1);
+  assert.equal(dust.opacity[0], 0);
+  assert.ok(dust.cloud.visible && dust.opacity[1] > 0);
+  dust.dispose();
+});
+
+test("the projected shadow follows the previous light position only once", () => {
+  const delayed = createLightHistory(0.5);
+  assert.equal(delayed(0, -1), -1);
+  assert.equal(delayed(0.25, 0), -1);
+  assert.equal(delayed(0.625, 1), -0.5);
+  assert.equal(delayed(1.25, 1), 1);
+
+  const scene = new Scene();
+  const light = new Vector3();
+  const update = createSurfaceSignals(
+    scene,
+    { uAnomaly: { value: light } },
+    null,
+  );
+  const [star] = scene.children;
+  update(1, false, 0, 1);
+  assert.equal(star.visible, false);
+  update(2, true, 0, -1);
+  update(2.4, true, 0, 1);
+  assert.ok(star.visible && star.position.x > 0);
+  assert.deepEqual(light.toArray(), [1, 1, -1]);
+  update(3, false, 0, 1);
+  assert.equal(light.z, 1);
+  update(9, false, 0, -1);
+  update(10, true, 0, 1);
+  assert.equal(light.x, 0);
+  assert.equal(star.visible, false);
+});
+
 test("Doppler Echo replays signal intervals and abort cleans up strata", () => {
   const phrase = [];
   recordSignalChange(phrase, 10);
@@ -247,6 +317,8 @@ test("Doppler Echo replays signal intervals and abort cleans up strata", () => {
   camera.updateMatrixWorld();
 
   const pulses = [];
+  const chords = [];
+  const resonanceUniform = new Vector3();
   const field = {
     impactCount: 0,
     waves: 0,
@@ -264,7 +336,11 @@ test("Doppler Echo replays signal intervals and abort cleans up strata", () => {
     depth: 0.4,
     fracturePoint: new Vector3(),
     groundHeight: () => 0,
+    resonanceUniform,
     audio: {
+      resonate(mode) {
+        chords.push(SAND_CHORDS[mode]);
+      },
       signalPulse(mode) {
         pulses.push([mode, now]);
       },
@@ -296,13 +372,23 @@ test("Doppler Echo replays signal intervals and abort cleans up strata", () => {
   ]);
   assert.equal(field.waves, 3);
   assert.equal(faceMesh.visible, false);
+  assert.deepEqual(chords, [[408, 612]]);
+  assert.equal(resonanceUniform.x, 6);
+  assert.equal(resonanceUniform.y, 9);
+  assert.ok(resonanceUniform.z > 0);
 
   strata.selectFrequency(0, 13);
+  frame(13.1);
+  assert.deepEqual(chords[1], [136, 204]);
+  strata.selectFrequency(0, 13.15);
+  frame(13.2);
+  assert.deepEqual(chords[2], [136, 204]);
   strata.selectFrequency(2, 13.25);
   controller.abort();
   assert.deepEqual(frame(13.81), { shake: 0, pulse: 0 });
   assert.equal(field.waves, 3);
   assert.equal(pulses.length, 3);
+  assert.equal(chords.length, 3);
   assert.equal(faceMesh.visible, true);
   assert.deepEqual(monolith.children, [faceMesh]);
   assert.throws(() => session.check(), { name: "AbortError" });
@@ -429,6 +515,7 @@ test("public/monolith assets are self-consistent, zero-JPEG-in-glTF, and within 
     "monolith/front_a_preview.webp",
     "monolith/front_b_preview.webp",
     "monolith/rock_detail.webp",
+    "monolith/m104.webp",
     "ph/moon_dusted_01/diff.webp",
     "ph/moon_dusted_01/nor.webp",
     "ph/moon_dusted_01/rough.webp",

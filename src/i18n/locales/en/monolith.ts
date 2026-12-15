@@ -26,6 +26,9 @@ export const monolith = {
   anomalyCaption: "ANOMALY 1:4:9",
   monolithTitle: "The Monolith",
   approachBtn: "Approach",
+  lookBtn: "Peer inside",
+  riftHint:
+    "Move the pointer to look inside. Switch bands to adjust the opening.",
   crossBtn: "Cross the Rift",
   dialAria: "Spectral frequency band",
   band0Name: "STRATUM",

@@ -85,17 +85,26 @@ export class ContactDust {
     this.changed = true;
   }
 
-  update(dt) {
+  update(dt, visibility = 1) {
     let alive = 0;
     const wasVisible = this.cloud.visible;
     if (!this.changed && !wasVisible) return;
+    // Discard occluded particles so they cannot flash on the return trip.
+    if (visibility <= 0) {
+      this.cloud.visible = false;
+      this.life.fill(0);
+      this.opacity.fill(0);
+      this.changed = false;
+      return;
+    }
     for (let s = 0; s < this.capacity; s++) {
       if (this.life[s] <= 0) continue;
       const i = s * 3;
       const kind = this.kind[s];
       this.life[s] = Math.max(0, this.life[s] - dt);
       const remaining = this.life[s] / this.duration[s];
-      this.opacity[s] = Math.min(1, (1 - remaining) * 15) * remaining;
+      this.opacity[s] =
+        Math.min(1, (1 - remaining) * 15) * remaining * visibility;
       this.positions[i] += this.motion[i] * dt;
       this.positions[i + 1] += this.motion[i + 1] * dt;
       this.positions[i + 2] += this.motion[i + 2] * dt;

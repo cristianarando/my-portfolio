@@ -37,6 +37,7 @@ import {
 } from "./session.js";
 import { glowDirection } from "./sky.js";
 import { createStrata } from "./strata.js";
+import { createSurfaceSignals } from "./surfaceSignals.js";
 import { createTelemetryDisplay } from "./telemetry.js";
 
 const nextFrame = () =>
@@ -111,6 +112,11 @@ export async function startExperience({
   const rockDetailTex = loadTexture(
     assetUrl("/monolith/monolith/rock_detail.webp"),
   );
+  // M104 — NASA, and the Hubble Heritage Team (STScI/AURA).
+  // https://science.nasa.gov/asset/hubble/sombrero-galaxy/
+  const riftMap = loadTexture(assetUrl("/monolith/monolith/m104.webp"), {
+    srgb: true,
+  });
 
   let completedGroups = 0;
   function downloaded(asset) {
@@ -283,15 +289,20 @@ export async function startExperience({
     faceMesh,
     fracturePoint,
     rockDetail: fractureUniforms.uDetail.value,
+    riftMap,
     width,
     height,
     depth,
     groundHeight,
     audio,
     rockFields,
+    resonanceUniform: sand.uResonance.value,
     reducedMotion,
   });
   session.own(() => strata.dispose());
+  const shadowSignal = reducedMotion
+    ? null
+    : createSurfaceSignals(scene, sand, halo.material.map);
   onProgress(0.68);
 
   await nextFrame();
@@ -337,6 +348,10 @@ export async function startExperience({
 
   const divePosition = new Vector3();
   const diveLookAt = new Vector3();
+  const surveyPosition = new Vector3(0, 4.25, 7.45);
+  const surveyTarget = new Vector3(-1.22, 0.68, 1.4);
+  const riftLook = new Vector2();
+  const faceRight = new Vector3(faceNormal.z, 0, -faceNormal.x);
   cameraRig = new CameraRig(camera, {
     target: new Vector3(0, 1.9, 0),
     distance: 13,
@@ -360,7 +375,7 @@ export async function startExperience({
   const pointer = new Vector2(9, 9);
   let hovering = false;
   let held = false;
-  let pointerActive = true;
+  let allowHover = true;
   let pointerSpeed = 0;
   const scroll = new ScrollTravel({
     reducedMotion,
@@ -370,7 +385,7 @@ export async function startExperience({
   });
 
   function movePointer(event) {
-    pointerActive = true;
+    allowHover = true;
     const x = pixelX(event) * 2 - 1;
     const y = 1 - pixelY(event) * 2;
     pointerSpeed = Math.min(
@@ -469,6 +484,7 @@ export async function startExperience({
     shakeVelocity += impulse * 45;
   };
   let approached = false;
+  let atRift = false;
   let detailRequested = false;
 
   let lastShadowTime = -Infinity;
@@ -517,10 +533,11 @@ export async function startExperience({
       hitBox.updateMatrixWorld();
       hitMonolith =
         introProgress > 0.6 &&
-        pointerActive &&
+        allowHover &&
         raycaster.intersectObject(hitBox).length > 0;
     } else {
-      pointerActive = false;
+      // Returning with the wheel must not re-suspend gravity until the mouse moves.
+      allowHover = false;
     }
     if (hitMonolith !== hovering) {
       hovering = hitMonolith;
@@ -528,6 +545,13 @@ export async function startExperience({
     }
 
     const suspended = hovering || held;
+    const looking = Math.abs(pointer.x) <= 1 && !reducedMotion;
+    const desiredX = looking ? pointer.x : 0;
+    shadowSignal?.(time, suspended, progress, desiredX);
+    const rift = smoothstep(0.44, 0.6, progress);
+    const follow = -Math.expm1(-dt * 7);
+    riftLook.x += (desiredX - riftLook.x) * follow;
+    riftLook.y += ((looking ? pointer.y : 0) - riftLook.y) * follow;
     if (suspended !== lastSuspended) {
       lastSuspended = suspended;
       rockFields.forEach((field) => field.setGravity(!suspended));
@@ -552,6 +576,8 @@ export async function startExperience({
       camera,
       progress,
       suspended,
+      rift,
+      look: riftLook,
     });
     if (shake && !reducedMotion) addImpact(shake);
     for (let s = 0; s < 4; s++) {
@@ -650,6 +676,15 @@ export async function startExperience({
       divePosition.y += 0.15 * (1 - dive);
       camera.position.lerp(divePosition, diveBlend);
       diveLookAt.copy(cameraRig._lookAt).lerp(fracturePoint, diveBlend);
+      // Raise the sight line for the spectral dial, then let the existing
+      // approach take over. At the rift the camera can peer past either lip.
+      const survey =
+        smoothstep(0.015, 0.18, progress) *
+        (1 - smoothstep(0.235, 0.405, progress));
+      camera.position.lerp(surveyPosition, survey);
+      diveLookAt.lerp(surveyTarget, survey);
+      camera.position.addScaledVector(faceRight, riftLook.x * rift * 0.075);
+      camera.position.y += riftLook.y * rift * 0.04;
       camera.lookAt(diveLookAt);
       if (!reducedMotion) camera.rotateZ(dive * 0.25);
       const nearPlane = Math.min(0.1, Math.max(0.0015, distToFace * 0.25));
@@ -680,7 +715,7 @@ export async function startExperience({
 
     const simDelta = dt * (1 - 0.6 * lensPull);
     meteors.update(simDelta);
-    sand.uSandT.value = sandTime;
+    sand.uSandT.value = reducedMotion ? 0 : sandTime;
     atmosphere.update({
       dt,
       simulationTime,
@@ -736,10 +771,16 @@ export async function startExperience({
     const inside = outroVisible
       ? singularityFade >= 0.4
       : singularityFade > 0.75;
-    if (nearFracture !== approached || inside !== outroVisible) {
+    const lookingInside = progress >= 0.49;
+    if (
+      nearFracture !== approached ||
+      inside !== outroVisible ||
+      atRift !== lookingInside
+    ) {
       approached = nearFracture;
+      atRift = lookingInside;
       outroVisible = inside;
-      onNavigation({ approached, outro: inside });
+      onNavigation({ approached, rift: atRift, outro: inside });
     }
 
     faceMesh.worldToLocal(
@@ -753,7 +794,8 @@ export async function startExperience({
     fractureVolume.update(
       camera,
       time,
-      (12 * fractureUniforms.uGlowI.value * (1 - 0.8 * macro)) / 3.4,
+      (12 * fractureUniforms.uGlowI.value * (1 - 0.8 * macro) * (1 - rift)) /
+        3.4,
     );
 
     const shakeY = shakeOffset * 0.02;

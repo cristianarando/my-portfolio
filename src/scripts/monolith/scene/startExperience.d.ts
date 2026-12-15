@@ -25,7 +25,11 @@ export interface StartExperienceOptions {
   whenVisible: Promise<void>;
   onProgress: (value: number) => void;
   onReady: (controls: SceneControls) => void;
-  onNavigation: (state: { approached: boolean; outro: boolean }) => void;
+  onNavigation: (state: {
+    approached: boolean;
+    rift: boolean;
+    outro: boolean;
+  }) => void;
   onFailure: (error: unknown) => void;
 }
 
