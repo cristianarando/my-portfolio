@@ -96,14 +96,19 @@ function buildSkillsDom(url = "https://example.test/en/") {
   );
 }
 
-test("setupSkillsScroll tracks active constellation radar, rail beam, soft blur, tablet profile, mobile reset, and panel visibility pauses", async () => {
+test("setupSkillsScroll tracks the radar, rail, responsive blur and panel visibility", async () => {
   const dom = buildSkillsDom();
-  let twoColMatches = true;
+  let wideLayout = true;
+  let shortTouchScreen = false;
+  let reducedMotion = false;
   let desktopWidthMatches = true;
   let finePointerMatches = true;
   const matchMediaFn = (query) => {
-    if (query === "(prefers-reduced-motion: reduce)") return { matches: false };
-    if (query === "(min-width: 560px)") return { matches: twoColMatches };
+    if (query === "(prefers-reduced-motion: reduce)")
+      return { matches: reducedMotion };
+    if (query === "(min-width: 560px)") return { matches: wideLayout };
+    if (query === "(pointer: coarse) and (max-height: 520px)")
+      return { matches: shortTouchScreen };
     if (query === "(min-width: 1024px)")
       return { matches: desktopWidthMatches };
     if (query === "(hover: hover) and (pointer: fine)")
@@ -228,12 +233,29 @@ test("setupSkillsScroll tracks active constellation radar, rail beam, soft blur,
       "tablet focus keeps the constellation label legible",
     );
 
-    // 6. Resizing to mobile (< 560px) clears inline transform, opacity, filter
-    twoColMatches = false;
+    // 6. Phones blur the edges without fading or scaling the text.
+    wideLayout = false;
     dom.window.dispatchEvent(new dom.window.Event("resize"));
     assert.equal(sectors[0].style.transform, "");
-    assert.equal(sectors[0].style.filter, "");
-    assert.equal(sectors[2].style.opacity, "");
+    assert.equal(sectors[0].style.opacity, "");
+    assert.equal(parseFloat(sectors[0].style.filter.slice(5)), 1.5);
+    assert.equal(sectors[2].style.filter, "none");
+
+    // Rotating the phone and scrolling should move the sharp region.
+    wideLayout = true;
+    shortTouchScreen = true;
+    scrollOffset = 410;
+    dom.window.dispatchEvent(new dom.window.Event("resize"));
+    assert.equal(sectors[1].style.filter, "none");
+    assert.match(sectors[2].style.filter, /^blur\(/);
+    assert.equal(sectors[2].style.transform, "");
+    railBtns[0].click();
+    dom.window.dispatchEvent(new dom.window.Event("scroll"));
+    assert.equal(sectors[0].style.filter, "none");
+
+    reducedMotion = true;
+    dom.window.dispatchEvent(new dom.window.Event("scroll"));
+    assert.ok(sectors.every((sector) => sector.style.filter === ""));
 
     cleanup();
     controller.abort();
