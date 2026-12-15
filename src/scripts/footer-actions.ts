@@ -61,20 +61,26 @@ export function initFooterActions(): void {
       );
     }
 
-    // 3. Orbital Sunrise IntersectionObserver fallback
+    // 3. Share the sunrise observer with the decorative SVG texture.
     const sunriseStage = document.querySelector<HTMLElement>(
       ".orbital-sunrise-stage",
     );
     if (sunriseStage) {
-      if (
-        matchMedia("(prefers-reduced-motion: reduce)").matches ||
-        !("IntersectionObserver" in window)
-      ) {
+      const grain =
+        sunriseStage.querySelector<SVGImageElement>("image[data-grain]");
+      const loadGrain = () => {
+        if (!grain?.dataset.grain) return;
+        grain.setAttribute("href", grain.dataset.grain);
+        delete grain.dataset.grain;
+      };
+      if (!("IntersectionObserver" in window)) {
+        loadGrain();
         sunriseStage.classList.add("horizon-illuminated");
       } else {
         const horizonObserver = new IntersectionObserver(
           (entries) => {
             entries.forEach((entry) => {
+              if (entry.isIntersecting) loadGrain();
               sunriseStage.classList.toggle(
                 "horizon-illuminated",
                 entry.isIntersecting,
