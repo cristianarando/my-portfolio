@@ -10,8 +10,6 @@ export interface LocaleDict {
   contactMe: string;
   orbitalResonance: string;
   activeStatus: string;
-  l4Title: string;
-  l4Desc: string;
   statusText: string;
   focusText: string;
   cohesionText: string;
@@ -29,8 +27,6 @@ export interface LocaleDict {
   liveStatus: string;
   archiveIndex: string;
   indexedStatus: string;
-  lagrangeTitle: string;
-  lagrangeDesc: string;
   system: string;
   balanced: string;
   cohesion: string;
@@ -54,8 +50,6 @@ export const I18N_OG: Record<Lang, LocaleDict> = {
     contactMe: "Contact Me",
     orbitalResonance: "ORBITAL.RESONANCE",
     activeStatus: "ACTIVE",
-    l4Title: "L4: SYSTEMS_THINKING",
-    l4Desc: "Holistic stability through interconnected design",
     statusText: "SYSTEM: BALANCED",
     focusText: "FOCUS: ABSOLUTE",
     cohesionText: "COHESION: OPTIMAL",
@@ -73,8 +67,6 @@ export const I18N_OG: Record<Lang, LocaleDict> = {
     liveStatus: "LIVE",
     archiveIndex: "ARCHIVE.INDEX",
     indexedStatus: "INDEXED",
-    lagrangeTitle: "LAGRANGE_EQUILIBRIUM",
-    lagrangeDesc: "The fundamental forces balancing my engineering",
     system: "SYSTEM",
     balanced: "BALANCED",
     cohesion: "COHESION",
@@ -126,8 +118,6 @@ export const I18N_OG: Record<Lang, LocaleDict> = {
     contactMe: "Contáctame",
     orbitalResonance: "RESONANCIA.ORBITAL",
     activeStatus: "ACTIVO",
-    l4Title: "L4: PENSAMIENTO_SISTÉMICO",
-    l4Desc: "Estabilidad holística mediante diseño interconectado",
     statusText: "SISTEMA: BALANCEADO",
     focusText: "ENFOQUE: ABSOLUTO",
     cohesionText: "COHESIÓN: ÓPTIMA",
@@ -145,8 +135,6 @@ export const I18N_OG: Record<Lang, LocaleDict> = {
     liveStatus: "EN VIVO",
     archiveIndex: "ÍNDICE.ARCHIVO",
     indexedStatus: "INDEXADO",
-    lagrangeTitle: "EQUILIBRIO_LAGRANGE",
-    lagrangeDesc: "Las fuerzas fundamentales que equilibran mi ingeniería",
     system: "SISTEMA",
     balanced: "EQUILIBRADO",
     cohesion: "COHESIÓN",
@@ -198,8 +186,6 @@ export const I18N_OG: Record<Lang, LocaleDict> = {
     contactMe: "Связаться со мной",
     orbitalResonance: "ОРБИТАЛЬНЫЙ.РЕЗОНАНС",
     activeStatus: "АКТИВЕН",
-    l4Title: "L4: СИСТЕМНОЕ_МЫШЛЕНИЕ",
-    l4Desc: "Целостная стабильность благодаря взаимосвязанному дизайну",
     statusText: "ОРБИТА: СТАБИЛЬНА",
     focusText: "ВОЗМУЩЕНИЕ: < 0.1%",
     cohesionText: "ГРАВИТАЦИЯ: НОМИНАЛ",
@@ -217,8 +203,6 @@ export const I18N_OG: Record<Lang, LocaleDict> = {
     liveStatus: "АКТИВНО",
     archiveIndex: "ИНДЕКС.АРХИВА",
     indexedStatus: "ИНДЕКСИРОВАНО",
-    lagrangeTitle: "РАВНОВЕСИЕ_ЛАГРАНЖА",
-    lagrangeDesc: "Фундаментальные силы, балансирующие мою инженерию",
     system: "СИСТЕМА",
     balanced: "СБАЛАНСИРОВАНА",
     cohesion: "КОГЕЗИЯ",
@@ -270,8 +254,6 @@ export const I18N_OG: Record<Lang, LocaleDict> = {
     contactMe: "Kontaktiere mich",
     orbitalResonance: "ORBITALE.RESONANZ",
     activeStatus: "AKTIV",
-    l4Title: "L4: SYSTEMISCHES_DENKEN",
-    l4Desc: "Ganzheitliche Stabilität durch vernetztes Design",
     statusText: "SYSTEM: AUSGEGLICHEN",
     focusText: "FOKUS: ABSOLUT",
     cohesionText: "KOHÄSION: OPTIMAL",
@@ -289,8 +271,6 @@ export const I18N_OG: Record<Lang, LocaleDict> = {
     liveStatus: "LIVE",
     archiveIndex: "ARCHIV.INDEX",
     indexedStatus: "INDEXIERT",
-    lagrangeTitle: "LAGRANGE_GLEICHGEWICHT",
-    lagrangeDesc: "Die fundamentalen Kräfte meines Engineerings",
     system: "SYSTEM",
     balanced: "AUSGEGLICHEN",
     cohesion: "KOHÄSION",
@@ -342,8 +322,6 @@ export const I18N_OG: Record<Lang, LocaleDict> = {
     contactMe: "お問い合わせ",
     orbitalResonance: "軌道.共鳴",
     activeStatus: "稼働中",
-    l4Title: "L4: システム思考",
-    l4Desc: "相互接続された設計による全体的な安定性",
     statusText: "システム: 均衡",
     focusText: "集中: 絶対",
     cohesionText: "凝集性: 最適",
@@ -361,8 +339,6 @@ export const I18N_OG: Record<Lang, LocaleDict> = {
     liveStatus: "実行中",
     archiveIndex: "アーカイブ索引",
     indexedStatus: "登録済",
-    lagrangeTitle: "ラグランジュ平衡",
-    lagrangeDesc: "エンジニアリングを調和させる基礎的均衡",
     system: "システム",
     balanced: "均衡",
     cohesion: "凝集性",
@@ -574,9 +550,9 @@ function wrapText(
   return lines;
 }
 
-function renderRealLagrangeSimulation(): string {
+function renderRealLagrangeSimulation(centerY: number): string {
   return `
-    <g transform="translate(222, 210) scale(1.4) translate(-100, -100)">
+    <g transform="translate(222, ${centerY}) scale(1.6) translate(-100, -100)">
       <!-- 1. Gravitational Potential Contours (Roche lobes, kidney loops, concentric waves) -->
       <circle cx="100" cy="100" r="18" stroke="#ffffff" stroke-opacity="0.08" stroke-width="0.35" fill="none"/>
       <circle cx="100" cy="100" r="30" stroke="#ffffff" stroke-opacity="0.08" stroke-width="0.35" fill="none"/>
@@ -856,16 +832,13 @@ export function generateOGSvg(data: OGCardData): string {
     </g>
 
     <!-- Real Lagrange Simulation Center -->
-    ${renderRealLagrangeSimulation()}
+    ${renderRealLagrangeSimulation(230)}
 
     <!-- Card Footer Telemetry -->
-    <g transform="translate(24, 375)">
+    <g transform="translate(24, 420)">
       <line x1="0" y1="0" x2="397" y2="0" stroke="#ffffff" stroke-opacity="0.08" stroke-width="1"/>
-      
-      <text x="198" y="28" font-family="'Courier New', monospace" font-size="13" font-weight="700" fill="#e2e8f0" letter-spacing="1.5" text-anchor="middle">${escapeXml(loc.lagrangeTitle)}</text>
-      <text x="198" y="47" font-family="system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="400" fill="#94a3b8" text-anchor="middle">${escapeXml(loc.lagrangeDesc)}</text>
 
-      <g transform="translate(10, 72)">
+      <g transform="translate(10, 27)">
         <text x="0" y="0" font-family="'Courier New', monospace" font-size="10.5" font-weight="700" fill="#64748b">${escapeXml(statusLabel)}: <tspan fill="#cbd5e1">${escapeXml(statusVal.trim())}</tspan></text>
         <text x="210" y="0" font-family="'Courier New', monospace" font-size="10.5" font-weight="700" fill="#64748b">${escapeXml(cohesionLabel)}: <tspan fill="#cbd5e1">${escapeXml(cohesionVal.trim())}</tspan></text>
         
@@ -951,15 +924,8 @@ export function generateOGSvg(data: OGCardData): string {
 
   let cardInnerContent = "";
   if (!imagePath) {
-    // If no image, display the real Lagrange simulation
-    cardInnerContent = `
-      ${renderRealLagrangeSimulation()}
-      <g transform="translate(24, 375)">
-        <line x1="0" y1="0" x2="397" y2="0" stroke="#ffffff" stroke-opacity="0.08" stroke-width="1"/>
-        <text x="198" y="28" font-family="'Courier New', monospace" font-size="13" font-weight="700" fill="#e2e8f0" letter-spacing="1.5" text-anchor="middle">${escapeXml(loc.lagrangeTitle)}</text>
-        <text x="198" y="47" font-family="system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="400" fill="#94a3b8" text-anchor="middle">${escapeXml(loc.lagrangeDesc)}</text>
-      </g>
-    `;
+    // Without telemetry, center the orbit below the card header.
+    cardInnerContent = renderRealLagrangeSimulation(276);
   } else {
     // Themed artwork frame (image composited at left: 709, top: 120, w: 397, h: 265)
     cardInnerContent = `

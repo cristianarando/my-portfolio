@@ -18,7 +18,7 @@
 
 The cosmic visual language of my portfolio reflects a genuine fascination with the universe — its silence, its scale, and how little humanity truly knows about it. Phenomena such as black holes, exoplanets, wormholes, and constellations captivate me because they exist right at the boundary between rigorous mathematical structure and profound mystery, much like exploring and designing complex software systems.
 
-That astronomical symbolism is woven directly into the portfolio's architecture: each technical skill group is mapped to a real celestial constellation — such as Cygnus for languages, Lyra for frontend, Ursa Major for backend, and Cassiopeia for databases — and my Lagrange Equilibrium simulation nods to orbital Lagrange points (L1 through L5) as a metaphor for balancing precision, adaptability, insight, systems thinking, and autonomy in engineering.
+That astronomical symbolism is woven directly into the portfolio's architecture: each technical skill group is mapped to a real celestial constellation — such as Cygnus for languages, Lyra for frontend, Ursa Major for backend, and Cassiopeia for databases — and my orbital simulation uses the five Lagrange points (L1 through L5) as a metaphor for balancing precision, adaptability, insight, systems thinking, and autonomy in engineering.
 
 ## Favourite Author & Impactful Books
 

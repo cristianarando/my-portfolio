@@ -35,7 +35,7 @@
 
 ### 🏠 Portfolio & Personal Brand
 
-- **Hero Section** — Cosmic-themed landing with an interactive Lagrange equilibrium SVG visualization, particle star field, shooting stars, and mouse-tracking nebula spotlight
+- **Hero Section** — Cosmic-themed landing with an interactive SVG orbit, five labeled Lagrange points, a particle star field, shooting stars, and a mouse-tracking nebula spotlight
 - **About Section** — Professional bio with metrics dashboard (years of experience, areas of passion, strategic thinking)
 - **Experience Timeline** — Interactive DaisyUI timeline with responsibilities, tech stacks, and company links
 - **Projects Gallery** — Filterable project cards with category filtering (Frontend/Backend/Fullstack), search, sorting, pagination, and grid/list toggle

@@ -79,11 +79,7 @@ function createFixture(t, sampled = false) {
   const dom = new JSDOM(
     `<!doctype html><html lang="en"><body>
       <div id="lagrange-container">
-        <div
-          class="lagrange-card"
-          data-default-title="LAGRANGE_EQUILIBRIUM"
-          data-default-desc="The fundamental forces balancing my engineering"
-        >
+        <div class="lagrange-card">
           <button type="button" data-lagrange-reset>↺</button>
           <svg data-lagrange-svg aria-label="Live orbit" data-sample-hint="Sample arc" viewBox="-58 -8 316 216">
             <line class="line-element line-L2" />
@@ -94,15 +90,13 @@ function createFixture(t, sampled = false) {
             <circle data-lagrange-probe-glow cx="0" cy="0" r="4" />
             <circle data-lagrange-probe cx="0" cy="0" r="2" />
             </g>
-            <g class="lagrange-node" data-id="L1" data-title="L1: PRECISION" data-desc="Exact execution"></g>
-            <g class="lagrange-node" data-id="L2" data-title="L2: ADAPTABILITY" data-desc="Expanding capabilities"></g>
+            <g class="lagrange-node" data-id="L1"></g>
+            <g class="lagrange-node" data-id="L2"></g>
             <g class="lagrange-node" data-id="L3"></g>
             <g class="lagrange-node" data-id="L5"></g>
-            <g class="lagrange-node" data-id="L4" data-title="L4: SYSTEM_THINKING" data-desc="Holistic stability"></g>
+            <g class="lagrange-node" data-id="L4"></g>
             <g class="lagrange-label" data-lagrange-label="L2" aria-hidden="true"><text>L2 Adaptability</text></g>
           </svg>
-          <span class="system-status-title">LAGRANGE_EQUILIBRIUM</span>
-          <span class="system-status-desc">The fundamental forces balancing my engineering</span>
           <span data-lagrange-jacobi>3.000</span>
           <span data-lagrange-regime>RK4 · L4_TROJAN</span>
         </div>
@@ -172,6 +166,28 @@ function createFixture(t, sampled = false) {
   return { dom, card, svg, $, frames, controller, compact, reduced };
 }
 
+test("hover and focus highlight the point and its label without rewriting chart text", (t) => {
+  const { card, $, controller, dom } = createFixture(t);
+  setupLagrangeSimulation(card, controller.signal);
+  const node = $("[data-id='L2']");
+  const label = $("[data-lagrange-label='L2']");
+  const initial = card.textContent;
+  for (const [target, enter, leave] of [
+    [node, "mouseenter", "mouseleave"],
+    [label, "mouseenter", "mouseleave"],
+    [node, "focus", "blur"],
+  ]) {
+    target.dispatchEvent(new dom.window.Event(enter));
+    assert.ok(label.hasAttribute("data-lit") && node.hasAttribute("data-lit"));
+    assert.equal(card.textContent, initial);
+    target.dispatchEvent(new dom.window.Event(leave));
+    assert.ok(
+      !label.hasAttribute("data-lit") && !node.hasAttribute("data-lit"),
+    );
+    assert.equal(card.textContent, initial);
+  }
+});
+
 test("setupLagrangeSimulation initializes L4 orbit, switches regimes, injects custom SVG probes, and resets", (t) => {
   const { dom, card, svg, $, frames, controller } = createFixture(t);
   setupLagrangeSimulation(card, controller.signal);
@@ -193,10 +209,7 @@ test("setupLagrangeSimulation initializes L4 orbit, switches regimes, injects cu
     $("[data-lagrange-regime]").textContent.trim(),
     "RK4 · L2_EPICYCLE",
   );
-  assert.equal(
-    $(".system-status-title").textContent.trim(),
-    "L2: ADAPTABILITY",
-  );
+  assert.ok($("[data-lagrange-label='L2']").hasAttribute("data-lit"));
   assert.ok($(".contour-L2").classList.contains("contour-active"));
 
   const l2Trail = $("[data-lagrange-trail]").getAttribute("points");
@@ -217,10 +230,7 @@ test("setupLagrangeSimulation initializes L4 orbit, switches regimes, injects cu
   assert.equal($("[data-lagrange-probe]").getAttribute("cx"), "60.00");
   assert.equal($("[data-lagrange-probe]").getAttribute("cy"), "75.00");
   assert.equal($("[data-lagrange-trail]").getAttribute("points"), "60.0,75.0");
-  assert.equal(
-    $(".system-status-title").textContent.trim(),
-    "LAGRANGE_EQUILIBRIUM",
-  );
+  assert.equal($("[data-lit]"), null);
 
   // 4. Reset button restores L4 orbit cleanly
   $("[data-lagrange-reset]").click();
@@ -284,7 +294,7 @@ test("compact orbits replay five sampled RK4 arcs with no solver frames", (t) =>
       $("[data-lagrange-label] text").dispatchEvent(
         new window.MouseEvent("click", { bubbles: true }),
       );
-      assert.equal($(".system-status-title").textContent, "L2: ADAPTABILITY");
+      assert.ok($("[data-lagrange-label]").hasAttribute("data-lit"));
     } else {
       node.dispatchEvent(
         new window.KeyboardEvent("keydown", {

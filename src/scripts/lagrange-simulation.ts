@@ -239,11 +239,8 @@ export function setupLagrangeSimulation(
   if (signal.aborted) return;
   const compact = window.matchMedia(SAMPLE_MEDIA);
   const display = createOrbitDisplay(card, compact, signal);
-  const panel = card.querySelector<HTMLElement>(".lagrange-card");
   const svg = card.querySelector<SVGSVGElement>("[data-lagrange-svg]");
   const liveHint = svg?.getAttribute("aria-label") ?? "";
-  const title = card.querySelector<HTMLElement>(".system-status-title");
-  const description = card.querySelector<HTMLElement>(".system-status-desc");
   const nodes = Array.from(
     card.querySelectorAll<SVGGElement>(".lagrange-node"),
   );
@@ -262,12 +259,6 @@ export function setupLagrangeSimulation(
     const node = nodeFor(id);
     if (id) card.style.setProperty("--active-color", COLOR_MAP[id]);
     else card.style.removeProperty("--active-color");
-    if (title)
-      title.textContent =
-        node?.dataset.title ?? panel?.dataset.defaultTitle ?? "";
-    if (description)
-      description.textContent =
-        node?.dataset.desc ?? panel?.dataset.defaultDesc ?? "";
     nodes.forEach((item) => {
       item.classList.toggle("node-inactive", !!id && item !== node);
       item.toggleAttribute("data-lit", item === node);

@@ -51,7 +51,7 @@ All fonts are self-hosted via Fontsource WOFF2 packages (zero external font CDNs
 - **Desktop spotlight & tilt (`@media (pointer: fine) and (hover: hover)`):** `[data-spotlight="true"]` illuminates a subtle radial `1px` border highlight (`--color-primary` at 32% mix); `[data-tilt]` and `[data-magnetic]` run exclusively on fine-pointer desktop devices so mobile GPUs are never taxed.
 - **Orbital SVG watermarks:** Low-opacity monochrome dashed circular paths (`opacity-10` to `opacity-25`, `pointer-events-none`) anchor section headers, telemetry stat cards, and Mission Dossier banners without obscuring copy.
 - **Workstation Blueprint (`/uses/`):** Ultra-minimalist single Fastfetch telemetry card paired with strictly selected public repository pills — avoid multi-grid hardware/software clutter.
-- **Desktop vs. mobile boundaries:** Heavy WebGL/Three.js scenes and the interactive SVG Lagrange field remain hidden on small viewports (`hidden md:flex` for Lagrange; fine-pointer desktop only for canvas scenes) to prevent mobile RAM spikes and audio glitches.
+- **Responsive motion** — The five labeled Lagrange points stay visible at every width. Desktop runs the live RK4 solver. Phones replay precomputed trajectories. Heavy WebGL scenes require a fine pointer on desktop.
 
 ---
 

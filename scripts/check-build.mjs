@@ -226,10 +226,15 @@ function checkLagrange(route, document) {
   assert.equal(labels.length, 5, `${route}: five Lagrange labels`);
   const copy = ui[document.documentElement.lang];
   for (let i = 1; i <= 5; i++) {
-    const label = charts[0].querySelector(`[data-lagrange-label="L${i}"] text`);
-    assert.ok(
-      label?.textContent.includes(copy[`lagrange.v${i}.label`]),
-      `${route}: L${i} shows its principle`,
+    const id = `L${i}`;
+    const label = charts[0].querySelector(`[data-lagrange-label="${id}"] text`);
+    const point = charts[0].querySelector(`[data-id="${id}"]`);
+    const name = `${id} ${copy[`lagrange.v${i}.label`]}`;
+    assert.equal(label?.textContent.trim(), name, `${route}: ${id} label`);
+    assert.equal(
+      point?.getAttribute("aria-label"),
+      name,
+      `${route}: ${id} matches its visible label`,
     );
   }
 }

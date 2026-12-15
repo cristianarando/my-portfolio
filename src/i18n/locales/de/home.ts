@@ -122,29 +122,20 @@ export const home = {
     "Eine detaillierte Liste der Hardware, Software und Tools, die ich täglich verwende, um Softwaresysteme zu entwickeln.",
   "uses.back": "Zurück zum Start",
 
-  "lagrange.equilibrium": "ORBITAL.RESONANZ",
+  "lagrange.resonance": "ORBITAL.RESONANZ",
   "lagrange.active": "AKTIV",
   "lagrange.sample": "Beispiel",
   "lagrange.sampleHint":
-    "Wähle einen Punkt, um das zugehörige Prinzip und eine mit RK4 vorausberechnete Bahn zu sehen.",
-  "lagrange.title": "LAGRANGE-TOPOLOGIE",
-  "lagrange.desc":
-    "Ausgleich komplexer Systeme durch architektonische Stabilität",
+    "Wähle einen Punkt, um seine mit RK4 vorausberechnete Bahn zu sehen.",
   "lagrange.status": "ORBIT: STABIL",
   "lagrange.drift": "STÖRUNG: < 0.1%",
   "lagrange.integrity": "SCHWERKRAFT_TRICHTER: NOMINAL",
   "lagrange.version": "SYS.REV: 04",
   "lagrange.v1.label": "Präzision",
-  "lagrange.v1.desc": "Exakte Ausführung am Wendepunkt",
   "lagrange.v2.label": "Anpassungsfähigkeit",
-  "lagrange.v2.desc": "Erweiterung der Fähigkeiten über Grenzen hinaus",
   "lagrange.v3.label": "Einblick",
-  "lagrange.v3.desc":
-    "Betrachtung der Architektur aus verborgenen Blickwinkeln",
   "lagrange.v4.label": "Systemisches Denken",
-  "lagrange.v4.desc": "Ganzheitliche Stabilität durch vernetztes Design",
   "lagrange.v5.label": "Autonomie",
-  "lagrange.v5.desc": "Selbsterhaltender und unabhängiger Betrieb",
 
   "404.title": "Seite nicht gefunden",
   "404.subtitle":

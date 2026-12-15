@@ -72,21 +72,21 @@ async function generateManifestScreenshot() {
   <rect x="348" y="575" width="184" height="52" rx="12" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1.5"/>
   <text x="440" y="607" fill="#f4f4f6" font-family="Inter, system-ui, sans-serif" font-size="17" font-weight="700" text-anchor="middle">${ctaSecondary}</text>
 
-  <!-- Right Column: Lagrange Equilibrium Card -->
+  <!-- Right column: orbital chart -->
   <rect x="1220" y="210" width="490" height="540" rx="24" fill="rgba(24,24,30,0.85)" stroke="rgba(255,255,255,0.12)" stroke-width="1.5"/>
   <text x="1256" y="254" fill="#a1a1aa" font-family="monospace" font-size="12" letter-spacing="1.5">ORBITAL.RESONANCE // ACTIVE</text>
   <text x="1615" y="254" fill="#a1a1aa" font-family="monospace" font-size="12">SYS.REV: 04</text>
 
-  <circle cx="1465" cy="455" r="145" fill="none" stroke="rgba(167,139,250,0.22)" stroke-width="1.5" stroke-dasharray="6 6"/>
-  <circle cx="1465" cy="455" r="88" fill="none" stroke="rgba(56,189,248,0.3)" stroke-width="1.5"/>
-  <circle cx="1465" cy="455" r="24" fill="rgba(167,139,250,0.25)" stroke="#c4b5fd" stroke-width="2"/>
-  <circle cx="1320" cy="455" r="6" fill="#38bdf8"/>
-  <circle cx="1610" cy="455" r="6" fill="#38bdf8"/>
-  <circle cx="1538" cy="330" r="6" fill="#a78bfa"/>
-  <circle cx="1538" cy="580" r="6" fill="#a78bfa"/>
+  <g transform="translate(1465, 489)">
+    <circle r="145" fill="none" stroke="rgba(167,139,250,0.22)" stroke-width="1.5" stroke-dasharray="6 6"/>
+    <circle r="88" fill="none" stroke="rgba(56,189,248,0.3)" stroke-width="1.5"/>
+    <circle r="24" fill="rgba(167,139,250,0.25)" stroke="#c4b5fd" stroke-width="2"/>
+    <circle cx="-145" r="6" fill="#38bdf8"/>
+    <circle cx="145" r="6" fill="#38bdf8"/>
+    <circle cx="73" cy="-125" r="6" fill="#a78bfa"/>
+    <circle cx="73" cy="125" r="6" fill="#a78bfa"/>
+  </g>
 
-  <text x="1465" y="655" fill="#e4e4e7" font-family="monospace" font-size="16" font-weight="700" letter-spacing="2" text-anchor="middle">LAGRANGE_EQUILIBRIUM</text>
-  <text x="1465" y="682" fill="#a1a1aa" font-family="Inter, system-ui, sans-serif" font-size="13" text-anchor="middle">The fundamental forces balancing my engineering</text>
   <text x="1256" y="724" fill="#71717a" font-family="monospace" font-size="11">SYSTEM: BALANCED</text>
   <text x="1560" y="724" fill="#71717a" font-family="monospace" font-size="11">COHESION: OPTIMAL</text>
 </svg>`;
