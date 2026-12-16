@@ -22,7 +22,8 @@ const COMPACT_MEDIA =
 const PROBE_MARGIN = 30;
 const PLANE_SIZE = 200;
 const VELOCITY_VECTOR_SCALE = 8;
-const MAX_FRAME_MS = 100;
+// Allow slow frames to catch up, but bound the work after a main-thread stall.
+const MAX_FRAME_MS = 250;
 const COMPACT_BATCH = STEPS_PER_SECOND / 30;
 
 function trailPoint({ x, y }: SvgPoint) {

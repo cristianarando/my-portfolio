@@ -341,6 +341,17 @@ for (const mode of ["compact", "wide"]) {
   });
 }
 
+test("slow compact frames catch up without replaying a long stall", (t) => {
+  const { card, $, frames, controller } = createFixture(t, true);
+  setupLagrangeSimulation(card, controller.signal);
+  const initial = createPresetOrbit("L4");
+  for (const time of [0, 123, 309, 500, 706, 837, 1000]) frames.tick(time);
+  assertProbe($, precomputeOrbitTrail(initial, TRAIL_STEPS + 180).finalState);
+  frames.tick(60000);
+  // A stall contributes at most 250 ms (45 steps, seven compact batches).
+  assertProbe($, precomputeOrbitTrail(initial, TRAIL_STEPS + 222).finalState);
+});
+
 test("resizing preserves the current preset, custom probe and remaining time", (t) => {
   const { card, svg, $, frames, controller, compact } = createFixture(t, true);
   setupLagrangeSimulation(card, controller.signal);
