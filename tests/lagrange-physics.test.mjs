@@ -417,3 +417,29 @@ test("reduced motion, page visibility and overlays suspend the same clock", (t) 
   compact.change(true);
   assert.equal(frames.pending.size, 0);
 });
+
+test("an escaping probe stops inside the SVG until a deliberate relaunch", (t) => {
+  const { card, svg, $, frames, controller, compact } = createFixture(t);
+  setupLagrangeSimulation(card, controller.signal);
+  svg.dispatchEvent(
+    new window.MouseEvent("click", {
+      bubbles: true,
+      clientX: 246,
+      clientY: 196,
+    }),
+  );
+  for (let i = 0; i < 100 && frames.pending.size; i++) frames.tick(i * 100);
+  assert.ok(card.hasAttribute("data-lag-edge"));
+  assert.ok(card.hasAttribute("data-lag-stopped"));
+  const y = Number($("[data-lagrange-probe]").getAttribute("cy"));
+  assert.ok(y > 202 && y <= 203, `last visible y: ${y}`);
+  assert.equal($("[data-lagrange-regime]").textContent, "RK4 · TEST_PROBE");
+  compact.change(true);
+  window.dispatchEvent(new window.Event("pageshow"));
+  assert.equal(frames.pending.size, 0);
+  $("[data-lagrange-reset]").click();
+  assert.ok(!card.hasAttribute("data-lag-edge"));
+  assert.ok(!card.hasAttribute("data-lag-stopped"));
+  assert.equal(frames.pending.size, 1);
+  assertProbe($, precomputeOrbitTrail(createPresetOrbit("L4")).finalState);
+});

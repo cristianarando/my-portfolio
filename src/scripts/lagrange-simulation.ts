@@ -18,9 +18,7 @@ type Regime = LagrangePointId | "CUSTOM";
 const DEFAULT_POINT = "L4";
 const COMPACT_MEDIA =
   "(width < 48rem), (pointer: coarse) and (height <= 520px) and (width < 64rem)";
-// Allow a probe to leave the 200-unit orbital plane briefly before recentering.
-const PROBE_MARGIN = 30;
-const PLANE_SIZE = 200;
+const PROBE_MARGIN = 5;
 const VELOCITY_VECTOR_SCALE = 8;
 // Allow slow frames to catch up, but bound the work after a main-thread stall.
 const MAX_FRAME_MS = 250;
@@ -61,25 +59,16 @@ function createOrbitDisplay(
   );
   const jacobi = card.querySelector<HTMLElement>("[data-lagrange-jacobi]");
   const hud = card.querySelector<HTMLElement>("[data-lagrange-regime]");
+  const bounds = card.querySelector<SVGSVGElement>("[data-lagrange-svg]")
+    ?.viewBox.baseVal;
 
   let state: OrbitalState;
   let history: string[];
-  let regime: Regime = DEFAULT_POINT;
+  let atEdge = false;
   let frame: number | undefined;
   let lastTime: number | undefined;
   let pendingSteps = 0;
   let running = false;
-
-  function setRegime(id: Regime, interactive = false) {
-    regime = id;
-    if (!hud) return;
-    scrambleElement(
-      hud,
-      REGIME_LABELS[id],
-      signal,
-      interactive && running && !compact.matches,
-    );
-  }
 
   function placeProbe(x: string, y: string) {
     dots.forEach((dot) => {
@@ -115,7 +104,13 @@ function createOrbitDisplay(
   }
 
   function load(id: Regime, initial: OrbitalState, interactive: boolean) {
-    setRegime(id, interactive);
+    scrambleElement(
+      hud,
+      REGIME_LABELS[id],
+      signal,
+      interactive && running && !compact.matches,
+    );
+    atEdge = false;
     const orbit = precomputeOrbitTrail(
       initial,
       id === "CUSTOM" ? 0 : TRAIL_STEPS,
@@ -125,22 +120,26 @@ function createOrbitDisplay(
     lastTime = undefined;
     pendingSteps = 0;
     draw();
+    syncClock();
   }
 
   function advance(steps: number) {
     for (let i = 0; i < steps; i++) {
-      state = stepCr3bpRk4(state);
-      const pt = synodicToSvg(state.x, state.y);
+      const next = stepCr3bpRk4(state);
+      const pt = synodicToSvg(next.x, next.y);
       if (
-        pt.x < -PROBE_MARGIN ||
-        pt.x > PLANE_SIZE + PROBE_MARGIN ||
-        pt.y < -PROBE_MARGIN ||
-        pt.y > PLANE_SIZE + PROBE_MARGIN
+        bounds &&
+        (pt.x < bounds.x + PROBE_MARGIN ||
+          pt.x > bounds.x + bounds.width - PROBE_MARGIN ||
+          pt.y < bounds.y + PROBE_MARGIN ||
+          pt.y > bounds.y + bounds.height - PROBE_MARGIN)
       ) {
-        const id = regime === "CUSTOM" ? DEFAULT_POINT : regime;
-        load(id, createPresetOrbit(id), false);
-        return;
+        // A free probe can escape. Keep its last visible position and telemetry
+        // until the user resets, picks a preset or launches another probe.
+        atEdge = true;
+        break;
       }
+      state = next;
       history.push(trailPoint(pt));
     }
     if (history.length > TRAIL_STEPS + 1)
@@ -149,6 +148,7 @@ function createOrbitDisplay(
   }
 
   function tick(now: number) {
+    frame = undefined;
     if (!running || signal.aborted) return;
     const elapsed = Math.min(now - (lastTime ?? now), MAX_FRAME_MS);
     lastTime = now;
@@ -161,18 +161,26 @@ function createOrbitDisplay(
       pendingSteps -= steps;
       advance(steps);
     }
-    frame = requestAnimationFrame(tick);
+    if (atEdge) syncClock();
+    else frame = requestAnimationFrame(tick);
   }
 
-  function setRunning(enabled: boolean) {
-    running = enabled;
-    if (!enabled) {
+  function syncClock() {
+    const stopped = !running || atEdge;
+    card.toggleAttribute("data-lag-stopped", stopped);
+    card.toggleAttribute("data-lag-edge", atEdge);
+    if (stopped) {
       if (frame !== undefined) cancelAnimationFrame(frame);
       frame = undefined;
       lastTime = undefined;
     } else if (frame === undefined) {
       frame = requestAnimationFrame(tick);
     }
+  }
+
+  function setRunning(enabled: boolean) {
+    running = enabled;
+    syncClock();
   }
 
   signal.addEventListener("abort", () => setRunning(false), { once: true });
@@ -269,9 +277,7 @@ export function setupLagrangeSimulation(
   }
 
   function syncMotion() {
-    const running = inView && !obscured;
-    card.toggleAttribute("data-lag-stopped", !running);
-    display.setRunning(running);
+    display.setRunning(inView && !obscured);
   }
 
   // Labels extend the pointer hit area. A single keyboard stop per principle

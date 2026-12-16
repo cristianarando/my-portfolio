@@ -123,6 +123,8 @@ export const home = {
 
   "lagrange.resonance": "ОРБИТАЛЬНЫЙ.РЕЗОНАНС",
   "lagrange.active": "АКТИВЕН",
+  "lagrange.paused": "Пауза",
+  "lagrange.edge": "На краю",
   "lagrange.compactHint":
     "Выбери точку от L1 до L5, чтобы проследить за движением зонда.",
   "lagrange.status": "ОРБИТА: СТАБИЛЬНА",

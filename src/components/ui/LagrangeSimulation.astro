@@ -126,10 +126,15 @@ const nodes = positions.map(({ index, ...position }) => {
         >
           ↺
         </button>
-        <div class="flex items-center gap-1.5">
-          <span class="orbit-dot w-1.5 h-1.5 rounded-full bg-success animate-ping"></span>
-          <span class="font-mono text-xs text-success tracking-wider uppercase">
-            {t("lagrange.active")}
+        <div class="orbit-status flex items-center gap-1.5">
+          <span class="orbit-dot w-1.5 h-1.5 rounded-full bg-current animate-ping"></span>
+          <span
+            class="font-mono text-xs tracking-wider uppercase"
+            role="status"
+          >
+            <span class="orbit-active">{t("lagrange.active")}</span>
+            <span class="orbit-paused">{t("lagrange.paused")}</span>
+            <span class="orbit-edge">{t("lagrange.edge")}</span>
           </span>
         </div>
       </div>
@@ -617,6 +622,33 @@ const nodes = positions.map(({ index, ...position }) => {
 
   .radar-sweep {
     animation: radar-sweep 5s linear infinite;
+  }
+
+  .orbit-status {
+    color: var(--color-success);
+  }
+
+  :global([data-theme="light"]) .orbit-status {
+    color: #196445;
+  }
+
+  [data-lag-stopped] .orbit-status {
+    color: var(--lag-metal);
+  }
+
+  [data-lag-stopped] .orbit-dot {
+    animation: none;
+  }
+
+  .orbit-paused,
+  .orbit-edge,
+  [data-lag-stopped] .orbit-active {
+    display: none;
+  }
+
+  [data-lag-stopped]:not([data-lag-edge]) .orbit-paused,
+  [data-lag-edge] .orbit-edge {
+    display: inline;
   }
 
   /* Let the viewBox size the chart independently of the telemetry. */

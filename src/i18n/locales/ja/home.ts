@@ -123,6 +123,8 @@ export const home = {
 
   "lagrange.resonance": "軌道.共鳴",
   "lagrange.active": "アクティブ",
+  "lagrange.paused": "一時停止",
+  "lagrange.edge": "範囲の端",
   "lagrange.compactHint":
     "L1〜L5を選ぶと、シミュレーションした軌道をたどれます。",
   "lagrange.status": "軌道: 安定",

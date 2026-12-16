@@ -124,6 +124,8 @@ export const home = {
 
   "lagrange.resonance": "ORBITAL.RESONANZ",
   "lagrange.active": "AKTIV",
+  "lagrange.paused": "Pause",
+  "lagrange.edge": "Am Rand",
   "lagrange.compactHint":
     "Wähle einen Punkt von L1 bis L5, um die simulierte Bahn zu verfolgen.",
   "lagrange.status": "ORBIT: STABIL",

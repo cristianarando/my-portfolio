@@ -131,6 +131,8 @@ export const home = {
 
   "lagrange.resonance": "ORBITAL.RESONANCE",
   "lagrange.active": "ACTIVE",
+  "lagrange.paused": "Paused",
+  "lagrange.edge": "At edge",
   "lagrange.compactHint": "Choose L1–L5 to follow a simulated orbit.",
   "lagrange.status": "SYSTEM: BALANCED",
   "lagrange.drift": "FOCUS: ABSOLUTE",
