@@ -123,9 +123,8 @@ export const home = {
 
   "lagrange.resonance": "ОРБИТАЛЬНЫЙ.РЕЗОНАНС",
   "lagrange.active": "АКТИВЕН",
-  "lagrange.sample": "Пример",
-  "lagrange.sampleHint":
-    "Выбери точку, чтобы увидеть её траекторию, заранее рассчитанную методом RK4.",
+  "lagrange.compactHint":
+    "Выбери точку от L1 до L5, чтобы проследить за движением зонда.",
   "lagrange.status": "ОРБИТА: СТАБИЛЬНА",
   "lagrange.drift": "ВОЗМУЩЕНИЕ: < 0.1%",
   "lagrange.integrity": "ГРАВИТАЦИОННЫЙ_КОЛОДЕЦ: НОМИНАЛ",

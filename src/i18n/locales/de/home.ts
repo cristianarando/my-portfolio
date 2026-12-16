@@ -124,9 +124,8 @@ export const home = {
 
   "lagrange.resonance": "ORBITAL.RESONANZ",
   "lagrange.active": "AKTIV",
-  "lagrange.sample": "Beispiel",
-  "lagrange.sampleHint":
-    "Wähle einen Punkt, um seine mit RK4 vorausberechnete Bahn zu sehen.",
+  "lagrange.compactHint":
+    "Wähle einen Punkt von L1 bis L5, um die simulierte Bahn zu verfolgen.",
   "lagrange.status": "ORBIT: STABIL",
   "lagrange.drift": "STÖRUNG: < 0.1%",
   "lagrange.integrity": "SCHWERKRAFT_TRICHTER: NOMINAL",

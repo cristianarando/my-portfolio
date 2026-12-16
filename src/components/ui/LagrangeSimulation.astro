@@ -1,7 +1,12 @@
 ---
 import { useTranslations } from "../../i18n/utils";
 import { featureCopy } from "../../i18n/features";
-import { samplePresetOrbit } from "../../scripts/lagrange-physics";
+import {
+  computeJacobiConstant,
+  createPresetOrbit,
+  precomputeOrbitTrail,
+  synodicToSvg,
+} from "../../scripts/lagrange-physics";
 
 interface Props {
   class?: string;
@@ -11,6 +16,14 @@ const { class: className } = Astro.props;
 const { lang } = Astro.locals;
 const t = useTranslations(lang);
 const c = featureCopy(lang);
+
+// Match the first live frame even before the client script loads.
+const { finalState, svgTrail } = precomputeOrbitTrail(createPresetOrbit("L4"));
+const initial = synodicToSvg(finalState.x, finalState.y);
+const initialTrail = svgTrail
+  .filter((_, i) => i % 3 === 0)
+  .map(({ x, y }) => `${x.toFixed(1)},${y.toFixed(1)}`)
+  .join(" ");
 
 // All coordinates are in the original orbital plane. The viewBox extends
 // either side for the leaders, leaving the physics coordinates unchanged.
@@ -82,7 +95,6 @@ const nodes = positions.map(({ index, ...position }) => {
     ...position,
     id,
     label: t(`lagrange.v${index}.label`),
-    sample: samplePresetOrbit(id),
   };
 });
 ---
@@ -117,8 +129,7 @@ const nodes = positions.map(({ index, ...position }) => {
         <div class="flex items-center gap-1.5">
           <span class="orbit-dot w-1.5 h-1.5 rounded-full bg-success animate-ping"></span>
           <span class="font-mono text-xs text-success tracking-wider uppercase">
-            <span class="orbit-live">{t("lagrange.active")}</span>
-            <span class="orbit-sample">{t("lagrange.sample")}</span>
+            {t("lagrange.active")}
           </span>
         </div>
       </div>
@@ -130,7 +141,7 @@ const nodes = positions.map(({ index, ...position }) => {
         data-lagrange-svg
         class="text-primary cursor-crosshair"
         viewBox="-58 -8 316 216"
-        data-sample-hint={t("lagrange.sampleHint")}
+        data-compact-hint={t("lagrange.compactHint")}
         fill="none"
         role="group"
         aria-label={c.lagrangeHint}
@@ -432,35 +443,33 @@ const nodes = positions.map(({ index, ...position }) => {
             stroke-linecap="round"
             stroke-linejoin="round"
             class="opacity-70"
-            points=""
+            points={initialTrail}
           />
           <line
             data-lagrange-velocity
-            x1="125"
-            y1="57"
-            x2="128"
-            y2="57"
+            x1={initial.x}
+            y1={initial.y}
+            x2={initial.x + finalState.vx * 8}
+            y2={initial.y - finalState.vy * 8}
             stroke="currentColor"
             stroke-width="0.65"
             class="opacity-55"
           />
-          <g data-lagrange-sample-probe>
-            <circle
-              data-lagrange-probe-glow
-              cx="125"
-              cy="57"
-              r="4.2"
-              fill="currentColor"
-              class="opacity-25"
-            />
-            <circle
-              data-lagrange-probe
-              cx="125"
-              cy="57"
-              r="1.9"
-              fill="currentColor"
-            />
-          </g>
+          <circle
+            data-lagrange-probe-glow
+            cx={initial.x}
+            cy={initial.y}
+            r="4.2"
+            fill="currentColor"
+            class="opacity-25"
+          />
+          <circle
+            data-lagrange-probe
+            cx={initial.x}
+            cy={initial.y}
+            r="1.9"
+            fill="currentColor"
+          />
         </g>
 
         <!-- Lagrange Point Nodes (Crosshair Reticles with Gravitational Ripple Waves) -->
@@ -471,8 +480,6 @@ const nodes = positions.map(({ index, ...position }) => {
             role="button"
             tabindex="0"
             aria-label={`${node.id} ${node.label}`}
-            data-sample-points={node.sample.points}
-            data-sample-jacobi={node.sample.jacobi}
           >
             <circle cx={node.cx} cy={node.cy} r="13" fill="transparent" />
             <!-- Concentric Force Waves (Glow/potential lines rippling on hover) -->
@@ -564,7 +571,7 @@ const nodes = positions.map(({ index, ...position }) => {
         <span class="text-primary">
           {c.lagrangeJacobi}:{" "}
           <span data-lagrange-jacobi>
-            {nodes.find(({ id }) => id === "L4")?.sample.jacobi}
+            {computeJacobiConstant(finalState).toFixed(3)}
           </span>
         </span>
       </div>
@@ -610,9 +617,6 @@ const nodes = positions.map(({ index, ...position }) => {
 
   .radar-sweep {
     animation: radar-sweep 5s linear infinite;
-  }
-  .orbit-sample {
-    display: none;
   }
 
   /* Let the viewBox size the chart independently of the telemetry. */
@@ -789,7 +793,7 @@ const nodes = positions.map(({ index, ...position }) => {
     }
   }
 
-  /* Match SAMPLE_MEDIA in lagrange-simulation.ts for sampled RK4 playback. */
+  /* Match COMPACT_MEDIA in lagrange-simulation.ts. */
   @media (width < 48rem),
     (pointer: coarse) and (height <= 520px) and (width < 64rem) {
     #lagrange-container {
@@ -801,7 +805,6 @@ const nodes = positions.map(({ index, ...position }) => {
 
     .orbit-glow,
     .radar-sweep,
-    .orbit-live,
     [data-lagrange-velocity],
     .force-wave {
       display: none;
@@ -844,13 +847,8 @@ const nodes = positions.map(({ index, ...position }) => {
       height: 24px;
       opacity: 1;
     }
-    .orbit-sample {
-      display: inline;
-      color: var(--lag-metal);
-    }
     .orbit-dot {
       animation: none;
-      background: var(--lag-metal);
     }
 
     .svg-container {

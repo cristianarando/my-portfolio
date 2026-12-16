@@ -123,8 +123,8 @@ export const home = {
 
   "lagrange.resonance": "軌道.共鳴",
   "lagrange.active": "アクティブ",
-  "lagrange.sample": "サンプル",
-  "lagrange.sampleHint": "点を選ぶと、RK4で事前に計算した軌道が表示されます。",
+  "lagrange.compactHint":
+    "L1〜L5を選ぶと、シミュレーションした軌道をたどれます。",
   "lagrange.status": "軌道: 安定",
   "lagrange.drift": "摂動: < 0.1%",
   "lagrange.integrity": "重力井戸: 正常",

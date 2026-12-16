@@ -4,9 +4,8 @@ import {
   computeJacobiConstant,
   createInjectedProbe,
   createPresetOrbit,
-  LIVE_SUBSTEPS,
   precomputeOrbitTrail,
-  sampleDurationMs,
+  STEPS_PER_SECOND,
   stepCr3bpRk4,
   synodicToSvg,
   TRAIL_STEPS,
@@ -17,12 +16,18 @@ import {
 
 type Regime = LagrangePointId | "CUSTOM";
 const DEFAULT_POINT = "L4";
-const SAMPLE_MEDIA =
+const COMPACT_MEDIA =
   "(width < 48rem), (pointer: coarse) and (height <= 520px) and (width < 64rem)";
 // Allow a probe to leave the 200-unit orbital plane briefly before recentering.
 const PROBE_MARGIN = 30;
 const PLANE_SIZE = 200;
 const VELOCITY_VECTOR_SCALE = 8;
+const MAX_FRAME_MS = 100;
+const COMPACT_BATCH = STEPS_PER_SECOND / 30;
+
+function trailPoint({ x, y }: SvgPoint) {
+  return `${x.toFixed(1)},${y.toFixed(1)}`;
+}
 
 const COLOR_MAP: Record<LagrangePointId, string> = {
   L1: "#3b82f6",
@@ -41,38 +46,12 @@ const REGIME_LABELS: Record<Regime, string> = {
   CUSTOM: "RK4 · TEST_PROBE",
 };
 
-// Equal RK4 time intervals have unequal lengths. Follow the probe with one
-// animated dash on the existing polyline, shrinking it at both turnarounds.
-function sampleTrailFrames(positions: number[][]) {
-  const distances = [0];
-  for (let i = 1; i < positions.length; i++) {
-    const [x, y] = positions[i];
-    const [px, py] = positions[i - 1];
-    distances.push(distances[i - 1] + Math.hypot(x - px, y - py));
-  }
-  const end = distances.length - 1;
-  const tail = Math.ceil(end / 4);
-  return Array.from({ length: end * 2 + 1 }, (_, i) => {
-    const forward = i <= end;
-    const head = forward ? i : 2 * end - i;
-    const span = Math.min(tail, head, end - head);
-    const start = forward ? head - span : head;
-    const length = distances[start + span] - distances[start];
-    return {
-      strokeDasharray: `${length}px ${distances[end] + 1}px`,
-      strokeDashoffset: `${-distances[start]}px`,
-    };
-  });
-}
-
-// One path, probe and telemetry readout shared by live integration and sample playback.
 function createOrbitDisplay(
   card: HTMLElement,
   compact: MediaQueryList,
   signal: AbortSignal,
 ) {
   const trail = card.querySelector<SVGPolylineElement>("[data-lagrange-trail]");
-  const probe = card.querySelector<SVGGElement>("[data-lagrange-sample-probe]");
   const dots = card.querySelectorAll<SVGCircleElement>(
     "[data-lagrange-probe], [data-lagrange-probe-glow]",
   );
@@ -83,18 +62,22 @@ function createOrbitDisplay(
   const hud = card.querySelector<HTMLElement>("[data-lagrange-regime]");
 
   let state: OrbitalState;
-  let history: SvgPoint[];
+  let history: string[];
   let regime: Regime = DEFAULT_POINT;
   let frame: number | undefined;
-  const sample: Animation[] = [];
+  let lastTime: number | undefined;
+  let pendingSteps = 0;
   let running = false;
 
   function setRegime(id: Regime, interactive = false) {
     regime = id;
     if (!hud) return;
-    if (interactive && running && !compact.matches)
-      scrambleElement(hud, REGIME_LABELS[id], signal);
-    else hud.textContent = REGIME_LABELS[id];
+    scrambleElement(
+      hud,
+      REGIME_LABELS[id],
+      signal,
+      interactive && running && !compact.matches,
+    );
   }
 
   function placeProbe(x: string, y: string) {
@@ -104,12 +87,12 @@ function createOrbitDisplay(
     });
   }
 
-  function drawLive() {
+  function draw() {
     const pos = synodicToSvg(state.x, state.y);
     const x = pos.x.toFixed(2);
     const y = pos.y.toFixed(2);
     placeProbe(x, y);
-    if (velocity) {
+    if (velocity && !compact.matches) {
       velocity.setAttribute("x1", x);
       velocity.setAttribute("y1", y);
       velocity.setAttribute(
@@ -121,27 +104,30 @@ function createOrbitDisplay(
         (pos.y - state.vy * VELOCITY_VECTOR_SCALE).toFixed(2),
       );
     }
-    trail?.setAttribute(
-      "points",
-      history.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" "),
-    );
+    // Keep the entire history across resizes, thinning only the displayed line.
+    const visible = compact.matches
+      ? history.filter((_, i) => (history.length - 1 - i) % 3 === 0)
+      : history;
+    trail?.setAttribute("points", visible.join(" "));
     const value = computeJacobiConstant(state).toFixed(3);
     if (jacobi && jacobi.textContent !== value) jacobi.textContent = value;
   }
 
-  function loadLive(id: LagrangePointId) {
-    const orbit = precomputeOrbitTrail(createPresetOrbit(id));
+  function load(id: Regime, initial: OrbitalState, interactive: boolean) {
+    setRegime(id, interactive);
+    const orbit = precomputeOrbitTrail(
+      initial,
+      id === "CUSTOM" ? 0 : TRAIL_STEPS,
+    );
     state = orbit.finalState;
-    history = orbit.svgTrail;
+    history = orbit.svgTrail.map(trailPoint);
+    lastTime = undefined;
+    pendingSteps = 0;
+    draw();
   }
 
-  function tick() {
-    if (compact.matches || !running || signal.aborted) {
-      frame = undefined;
-      return;
-    }
-    // Match the original three RK4 substeps per frame and re-center runaway probes.
-    for (let i = 0; i < LIVE_SUBSTEPS; i++) {
+  function advance(steps: number) {
+    for (let i = 0; i < steps; i++) {
       state = stepCr3bpRk4(state);
       const pt = synodicToSvg(state.x, state.y);
       if (
@@ -151,103 +137,53 @@ function createOrbitDisplay(
         pt.y > PLANE_SIZE + PROBE_MARGIN
       ) {
         const id = regime === "CUSTOM" ? DEFAULT_POINT : regime;
-        setRegime(id);
-        loadLive(id);
-        break;
+        load(id, createPresetOrbit(id), false);
+        return;
       }
-      history.push(pt);
-      if (history.length > TRAIL_STEPS + 1) history.shift();
+      history.push(trailPoint(pt));
     }
-    drawLive();
+    if (history.length > TRAIL_STEPS + 1)
+      history.splice(0, history.length - TRAIL_STEPS - 1);
+    draw();
+  }
+
+  function tick(now: number) {
+    if (!running || signal.aborted) return;
+    const elapsed = Math.min(now - (lastTime ?? now), MAX_FRAME_MS);
+    lastTime = now;
+    pendingSteps += (elapsed * STEPS_PER_SECOND) / 1000;
+    // Batch the same fixed RK4 steps on small displays. A tiny tolerance
+    // avoids deferring a full batch on fractional frame timestamps.
+    const batch = compact.matches ? COMPACT_BATCH : 1;
+    const steps = Math.floor((pendingSteps + 1e-7) / batch) * batch;
+    if (steps > 0) {
+      pendingSteps -= steps;
+      advance(steps);
+    }
     frame = requestAnimationFrame(tick);
-  }
-
-  function loadSample(node?: SVGElement) {
-    const points = node?.dataset.samplePoints;
-    if (!points || !probe) return;
-    trail?.setAttribute("points", points);
-    if (jacobi) jacobi.textContent = node.dataset.sampleJacobi ?? "";
-    const positions = points.split(" ");
-    // A representative still also works without the Web Animations API.
-    placeProbe("0", "0");
-    probe.setAttribute(
-      "transform",
-      `translate(${positions[Math.floor(positions.length / 2)]})`,
-    );
-  }
-
-  function playSample() {
-    const points = trail?.getAttribute("points");
-    if (!points || !probe?.animate || regime === "CUSTOM") return;
-    if (sample.length) {
-      for (const animation of sample) animation.play();
-      return;
-    }
-    const duration = sampleDurationMs(regime);
-    const positions = points
-      .split(" ")
-      .map((pair) => pair.split(",").map(Number));
-    const keyframes = positions.map(([x, y]) => ({
-      transform: `translate(${x}px, ${y}px)`,
-    }));
-    sample.push(
-      probe.animate(keyframes, {
-        duration,
-        direction: "alternate",
-        easing: "linear",
-        iterations: Infinity,
-      }),
-    );
-    if (trail?.animate) {
-      sample.push(
-        trail.animate(sampleTrailFrames(positions), {
-          duration: duration * 2,
-          iterations: Infinity,
-        }),
-      );
-    }
-  }
-
-  function stop() {
-    if (frame !== undefined) cancelAnimationFrame(frame);
-    frame = undefined;
-    for (const animation of sample) animation.pause();
-  }
-
-  function dispose() {
-    stop();
-    for (const animation of sample) animation.cancel();
-    sample.length = 0;
-    probe?.removeAttribute("transform");
   }
 
   function setRunning(enabled: boolean) {
     running = enabled;
-    if (!enabled) stop();
-    else if (compact.matches) playSample();
-    else if (frame === undefined) frame = requestAnimationFrame(tick);
+    if (!enabled) {
+      if (frame !== undefined) cancelAnimationFrame(frame);
+      frame = undefined;
+      lastTime = undefined;
+    } else if (frame === undefined) {
+      frame = requestAnimationFrame(tick);
+    }
   }
 
-  signal.addEventListener("abort", dispose, { once: true });
+  signal.addEventListener("abort", () => setRunning(false), { once: true });
 
   return {
     setRunning,
-    select(id: LagrangePointId, node?: SVGElement, interactive = false) {
-      if (sample.length || compact.matches) dispose();
-      setRegime(id, interactive);
-      if (compact.matches) loadSample(node);
-      else {
-        probe?.removeAttribute("transform");
-        loadLive(id);
-        drawLive();
-      }
-      setRunning(running);
+    draw,
+    select(id: LagrangePointId, interactive: boolean) {
+      load(id, createPresetOrbit(id), interactive);
     },
     inject(x: number, y: number) {
-      setRegime("CUSTOM", true);
-      state = createInjectedProbe(x, y);
-      history = [synodicToSvg(state.x, state.y)];
-      drawLive();
+      load("CUSTOM", createInjectedProbe(x, y), true);
     },
   };
 }
@@ -276,7 +212,7 @@ export function setupLagrangeSimulation(
   signal: AbortSignal,
 ) {
   if (signal.aborted) return;
-  const compact = window.matchMedia(SAMPLE_MEDIA);
+  const compact = window.matchMedia(COMPACT_MEDIA);
   const display = createOrbitDisplay(card, compact, signal);
   const svg = card.querySelector<SVGSVGElement>("[data-lagrange-svg]");
   const liveHint = svg?.getAttribute("aria-label") ?? "";
@@ -318,20 +254,17 @@ export function setupLagrangeSimulation(
 
   function select(id: LagrangePointId | null, interactive = true) {
     selected = id;
-    const point = id ?? DEFAULT_POINT;
-    display.select(point, nodeFor(point), interactive);
+    display.select(id ?? DEFAULT_POINT, interactive);
     highlight(id);
     if (interactive) playUiTick("tick");
   }
 
   function syncMode() {
-    card.toggleAttribute("data-lag-sample", compact.matches);
     if (svg)
       svg.setAttribute(
         "aria-label",
-        compact.matches ? (svg.dataset.sampleHint ?? liveHint) : liveHint,
+        compact.matches ? (svg.dataset.compactHint ?? liveHint) : liveHint,
       );
-    select(selected, false);
   }
 
   function syncMotion() {
@@ -389,7 +322,14 @@ export function setupLagrangeSimulation(
     .querySelector("[data-lagrange-reset]")
     ?.addEventListener("click", () => select(null), { signal });
 
-  compact.addEventListener?.("change", syncMode, { signal });
+  compact.addEventListener(
+    "change",
+    () => {
+      syncMode();
+      display.draw();
+    },
+    { signal },
+  );
   window.addEventListener(
     "monolith:open",
     () => {
@@ -407,6 +347,7 @@ export function setupLagrangeSimulation(
     { signal },
   );
   syncMode();
+  select(null, false);
   observeMotion(card, signal, (visible) => {
     inView = visible;
     syncMotion();

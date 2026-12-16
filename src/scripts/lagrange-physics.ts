@@ -25,8 +25,8 @@ const SVG_ORBIT_RADIUS = 50;
 
 const DEFAULT_DT = 0.01;
 export const TRAIL_STEPS = 240;
-export const LIVE_SUBSTEPS = 3;
-const REFERENCE_HZ = 60;
+// Preserve the original speed of three fixed steps per frame at 60 Hz.
+export const STEPS_PER_SECOND = 180;
 
 /**
  * Convert rotating synodic CR3BP coordinates into orbital SVG coordinates.
@@ -229,37 +229,4 @@ export function precomputeOrbitTrail(
     svgTrail.push(synodicToSvg(state.x, state.y, mu));
   }
   return { finalState: state, svgTrail };
-}
-
-// Pick a short, visible arc for each preset, with equally spaced time samples.
-// The Astro component runs this at build time. Mobile only replays the SVG points.
-const SAMPLE_WINDOWS: Record<LagrangePointId, [start: number, stride: number]> =
-  {
-    L1: [0, 16],
-    L2: [0, 15],
-    L3: [0, 10],
-    L4: [280, 28],
-    L5: [0, 36],
-  };
-
-const SAMPLE_SEGMENTS = 12;
-
-export function sampleDurationMs(id: LagrangePointId) {
-  const [, stride] = SAMPLE_WINDOWS[id];
-  return (1000 * SAMPLE_SEGMENTS * stride) / (LIVE_SUBSTEPS * REFERENCE_HZ);
-}
-
-export function samplePresetOrbit(id: LagrangePointId) {
-  const [start, stride] = SAMPLE_WINDOWS[id];
-  const segments = SAMPLE_SEGMENTS;
-  const initial = createPresetOrbit(id);
-  const { svgTrail } = precomputeOrbitTrail(initial, start + segments * stride);
-  const points = Array.from({ length: segments + 1 }, (_, index) => {
-    const { x, y } = svgTrail[start + index * stride];
-    return `${x.toFixed(2)},${y.toFixed(2)}`;
-  });
-  return {
-    points: points.join(" "),
-    jacobi: computeJacobiConstant(initial).toFixed(3),
-  };
 }

@@ -124,9 +124,8 @@ export const home = {
 
   "lagrange.resonance": "RESONANCIA.ORBITAL",
   "lagrange.active": "ACTIVO",
-  "lagrange.sample": "Muestra",
-  "lagrange.sampleHint":
-    "Elige un punto para ver su trayectoria precalculada con RK4.",
+  "lagrange.compactHint":
+    "Elige un punto de L1 a L5 para seguir la órbita simulada.",
   "lagrange.status": "SISTEMA: BALANCEADO",
   "lagrange.drift": "ENFOQUE: ABSOLUTO",
   "lagrange.integrity": "COHESIÓN: ÓPTIMA",

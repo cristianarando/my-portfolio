@@ -6,7 +6,8 @@ import {
   createInjectedProbe,
   createPresetOrbit,
   precomputeOrbitTrail,
-  samplePresetOrbit,
+  STEPS_PER_SECOND,
+  TRAIL_STEPS,
   stepCr3bpRk4,
   svgToSynodic,
   synodicToSvg,
@@ -68,7 +69,11 @@ test("all presets stay inside the chart with bounded Jacobi drift at two step si
       const initial = computeJacobiConstant(state);
       let drift = 0;
       let radius = 0;
-      for (let i = 0; i < (240 + 120 * 180) * refinement; i++) {
+      for (
+        let i = 0;
+        i < (TRAIL_STEPS + 120 * STEPS_PER_SECOND) * refinement;
+        i++
+      ) {
         state = stepCr3bpRk4(state, 0.01 / refinement);
         const { x, y } = synodicToSvg(state.x, state.y);
         radius = Math.max(radius, Math.hypot(x - 100, y - 100));
@@ -96,7 +101,7 @@ test("close launches preserve the Jacobi integral throughout 120 seconds", () =>
     let state = createInjectedProbe(x, y);
     const initial = computeJacobiConstant(state);
     let drift = 0;
-    for (let i = 0; i < 120 * 180; i++) {
+    for (let i = 0; i < 120 * STEPS_PER_SECOND; i++) {
       state = stepCr3bpRk4(state);
       drift = Math.max(drift, Math.abs(computeJacobiConstant(state) - initial));
     }
@@ -104,21 +109,19 @@ test("close launches preserve the Jacobi integral throughout 120 seconds", () =>
   }
 });
 
-function createFixture(t, sampled = false) {
+function createFixture(t, isCompact = false) {
   const dom = new JSDOM(
     `<!doctype html><html lang="en"><body>
       <div id="lagrange-container">
         <div class="lagrange-card">
           <button type="button" data-lagrange-reset>↺</button>
-          <svg data-lagrange-svg aria-label="Live orbit" data-sample-hint="Sample arc" viewBox="-58 -8 316 216">
+          <svg data-lagrange-svg aria-label="Live orbit" data-compact-hint="Select a point" viewBox="-58 -8 316 216">
             <line class="line-element line-L2" />
             <path class="contour-element contour-L2" />
             <polyline data-lagrange-trail points="" />
             <line data-lagrange-velocity x1="0" y1="0" x2="0" y2="0" />
-            <g data-lagrange-sample-probe>
             <circle data-lagrange-probe-glow cx="0" cy="0" r="4" />
             <circle data-lagrange-probe cx="0" cy="0" r="2" />
-            </g>
             <g class="lagrange-node" data-id="L1"></g>
             <g class="lagrange-node" data-id="L2"></g>
             <g class="lagrange-node" data-id="L3"></g>
@@ -142,11 +145,22 @@ function createFixture(t, sampled = false) {
         this.dispatchEvent(new dom.window.Event("change"));
       },
     });
-  const compact = media(sampled),
+  const compact = media(isCompact),
     reduced = media(false);
   dom.window.matchMedia = (query) =>
     query.includes("prefers-reduced-motion") ? reduced : compact;
-  const frames = { requested: 0, cancelled: 0 };
+  const pending = new Map();
+  const frames = {
+    requested: 0,
+    cancelled: 0,
+    tick(time) {
+      assert.equal(pending.size, 1, "exactly one animation loop");
+      const [id, callback] = pending.entries().next().value;
+      pending.delete(id);
+      callback(time);
+    },
+    pending,
+  };
   const originalGlobals = new Map();
   for (const key of [
     "window",
@@ -160,9 +174,14 @@ function createFixture(t, sampled = false) {
       configurable: true,
       value:
         key === "requestAnimationFrame"
-          ? () => ++frames.requested
+          ? (callback) => {
+              pending.set(++frames.requested, callback);
+              return frames.requested;
+            }
           : key === "cancelAnimationFrame"
-            ? () => ++frames.cancelled
+            ? (id) => {
+                if (pending.delete(id)) frames.cancelled++;
+              }
             : dom.window[key],
     });
   }
@@ -175,12 +194,6 @@ function createFixture(t, sampled = false) {
     width: 316,
     height: 216,
   });
-  for (const node of card.querySelectorAll(".lagrange-node")) {
-    const { points, jacobi } = samplePresetOrbit(node.dataset.id);
-    node.dataset.samplePoints = points;
-    node.dataset.sampleJacobi = jacobi;
-  }
-
   const controller = new dom.window.AbortController();
   const $ = (selector) => card.querySelector(selector);
 
@@ -280,112 +293,116 @@ test("setupLagrangeSimulation initializes L4 orbit, switches regimes, injects cu
   assert.equal(frames.requested, 2, "a disposed orbit stays stopped");
 });
 
-test("compact orbits replay five sampled RK4 arcs with no solver frames", (t) => {
-  const { card, svg, $, frames, controller, reduced, compact } = createFixture(
+function assertProbe($, state) {
+  const pos = synodicToSvg(state.x, state.y);
+  for (const selector of [
+    "[data-lagrange-probe]",
+    "[data-lagrange-probe-glow]",
+  ]) {
+    assert.equal($(selector).getAttribute("cx"), pos.x.toFixed(2));
+    assert.equal($(selector).getAttribute("cy"), pos.y.toFixed(2));
+  }
+  const trail = $("[data-lagrange-trail]").getAttribute("points").split(" ");
+  assert.equal(trail.at(-1), `${pos.x.toFixed(1)},${pos.y.toFixed(1)}`);
+  assert.equal(
+    $("[data-lagrange-jacobi]").textContent,
+    computeJacobiConstant(state).toFixed(3),
+  );
+}
+
+for (const mode of ["compact", "wide"]) {
+  test(`${mode} orbits follow forward RK4 time at 30, 60 and 120 Hz`, (t) => {
+    const { card, $, frames, controller } = createFixture(
+      t,
+      mode === "compact",
+    );
+    setupLagrangeSimulation(card, controller.signal);
+    let now = 0;
+    for (const id of points) {
+      const reference = precomputeOrbitTrail(createPresetOrbit(id)).finalState;
+      for (const hz of [30, 60, 120]) {
+        $(`[data-id="${id}"]`).dispatchEvent(
+          new window.MouseEvent("click", { bubbles: true }),
+        );
+        let state = reference;
+        frames.tick(now);
+        assertProbe($, state);
+        // Compare every 1/30 s, including both sides of the old turnarounds.
+        for (let i = 1; i <= hz * 10; i++) {
+          frames.tick(now + (i * 1000) / hz);
+          if (i % (hz / 30) === 0) {
+            for (let j = 0; j < 6; j++) state = stepCr3bpRk4(state);
+            assertProbe($, state);
+          }
+        }
+        now += 10000;
+      }
+    }
+  });
+}
+
+test("resizing preserves the current preset, custom probe and remaining time", (t) => {
+  const { card, svg, $, frames, controller, compact } = createFixture(t, true);
+  setupLagrangeSimulation(card, controller.signal);
+  assert.equal(svg.getAttribute("aria-label"), "Select a point");
+  $("[data-lagrange-label] text").dispatchEvent(
+    new window.MouseEvent("click", { bubbles: true }),
+  );
+  const l2 = createPresetOrbit("L2");
+  frames.tick(0);
+  frames.tick(50);
+  svg.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+  assertProbe($, precomputeOrbitTrail(l2, TRAIL_STEPS + 6).finalState);
+  compact.change(false);
+  assert.equal(svg.getAttribute("aria-label"), "Live orbit");
+  frames.tick(100);
+  assertProbe($, precomputeOrbitTrail(l2, TRAIL_STEPS + 18).finalState);
+  svg.dispatchEvent(
+    new window.MouseEvent("click", {
+      bubbles: true,
+      clientX: 118,
+      clientY: 83,
+    }),
+  );
+  const probe = createInjectedProbe(60, 75);
+  frames.tick(110);
+  frames.tick(210);
+  compact.change(true);
+  assertProbe($, precomputeOrbitTrail(probe, 18).finalState);
+  frames.tick(310);
+  compact.change(false);
+  assertProbe($, precomputeOrbitTrail(probe, 36).finalState);
+  assert.equal($("[data-lagrange-regime]").textContent, "RK4 · TEST_PROBE");
+});
+
+test("reduced motion, page visibility and overlays suspend the same clock", (t) => {
+  const { card, $, frames, controller, reduced, compact } = createFixture(
     t,
     true,
   );
-  const probe = $("[data-lagrange-sample-probe]");
-  const trail = $("[data-lagrange-trail]");
-  const path = () => trail.getAttribute("points");
-  const steps = { L1: 192, L2: 180, L3: 120, L4: 336, L5: 432 };
-  let animation, dash;
-  function animate(keyframes, options) {
-    return {
-      keyframes,
-      options,
-      state: "running",
-      pause() {
-        this.state = "paused";
-      },
-      play() {
-        this.state = "running";
-      },
-      cancel() {
-        this.state = "cancelled";
-      },
-    };
-  }
-  probe.animate = (...args) => (animation = animate(...args));
-  trail.animate = (...args) => (dash = animate(...args));
   reduced.change(true);
   setupLagrangeSimulation(card, controller.signal);
-  assert.ok(card.hasAttribute("data-lag-sample"));
-  assert.equal(svg.getAttribute("aria-label"), "Sample arc");
-  assert.equal(path(), samplePresetOrbit("L4").points);
-  assert.ok(probe.hasAttribute("transform"));
-  assert.equal(animation, undefined);
-  assert.equal(dash, undefined);
+  assert.equal(frames.pending.size, 0);
+  const l4 = createPresetOrbit("L4");
+  assertProbe($, precomputeOrbitTrail(l4).finalState);
   reduced.change(false);
-  assert.equal(animation.options.direction, "alternate");
-  assert.equal(animation.options.iterations, Infinity);
-
-  for (const id of ["L1", "L2", "L3", "L4", "L5"]) {
-    const old = animation;
-    const oldDash = dash;
-    const node = $(`[data-id="${id}"]`);
-    if (id === "L2") {
-      $("[data-lagrange-label] text").dispatchEvent(
-        new window.MouseEvent("click", { bubbles: true }),
-      );
-      assert.ok($("[data-lagrange-label]").hasAttribute("data-lit"));
-    } else {
-      node.dispatchEvent(
-        new window.KeyboardEvent("keydown", {
-          key: id === "L1" ? "Enter" : " ",
-        }),
-      );
-    }
-    assert.ok(node.hasAttribute("data-lit"));
-    assert.equal(old.state, "cancelled");
-    assert.equal(oldDash.state, "cancelled");
-    const { points, jacobi } = samplePresetOrbit(id);
-    assert.equal(path(), points);
-    assert.equal(animation.keyframes.length, 13);
-    assert.equal(animation.options.duration, (1000 * steps[id]) / 180);
-    assert.equal(animation.options.easing, "linear");
-    assert.equal(dash.options.duration, 2 * animation.options.duration);
-    assert.equal(dash.keyframes.length, 25);
-    for (const i of [0, 12, 24]) {
-      assert.equal(parseFloat(dash.keyframes[i].strokeDasharray), 0);
-    }
-    assert.ok(parseFloat(dash.keyframes[6].strokeDasharray) > 0);
-    assert.ok(parseFloat(dash.keyframes[18].strokeDasharray) > 0);
-    assert.equal($("[data-lagrange-jacobi]").textContent, jacobi);
-    assert.equal(
-      jacobi,
-      computeJacobiConstant(createPresetOrbit(id)).toFixed(3),
-    );
-  }
-
-  svg.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
-  assert.equal(
-    path(),
-    samplePresetOrbit("L5").points,
-    "empty taps cannot inject probes",
-  );
-  $("[data-lagrange-reset]").click();
-  assert.equal(path(), samplePresetOrbit("L4").points);
+  frames.tick(0);
+  frames.tick(100);
+  const notify = (type) => window.dispatchEvent(new window.Event(type));
+  notify("pagehide");
+  notify("monolith:open");
+  notify("pageshow");
+  assert.equal(frames.pending.size, 0);
+  notify("monolith:close");
+  frames.tick(60000);
+  assertProbe($, precomputeOrbitTrail(l4, TRAIL_STEPS + 18).finalState);
+  frames.tick(60100);
   reduced.change(true);
-  assert.equal(animation.state, "paused");
-  assert.equal(dash.state, "paused");
+  compact.change(false);
+  assertProbe($, precomputeOrbitTrail(l4, TRAIL_STEPS + 36).finalState);
+  assert.equal(frames.pending.size, 0);
   reduced.change(false);
-  assert.equal(animation.state, "running");
-  assert.equal(dash.state, "running");
-  assert.equal(frames.requested, 0);
-
-  compact.change(false);
-  assert.equal(svg.getAttribute("aria-label"), "Live orbit");
-  assert.ok(!probe.hasAttribute("transform"));
-  assert.equal(animation.state, "cancelled");
-  assert.equal(dash.state, "cancelled");
-  assert.equal(frames.requested, 1);
-  compact.change(true);
-  assert.equal(frames.cancelled, 1);
-  assert.equal(animation.state, "running");
   controller.abort();
-  assert.equal(animation.state, "cancelled");
-  assert.equal(dash.state, "cancelled");
-  compact.change(false);
-  assert.equal(frames.requested, 1);
+  compact.change(true);
+  assert.equal(frames.pending.size, 0);
 });
