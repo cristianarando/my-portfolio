@@ -6,6 +6,26 @@ export const certifications: CertificationCategory[] = [
     name: "Inteligencia Artificial",
     items: [
       {
+        id: "udemy-ai-agentic-track",
+        title: "AI Engineer Agentic Track: The Complete Agent & MCP Course",
+        institution: "Udemy Business",
+        date: "Diciembre 2026",
+        description:
+          "Curso de 21 horas sobre cómo crear agentes de IA y conectarlos con herramientas mediante el protocolo de contexto de modelos (MCP).",
+        link: "https://drive.google.com/file/d/1eVLnHOcbIXxFTfwmGg6FQs-Ezq6JqnLE/view",
+        logo: "/src/assets/images/certs/udemy.webp",
+      },
+      {
+        id: "udemy-ai-sdlc",
+        title: "AI SDLC: The AI-Native Software Engineer in the Agentic Era",
+        institution: "Udemy Business",
+        date: "Diciembre 2026",
+        description:
+          "Curso de 10 horas sobre el uso de agentes de IA a lo largo del ciclo de vida del desarrollo de software (SDLC).",
+        link: "https://drive.google.com/file/d/1njVOHavFaC60240ZiUWwS8Ki9Q0ia2ut/view",
+        logo: "/src/assets/images/certs/udemy.webp",
+      },
+      {
         id: "anthropic-ai-fluency",
         title: "AI Fluency for Small Businesses",
         institution: "Anthropic Education",
@@ -108,6 +128,26 @@ export const certifications: CertificationCategory[] = [
     name: "Seguridad Web",
     items: [
       {
+        id: "udemy-ai-security",
+        title: "AI Security: Secure AI Agents, LLM Apps & Coding Agents",
+        institution: "Udemy Business",
+        date: "Diciembre 2026",
+        description:
+          "Curso de 2 horas sobre la protección de agentes de IA, aplicaciones con grandes modelos de lenguaje (LLM) y agentes de programación.",
+        link: "https://drive.google.com/file/d/1JKeM-kn1qeNCAdwnH9oYgLKxz_tkCJ5r/view",
+        logo: "/src/assets/images/certs/udemy.webp",
+      },
+      {
+        id: "udemy-iso-27001",
+        title: "ISO/IEC 27001:2022 Lead Implementer",
+        institution: "Udemy Business",
+        date: "Diciembre 2026",
+        description:
+          "Curso de 12,5 horas sobre la implementación de un sistema de gestión de seguridad de la información (SGSI) conforme a la norma ISO/IEC 27001:2022.",
+        link: "https://drive.google.com/file/d/1Lm3bB-yl9aRBtDhyOp28C073_hOmK7Nn/view",
+        logo: "/src/assets/images/certs/udemy.webp",
+      },
+      {
         id: "api-pentest",
         title: "Pruebas de Penetración de APIs",
         institution: "APISEC",
@@ -127,7 +167,7 @@ export const certifications: CertificationCategory[] = [
         id: "udemy-software-architecture",
         title:
           "Arquitectura de Software y Diseño de Sistemas Modernos a Gran Escala",
-        institution: "Udemy",
+        institution: "Udemy Business",
         date: "Noviembre 2026",
         description:
           "Curso completado de 8 horas sobre arquitectura de software y diseño de sistemas a gran escala, cubriendo escalabilidad, alta disponibilidad, arquitecturas distribuidas y toma de decisiones arquitectónicas.",

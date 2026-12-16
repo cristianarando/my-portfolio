@@ -6,6 +6,26 @@ export const certifications: CertificationCategory[] = [
     name: "Искусственный интеллект",
     items: [
       {
+        id: "udemy-ai-agentic-track",
+        title: "AI Engineer Agentic Track: The Complete Agent & MCP Course",
+        institution: "Udemy Business",
+        date: "Декабрь 2026",
+        description:
+          "Пройден 21-часовой курс по созданию ИИ-агентов и подключению их к инструментам через протокол Model Context Protocol (MCP).",
+        link: "https://drive.google.com/file/d/1eVLnHOcbIXxFTfwmGg6FQs-Ezq6JqnLE/view",
+        logo: "/src/assets/images/certs/udemy.webp",
+      },
+      {
+        id: "udemy-ai-sdlc",
+        title: "AI SDLC: The AI-Native Software Engineer in the Agentic Era",
+        institution: "Udemy Business",
+        date: "Декабрь 2026",
+        description:
+          "Пройден 10-часовой курс по применению ИИ-агентов на всех этапах жизненного цикла разработки программного обеспечения (SDLC).",
+        link: "https://drive.google.com/file/d/1njVOHavFaC60240ZiUWwS8Ki9Q0ia2ut/view",
+        logo: "/src/assets/images/certs/udemy.webp",
+      },
+      {
         id: "anthropic-ai-fluency",
         title: "AI Fluency for Small Businesses",
         institution: "Anthropic Education",
@@ -108,6 +128,26 @@ export const certifications: CertificationCategory[] = [
     name: "Веб-безопасность",
     items: [
       {
+        id: "udemy-ai-security",
+        title: "AI Security: Secure AI Agents, LLM Apps & Coding Agents",
+        institution: "Udemy Business",
+        date: "Декабрь 2026",
+        description:
+          "Пройден 2-часовой курс по защите ИИ-агентов, приложений на базе больших языковых моделей (LLM) и агентов для написания кода.",
+        link: "https://drive.google.com/file/d/1JKeM-kn1qeNCAdwnH9oYgLKxz_tkCJ5r/view",
+        logo: "/src/assets/images/certs/udemy.webp",
+      },
+      {
+        id: "udemy-iso-27001",
+        title: "ISO/IEC 27001:2022 Lead Implementer",
+        institution: "Udemy Business",
+        date: "Декабрь 2026",
+        description:
+          "Пройден курс продолжительностью 12,5 часа по внедрению системы управления информационной безопасностью в соответствии со стандартом ISO/IEC 27001:2022.",
+        link: "https://drive.google.com/file/d/1Lm3bB-yl9aRBtDhyOp28C073_hOmK7Nn/view",
+        logo: "/src/assets/images/certs/udemy.webp",
+      },
+      {
         id: "api-pentest",
         title: "API Penetration Testing",
         institution: "APISEC",
@@ -126,7 +166,7 @@ export const certifications: CertificationCategory[] = [
       {
         id: "udemy-software-architecture",
         title: "Software Architecture & Design of Modern Large Scale Systems",
-        institution: "Udemy",
+        institution: "Udemy Business",
         date: "Ноябрь 2026",
         description:
           "Пройден 8-часовой курс по архитектуре ПО и проектированию крупномасштабных систем, охватывающий масштабируемость, высокую доступность, распределенные архитектуры и принятие архитектурных решений.",

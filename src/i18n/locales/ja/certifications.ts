@@ -6,6 +6,26 @@ export const certifications: CertificationCategory[] = [
     name: "人工知能",
     items: [
       {
+        id: "udemy-ai-agentic-track",
+        title: "AI Engineer Agentic Track: The Complete Agent & MCP Course",
+        institution: "Udemy Business",
+        date: "2026年12月",
+        description:
+          "AIエージェントの開発と、Model Context Protocol（MCP）を使った外部ツールとの連携について学ぶ21時間のコースを修了。",
+        link: "https://drive.google.com/file/d/1eVLnHOcbIXxFTfwmGg6FQs-Ezq6JqnLE/view",
+        logo: "/src/assets/images/certs/udemy.webp",
+      },
+      {
+        id: "udemy-ai-sdlc",
+        title: "AI SDLC: The AI-Native Software Engineer in the Agentic Era",
+        institution: "Udemy Business",
+        date: "2026年12月",
+        description:
+          "ソフトウェア開発ライフサイクル（SDLC）全体でAIエージェントを活用する方法を学ぶ10時間のコースを修了。",
+        link: "https://drive.google.com/file/d/1njVOHavFaC60240ZiUWwS8Ki9Q0ia2ut/view",
+        logo: "/src/assets/images/certs/udemy.webp",
+      },
+      {
         id: "anthropic-ai-fluency",
         title: "AI Fluency for Small Businesses",
         institution: "Anthropic Education",
@@ -108,6 +128,26 @@ export const certifications: CertificationCategory[] = [
     name: "Webセキュリティ",
     items: [
       {
+        id: "udemy-ai-security",
+        title: "AI Security: Secure AI Agents, LLM Apps & Coding Agents",
+        institution: "Udemy Business",
+        date: "2026年12月",
+        description:
+          "AIエージェント、大規模言語モデル（LLM）を使うアプリケーション、コーディングエージェントのセキュリティ対策を学ぶ2時間のコースを修了。",
+        link: "https://drive.google.com/file/d/1JKeM-kn1qeNCAdwnH9oYgLKxz_tkCJ5r/view",
+        logo: "/src/assets/images/certs/udemy.webp",
+      },
+      {
+        id: "udemy-iso-27001",
+        title: "ISO/IEC 27001:2022 Lead Implementer",
+        institution: "Udemy Business",
+        date: "2026年12月",
+        description:
+          "ISO/IEC 27001:2022に準拠した情報セキュリティマネジメントシステム（ISMS）の導入について学ぶ12.5時間のコースを修了。",
+        link: "https://drive.google.com/file/d/1Lm3bB-yl9aRBtDhyOp28C073_hOmK7Nn/view",
+        logo: "/src/assets/images/certs/udemy.webp",
+      },
+      {
         id: "api-pentest",
         title: "API Penetration Testing",
         institution: "APISEC",
@@ -126,7 +166,7 @@ export const certifications: CertificationCategory[] = [
       {
         id: "udemy-software-architecture",
         title: "Software Architecture & Design of Modern Large Scale Systems",
-        institution: "Udemy",
+        institution: "Udemy Business",
         date: "2026年11月",
         description:
           "ソフトウェアアーキテクチャおよび大規模システム設計に関する8時間のコースを修了。スケーラビリティ、高可用性、分散アーキテクチャ、およびアーキテクチャ上の意思決定を習得。",

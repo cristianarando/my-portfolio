@@ -6,6 +6,26 @@ export const certifications: CertificationCategory[] = [
     name: "Artificial Intelligence",
     items: [
       {
+        id: "udemy-ai-agentic-track",
+        title: "AI Engineer Agentic Track: The Complete Agent & MCP Course",
+        institution: "Udemy Business",
+        date: "December 2026",
+        description:
+          "Completed a 21-hour course on building AI agents and connecting them to tools through the Model Context Protocol (MCP).",
+        link: "https://drive.google.com/file/d/1eVLnHOcbIXxFTfwmGg6FQs-Ezq6JqnLE/view",
+        logo: "/src/assets/images/certs/udemy.webp",
+      },
+      {
+        id: "udemy-ai-sdlc",
+        title: "AI SDLC: The AI-Native Software Engineer in the Agentic Era",
+        institution: "Udemy Business",
+        date: "December 2026",
+        description:
+          "Completed a 10-hour course on using AI agents throughout the software development life cycle (SDLC).",
+        link: "https://drive.google.com/file/d/1njVOHavFaC60240ZiUWwS8Ki9Q0ia2ut/view",
+        logo: "/src/assets/images/certs/udemy.webp",
+      },
+      {
         id: "anthropic-ai-fluency",
         title: "AI Fluency for Small Businesses",
         institution: "Anthropic Education",
@@ -108,6 +128,26 @@ export const certifications: CertificationCategory[] = [
     name: "Web Security",
     items: [
       {
+        id: "udemy-ai-security",
+        title: "AI Security: Secure AI Agents, LLM Apps & Coding Agents",
+        institution: "Udemy Business",
+        date: "December 2026",
+        description:
+          "Completed a 2-hour course on securing AI agents, applications that use large language models (LLMs), and coding agents.",
+        link: "https://drive.google.com/file/d/1JKeM-kn1qeNCAdwnH9oYgLKxz_tkCJ5r/view",
+        logo: "/src/assets/images/certs/udemy.webp",
+      },
+      {
+        id: "udemy-iso-27001",
+        title: "ISO/IEC 27001:2022 Lead Implementer",
+        institution: "Udemy Business",
+        date: "December 2026",
+        description:
+          "Completed a 12.5-hour course on implementing an information security management system (ISMS) under ISO/IEC 27001:2022.",
+        link: "https://drive.google.com/file/d/1Lm3bB-yl9aRBtDhyOp28C073_hOmK7Nn/view",
+        logo: "/src/assets/images/certs/udemy.webp",
+      },
+      {
         id: "api-pentest",
         title: "API Penetration Testing",
         institution: "APISEC",
@@ -126,7 +166,7 @@ export const certifications: CertificationCategory[] = [
       {
         id: "udemy-software-architecture",
         title: "Software Architecture & Design of Modern Large Scale Systems",
-        institution: "Udemy",
+        institution: "Udemy Business",
         date: "November 2026",
         description:
           "Completed an 8-hour course on software architecture and large-scale system design, covering scalability, high availability, distributed architectures, and architectural decision-making.",
