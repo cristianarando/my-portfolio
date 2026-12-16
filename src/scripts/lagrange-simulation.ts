@@ -261,10 +261,16 @@ export function setupLagrangeSimulation(
     emphasize(contours, "contour");
   }
 
-  function select(id: LagrangePointId | null, interactive = true) {
+  function markSelection(id: LagrangePointId | null) {
     selected = id;
-    display.select(id ?? DEFAULT_POINT, interactive);
+    for (const node of nodes)
+      node.setAttribute("aria-pressed", String(node.dataset.id === id));
     highlight(id);
+  }
+
+  function select(id: LagrangePointId | null, interactive = true) {
+    display.select(id ?? DEFAULT_POINT, interactive);
+    markSelection(id);
     if (interactive) playUiTick("tick");
   }
 
@@ -280,13 +286,34 @@ export function setupLagrangeSimulation(
     display.setRunning(inView && !obscured);
   }
 
+  // Size each hit area to its translated text, including after font changes.
+  // A fixed worst-case width made empty space beside short labels clickable.
+  if ("ResizeObserver" in window) {
+    const observer = new window.ResizeObserver((entries) => {
+      for (const { target } of entries) {
+        const rect = target.parentElement?.querySelector("rect");
+        if (!rect || !(target instanceof window.SVGTextElement)) continue;
+        const { x, width } = target.getBBox();
+        rect.setAttribute("x", String(x - 4));
+        rect.setAttribute("width", String(width + 8));
+      }
+    });
+    for (const label of labels) {
+      const text = label.querySelector("text");
+      if (text) observer.observe(text);
+    }
+    signal.addEventListener("abort", () => observer.disconnect(), {
+      once: true,
+    });
+  }
+
   // Labels extend the pointer hit area. A single keyboard stop per principle
   // remains on the corresponding reticle, with its full accessible name.
   for (const target of [...nodes, ...labels]) {
     const id = (target.dataset.id ??
       target.dataset.lagrangeLabel) as LagrangePointId;
     const preview = () => highlight(id);
-    const restore = () => highlight(compact.matches ? selected : null);
+    const restore = () => highlight(selected);
     target.addEventListener("mouseenter", preview, { signal });
     target.addEventListener("mouseleave", restore, { signal });
     target.addEventListener(
@@ -305,7 +332,7 @@ export function setupLagrangeSimulation(
       (event) => {
         if (event.key === "Enter" || event.key === " ") {
           event.preventDefault();
-          select(id);
+          if (!event.repeat) select(id);
         }
       },
       { signal },
@@ -318,8 +345,7 @@ export function setupLagrangeSimulation(
       if (compact.matches) return;
       const position = localPoint(svg, event);
       if (!position) return;
-      selected = null;
-      highlight(null);
+      markSelection(null);
       display.inject(position.x, position.y);
       playUiTick("tick");
     },

@@ -230,6 +230,33 @@ test("hover and focus highlight the point and its label without rewriting chart 
   }
 });
 
+test("previews preserve selection and holding a key does not restart the probe", (t) => {
+  const { card, $, frames, controller } = createFixture(t);
+  setupLagrangeSimulation(card, controller.signal);
+  const l1 = $("[data-id='L1']");
+  const l2 = $("[data-lagrange-label='L2']");
+  for (const key of ["Enter", " "]) {
+    l1.dispatchEvent(new window.KeyboardEvent("keydown", { key }));
+    frames.tick(0);
+    frames.tick(100);
+    l1.dispatchEvent(
+      new window.KeyboardEvent("keydown", { key, repeat: true }),
+    );
+    assertProbe(
+      $,
+      precomputeOrbitTrail(createPresetOrbit("L1"), TRAIL_STEPS + 18)
+        .finalState,
+    );
+    l2.dispatchEvent(new window.MouseEvent("mouseenter"));
+    assert.equal($(".lagrange-node[aria-pressed=true]"), l1);
+    assert.ok(l2.hasAttribute("data-lit"));
+    l2.dispatchEvent(new window.MouseEvent("mouseleave"));
+    assert.ok(l1.hasAttribute("data-lit"));
+    $("[data-lagrange-reset]").click();
+    assert.equal($(".lagrange-node[aria-pressed=true]"), null);
+  }
+});
+
 test("setupLagrangeSimulation initializes L4 orbit, switches regimes, injects custom SVG probes, and resets", (t) => {
   const { dom, card, svg, $, frames, controller } = createFixture(t);
   setupLagrangeSimulation(card, controller.signal);
@@ -273,6 +300,7 @@ test("setupLagrangeSimulation initializes L4 orbit, switches regimes, injects cu
   assert.equal($("[data-lagrange-probe]").getAttribute("cy"), "75.00");
   assert.equal($("[data-lagrange-trail]").getAttribute("points"), "60.0,75.0");
   assert.equal($("[data-lit]"), null);
+  assert.equal($("[aria-pressed=true]"), null);
 
   // 4. Reset button restores L4 orbit cleanly
   $("[data-lagrange-reset]").click();

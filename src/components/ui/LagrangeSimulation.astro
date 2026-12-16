@@ -30,11 +30,10 @@ const initialTrail = svgTrail
 // The long German L2 label needs a little extra clearance above the L4 arc.
 const l2Label =
   lang === "de"
-    ? { y: 40, leader: "M248 50H195L180 97", width: 128, textLength: 128 }
+    ? { y: 40, leader: "M248 50H195L180 97", textLength: 128 }
     : {
         y: 59,
         leader: "M248 69H195L180 97",
-        width: 105,
         textLength: undefined,
       };
 
@@ -47,7 +46,6 @@ const positions = [
     y: 149,
     anchor: "start",
     leader: "M0 133H109L129 108",
-    width: 82,
   },
   {
     index: 2,
@@ -65,7 +63,6 @@ const positions = [
     y: 63,
     anchor: "start",
     leader: "M-48 72H6L25 98",
-    width: 130,
   },
   {
     index: 4,
@@ -75,7 +72,6 @@ const positions = [
     y: 13,
     anchor: "start",
     leader: "M14 23H100L121 53",
-    width: 164,
   },
   {
     index: 5,
@@ -85,7 +81,6 @@ const positions = [
     y: 199,
     anchor: "end",
     leader: "M238 182H150L129 149",
-    width: 98,
   },
 ] as const;
 
@@ -485,8 +480,9 @@ const nodes = positions.map(({ index, ...position }) => {
             role="button"
             tabindex="0"
             aria-label={`${node.id} ${node.label}`}
+            aria-pressed="false"
           >
-            <circle cx={node.cx} cy={node.cy} r="13" fill="transparent" />
+            <circle cx={node.cx} cy={node.cy} r="14" fill="transparent" />
             <!-- Concentric Force Waves (Glow/potential lines rippling on hover) -->
             <circle
               cx={node.cx}
@@ -545,16 +541,10 @@ const nodes = positions.map(({ index, ...position }) => {
         ))}
 
         <!-- Give each principle a permanent label and a generous touch target. -->
-        {nodes.map(({ id, label, x, y, anchor, leader, width }) => (
+        {nodes.map(({ id, label, x, y, anchor, leader }) => (
           <g class="lagrange-label" data-lagrange-label={id} aria-hidden="true">
             <path d={leader} />
-            <rect
-              x={anchor === "start" ? x - 3 : x - width - 3}
-              y={y - 17}
-              width={width + 6}
-              height="26"
-              fill="transparent"
-            />
+            <rect y={y - 18} height="28" fill="transparent" />
             <text
               x={x}
               y={y}
