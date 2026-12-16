@@ -27,22 +27,6 @@ test("CR3BP RK4 solver conserves Jacobi integral and preserves synodic-SVG coord
     assert.ok(Math.abs(back.y - y) < 1e-12, "y coordinate round-trip exact");
   }
 
-  // Jacobi integral conservation over 240 steps for all 5 Lagrange presets
-  for (const point of ["L1", "L2", "L3", "L4", "L5"]) {
-    const initial = createPresetOrbit(point);
-    const c0 = computeJacobiConstant(initial);
-    let state = initial;
-    for (let i = 0; i < 240; i++) {
-      state = stepCr3bpRk4(state, 0.01);
-    }
-    const cFinal = computeJacobiConstant(state);
-    const drift = Math.abs(cFinal - c0);
-    assert.ok(
-      drift < 1e-4,
-      `${point}: Jacobi constant drift ${drift} must be < 1e-4`,
-    );
-  }
-
   // Precompute trail length
   const { svgTrail } = precomputeOrbitTrail(createPresetOrbit("L4"), 50, 0.01);
   assert.equal(svgTrail.length, 51);
@@ -71,6 +55,30 @@ test("CR3BP RK4 solver conserves Jacobi integral and preserves synodic-SVG coord
         pt.x >= -15 && pt.x <= 215 && pt.y >= -15 && pt.y <= 215,
         `injected probe (${clickX}, ${clickY}) remains bound near orbital viewport`,
       );
+    }
+  }
+});
+
+const points = ["L1", "L2", "L3", "L4", "L5"];
+
+test("all presets stay inside the chart with bounded Jacobi drift at two step sizes", () => {
+  for (const id of points) {
+    for (const refinement of [1, 2]) {
+      let state = createPresetOrbit(id);
+      const initial = computeJacobiConstant(state);
+      let drift = 0;
+      let radius = 0;
+      for (let i = 0; i < (240 + 120 * 180) * refinement; i++) {
+        state = stepCr3bpRk4(state, 0.01 / refinement);
+        const { x, y } = synodicToSvg(state.x, state.y);
+        radius = Math.max(radius, Math.hypot(x - 100, y - 100));
+        drift = Math.max(
+          drift,
+          Math.abs(computeJacobiConstant(state) - initial),
+        );
+      }
+      assert.ok(radius < 95, `${id} left the outer ring at radius ${radius}`);
+      assert.ok(drift < 1e-4, `${id} drifted by ${drift}`);
     }
   }
 });
@@ -222,13 +230,13 @@ test("setupLagrangeSimulation initializes L4 orbit, switches regimes, injects cu
   );
   assert.ok(Number($("[data-lagrange-jacobi]").textContent) > 2.5);
 
-  // 2. Clicking L2 node locks L2 epicycle regime & highlights L2 UI
+  // 2. Clicking L2 locks the outer orbit and highlights the L2 controls.
   $("[data-id='L2']").dispatchEvent(
     new dom.window.MouseEvent("click", { bubbles: true }),
   );
   assert.equal(
     $("[data-lagrange-regime]").textContent.trim(),
-    "RK4 · L2_EPICYCLE",
+    "RK4 · L2_OUTER",
   );
   assert.ok($("[data-lagrange-label='L2']").hasAttribute("data-lit"));
   assert.ok($(".contour-L2").classList.contains("contour-active"));

@@ -150,28 +150,25 @@ export function stepCr3bpRk4(
 }
 
 /**
- * Construct initial orbital state centered near a Lagrange point with bounded libration.
+ * Launch conditions for the five illustrated regions, in the rotating frame.
+ * Keep the outer orbits clear of close encounters with the secondary.
  */
 export function createPresetOrbit(
   pointId: LagrangePointId,
   mu = DEFAULT_MU,
 ): OrbitalState {
-  const halfSqrt3 = Math.sqrt(3) * 0.5;
   switch (pointId) {
     case "L4":
+    case "L5": {
+      // Reflection across the x axis with time reversal negates y and vx.
+      const side = pointId === "L4" ? 1 : -1;
       return {
         x: 0.5 - mu + 0.09,
-        y: halfSqrt3 - 0.06,
-        vx: -0.055,
-        vy: -0.045,
+        y: side * (Math.sqrt(3) / 2 - 0.06),
+        vx: side * -0.04,
+        vy: -0.08,
       };
-    case "L5":
-      return {
-        x: 0.5 - mu + 0.09,
-        y: -halfSqrt3 + 0.06,
-        vx: -0.055,
-        vy: 0.045,
-      };
+    }
     case "L1":
       return {
         x: 0.72 - mu,
@@ -181,17 +178,17 @@ export function createPresetOrbit(
       };
     case "L2":
       return {
-        x: 1.38 - mu,
+        x: 1.42 - mu,
         y: 0.0,
         vx: 0.0,
         vy: -0.58,
       };
     case "L3":
       return {
-        x: -1.32 - mu,
+        x: -1.46 - mu,
         y: 0.0,
         vx: 0.0,
-        vy: 0.48,
+        vy: 0.72,
       };
   }
 }

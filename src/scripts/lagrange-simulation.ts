@@ -33,9 +33,9 @@ const COLOR_MAP: Record<LagrangePointId, string> = {
 };
 
 const REGIME_LABELS: Record<Regime, string> = {
-  L1: "RK4 · L1_HALO",
-  L2: "RK4 · L2_EPICYCLE",
-  L3: "RK4 · L3_HORSESHOE",
+  L1: "RK4 · L1_INNER",
+  L2: "RK4 · L2_OUTER",
+  L3: "RK4 · L3_ECCENTRIC",
   L4: "RK4 · L4_TROJAN",
   L5: "RK4 · L5_TROJAN",
   CUSTOM: "RK4 · TEST_PROBE",
