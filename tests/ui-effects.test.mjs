@@ -30,15 +30,18 @@ test("scrambleElement assigns finalText synchronously, honors reduced motion, an
 
   const controller = new dom.window.AbortController();
   try {
-    scrambleElement(el, "RK4 · L2_EPICYCLE", controller.signal);
+    scrambleElement(el, "RK4 · L2_OUTER", controller.signal);
     assert.equal(
       el.textContent,
-      "RK4 · L2_EPICYCLE",
+      "RK4 · L2_OUTER",
       "finalText must be synchronously visible immediately",
     );
 
+    // A compact selection can arrive while the previous desktop readout
+    // is still decoding. Its timer must never restore the old selection.
+    scrambleElement(el, "RK4 · L4_TROJAN", controller.signal, false);
     controller.abort();
-    assert.equal(el.textContent, "RK4 · L2_EPICYCLE");
+    assert.equal(el.textContent, "RK4 · L4_TROJAN");
 
     Object.defineProperty(globalThis, "matchMedia", {
       configurable: true,

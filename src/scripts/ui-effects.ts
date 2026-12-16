@@ -225,6 +225,7 @@ export function scrambleElement(
   el: HTMLElement | null,
   finalText: string,
   signal?: AbortSignal,
+  animate = true,
 ): void {
   if (!el) return;
 
@@ -232,6 +233,7 @@ export function scrambleElement(
   el.textContent = finalText;
 
   if (
+    !animate ||
     !finalText.trim() ||
     signal?.aborted ||
     prefersReducedMotion() ||
