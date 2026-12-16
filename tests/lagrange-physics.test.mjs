@@ -75,6 +75,27 @@ test("CR3BP RK4 solver conserves Jacobi integral and preserves synodic-SVG coord
   }
 });
 
+test("close launches preserve the Jacobi integral throughout 120 seconds", () => {
+  for (const [x, y] of [
+    [100, 100],
+    [100, 101],
+    [102, 100],
+    [105, 100],
+    [150, 100],
+    [152, 96],
+    [188, 188],
+  ]) {
+    let state = createInjectedProbe(x, y);
+    const initial = computeJacobiConstant(state);
+    let drift = 0;
+    for (let i = 0; i < 120 * 180; i++) {
+      state = stepCr3bpRk4(state);
+      drift = Math.max(drift, Math.abs(computeJacobiConstant(state) - initial));
+    }
+    assert.ok(drift < 1e-4, `launch at (${x}, ${y}) drifted by ${drift}`);
+  }
+});
+
 function createFixture(t, sampled = false) {
   const dom = new JSDOM(
     `<!doctype html><html lang="en"><body>

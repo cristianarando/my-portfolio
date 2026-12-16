@@ -118,14 +118,7 @@ function addScaled(
   };
 }
 
-/**
- * Advance a test particle by dt using 4th-order Runge-Kutta in the rotating synodic frame.
- */
-export function stepCr3bpRk4(
-  state: OrbitalState,
-  dt = DEFAULT_DT,
-  mu = DEFAULT_MU,
-): OrbitalState {
+function rk4Step(state: OrbitalState, dt: number, mu: number): OrbitalState {
   const k1 = derivatives(state, mu);
   const k2 = derivatives(addScaled(state, k1, dt * 0.5), mu);
   const k3 = derivatives(addScaled(state, k2, dt * 0.5), mu);
@@ -137,6 +130,23 @@ export function stepCr3bpRk4(
     vx: state.vx + sixth * (k1.vx + 2 * k2.vx + 2 * k3.vx + k4.vx),
     vy: state.vy + sixth * (k1.vy + 2 * k2.vy + 2 * k3.vy + k4.vy),
   };
+}
+
+/**
+ * Resolve close approaches without changing the duration of a simulation step.
+ * The softened local orbital frequency rises sharply near either primary.
+ */
+export function stepCr3bpRk4(
+  state: OrbitalState,
+  dt = DEFAULT_DT,
+  mu = DEFAULT_MU,
+): OrbitalState {
+  const { r1Cu, r2Cu } = softenedDistances(state.x, state.y, mu);
+  const frequency = Math.sqrt((1 - mu) / r1Cu + mu / r2Cu);
+  const maxAngle = 0.025;
+  const count = Math.max(1, Math.ceil((Math.abs(dt) * frequency) / maxAngle));
+  for (let i = 0; i < count; i++) state = rk4Step(state, dt / count, mu);
+  return state;
 }
 
 /**
@@ -187,7 +197,8 @@ export function createPresetOrbit(
 }
 
 /**
- * Convert a user click in SVG space into a bound rotating-frame circular Keplerian orbit probe.
+ * Start at the click with the local softened circular speed relative to the
+ * nearest dominant body. Subtract the rotating frame's unit angular speed.
  */
 export function createInjectedProbe(
   svgX: number,
@@ -198,30 +209,11 @@ export function createInjectedProbe(
   const clampedY = Math.max(12, Math.min(188, svgY));
   const { x, y } = svgToSynodic(clampedX, clampedY, mu);
 
-  const dx2 = x - (1 - mu);
-  const r2 = Math.hypot(dx2, y);
-  if (r2 < 0.16) {
-    // Capture into a bound prograde satellite orbit around M2 (Earth)
-    const r2Soft = Math.max(0.06, r2);
-    const vc2 = Math.sqrt(mu / r2Soft);
-    return {
-      x,
-      y,
-      vx: (-y / r2Soft) * vc2 + y,
-      vy: (dx2 / r2Soft) * vc2 - dx2,
-    };
-  }
-
-  // Exact bound circular Keplerian velocity around M1 transformed to synodic frame: v_rot = v_inert - (omega x r)
-  const dx1 = x + mu;
-  const r1 = Math.max(0.18, Math.hypot(dx1, y));
-  const vc1 = Math.sqrt((1 - mu) / r1);
-  return {
-    x,
-    y,
-    vx: (-y / r1) * vc1 + y,
-    vy: (dx1 / r1) * vc1 - x,
-  };
+  const { dx1, dx2, r1Cu, r2Cu } = softenedDistances(x, y, mu);
+  const satellite = Math.hypot(dx2, y) < 0.16;
+  const dx = satellite ? dx2 : dx1;
+  const rate = Math.sqrt(satellite ? mu / r2Cu : (1 - mu) / r1Cu) - 1;
+  return { x, y, vx: -y * rate, vy: dx * rate };
 }
 
 /**
