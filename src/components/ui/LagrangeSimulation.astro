@@ -941,9 +941,11 @@ const nodes = positions.map(({ index, ...position }) => {
     }
   }
 
-  @media (width < 48rem) and (height < 799px) {
+  /* Leave room for the sticky header above the reset control in landscape. */
+  @media (width < 48rem) and (height < 799px),
+    (pointer: coarse) and (height <= 440px) and (width < 64rem) {
     #lagrange-container {
-      max-width: 332px;
+      width: min(100%, 332px);
     }
     .lagrange-card {
       padding-block: 6px 7px;
