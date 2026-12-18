@@ -52,7 +52,7 @@
     "prettier": "3.8.3",
     "prettier-plugin-astro": "1.1.1",
     "typescript": "^6.0.3",
-    "vite": "^8.3.5"
+    "vite": "^8.4.2"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
@@ -62,7 +62,8 @@
     "overrides": {
       "@tailwindcss/typography>postcss-selector-parser": "^7.1.7",
       "vite>esbuild": "^0.28.1",
-      "@mapbox/node-pre-gyp>tar": "8.1.2"
+      "@mapbox/node-pre-gyp>tar": "8.1.2",
+      "css-what@7": "8.1.0"
     }
   }
 }
