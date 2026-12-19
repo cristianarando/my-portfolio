@@ -1,209 +1,314 @@
-<!-- Deep-Space Active Galactic Nuclei / Quasars (Pure SVG + native gradients, zero blur passes) -->
-<!-- Quasar Beta: Distant High-Redshift Micro-Quasar (Lower-right peripheral field, +24deg disk / -66deg jet axis) -->
-<svg
+---
+const { lang } = Astro.locals;
+const home = Astro.url.pathname === `/${lang}/`;
+---
+
+<!-- Keep the game behind a real same-tab navigation. No game imports or prefetch here. -->
+<a
   data-quasar-id="beta"
-  class="hidden sm:block cosmic-quasar cosmic-quasar-beta top-[75%] right-[3.5%] lg:right-[5.5%] w-16 h-16 md:w-24 md:h-24"
-  viewBox="0 0 120 120"
-  fill="none"
-  aria-hidden="true"
+  data-astro-reload
+  data-astro-prefetch="false"
+  href={home ? `/${lang}/quiet-north/` : undefined}
+  aria-label={home ? "Quasar β · The Quiet North" : undefined}
+  aria-hidden={home ? undefined : "true"}
+  rel={home ? "nofollow" : undefined}
+  class="cosmic-quasar"
 >
-  <defs>
-    <radialGradient id="quasar-beta-halo" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="var(--quasar-tint)" stop-opacity="0.22" />
-      <stop
-        offset="38%"
-        stop-color="var(--quasar-accent)"
-        stop-opacity="0.08"
-      />
-      <stop offset="100%" stop-color="var(--quasar-accent)" stop-opacity="0" />
-    </radialGradient>
+  <!-- Quasar Beta: Distant High-Redshift Micro-Quasar (Lower-right peripheral field, +24deg disk / -66deg jet axis) -->
+  <svg
+    class="cosmic-quasar-beta"
+    viewBox="0 0 120 120"
+    fill="none"
+    aria-hidden="true"
+  >
+    <defs>
+      <radialGradient id="quasar-beta-halo" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="var(--quasar-tint)" stop-opacity="0.22" />
+        <stop
+          offset="38%"
+          stop-color="var(--quasar-accent)"
+          stop-opacity="0.08"
+        />
+        <stop
+          offset="100%"
+          stop-color="var(--quasar-accent)"
+          stop-opacity="0"
+        />
+      </radialGradient>
 
-    <linearGradient
-      id="quasar-beta-disk-fill"
-      gradientUnits="userSpaceOnUse"
-      x1="39"
-      y1="60"
-      x2="81"
-      y2="60"
-    >
-      <stop offset="0%" stop-color="var(--quasar-accent)" stop-opacity="0.08" />
-      <stop
-        offset="55%"
-        stop-color="var(--quasar-accent)"
-        stop-opacity="0.16"
-      />
-      <stop offset="100%" stop-color="var(--quasar-tint)" stop-opacity="0.32" />
-    </linearGradient>
+      <linearGradient
+        id="quasar-beta-disk-fill"
+        gradientUnits="userSpaceOnUse"
+        x1="39"
+        y1="60"
+        x2="81"
+        y2="60"
+      >
+        <stop
+          offset="0%"
+          stop-color="var(--quasar-accent)"
+          stop-opacity="0.08"
+        />
+        <stop
+          offset="55%"
+          stop-color="var(--quasar-accent)"
+          stop-opacity="0.16"
+        />
+        <stop
+          offset="100%"
+          stop-color="var(--quasar-tint)"
+          stop-opacity="0.32"
+        />
+      </linearGradient>
 
-    <linearGradient
-      id="quasar-beta-disk-rim"
-      gradientUnits="userSpaceOnUse"
-      x1="30"
-      y1="60"
-      x2="90"
-      y2="60"
-    >
-      <stop offset="0%" stop-color="var(--quasar-accent)" stop-opacity="0.2" />
-      <stop offset="55%" stop-color="var(--quasar-tint)" stop-opacity="0.48" />
-      <stop offset="100%" stop-color="var(--quasar-tint)" stop-opacity="0.86" />
-    </linearGradient>
+      <linearGradient
+        id="quasar-beta-disk-rim"
+        gradientUnits="userSpaceOnUse"
+        x1="30"
+        y1="60"
+        x2="90"
+        y2="60"
+      >
+        <stop
+          offset="0%"
+          stop-color="var(--quasar-accent)"
+          stop-opacity="0.2"
+        />
+        <stop
+          offset="55%"
+          stop-color="var(--quasar-tint)"
+          stop-opacity="0.48"
+        />
+        <stop
+          offset="100%"
+          stop-color="var(--quasar-tint)"
+          stop-opacity="0.86"
+        />
+      </linearGradient>
 
-    <linearGradient
-      id="quasar-beta-jet-near"
-      gradientUnits="userSpaceOnUse"
-      x1="60"
-      y1="58"
-      x2="60"
-      y2="8"
-    >
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.85" />
-      <stop offset="28%" stop-color="var(--quasar-tint)" stop-opacity="0.52" />
-      <stop
-        offset="70%"
-        stop-color="var(--quasar-accent)"
-        stop-opacity="0.15"
-      />
-      <stop offset="100%" stop-color="var(--quasar-accent)" stop-opacity="0" />
-    </linearGradient>
-
-    <linearGradient
-      id="quasar-beta-jet-far"
-      gradientUnits="userSpaceOnUse"
-      x1="60"
-      y1="62"
-      x2="60"
-      y2="98"
-    >
-      <stop offset="0%" stop-color="var(--quasar-tint)" stop-opacity="0.45" />
-      <stop
-        offset="45%"
-        stop-color="var(--quasar-accent)"
-        stop-opacity="0.14"
-      />
-      <stop offset="100%" stop-color="var(--quasar-accent)" stop-opacity="0" />
-    </linearGradient>
-
-    <radialGradient id="quasar-beta-core" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.96" />
-      <stop offset="30%" stop-color="var(--quasar-tint)" stop-opacity="0.6" />
-      <stop
-        offset="68%"
-        stop-color="var(--quasar-accent)"
-        stop-opacity="0.12"
-      />
-      <stop offset="100%" stop-color="var(--quasar-accent)" stop-opacity="0" />
-    </radialGradient>
-  </defs>
-
-  <g transform="rotate(24 60 60)">
-    <circle cx="60" cy="60" r="46" fill="url(#quasar-beta-halo)" />
-
-    <g class="quasar-jet-pulse" style="animation-delay: -4.5s;">
-      <polygon
-        points="59.4,58 57.2,10 62.8,10 60.6,58"
-        fill="url(#quasar-beta-jet-near)"
-        opacity="0.28"
-      />
-      <line
+      <linearGradient
+        id="quasar-beta-jet-near"
+        gradientUnits="userSpaceOnUse"
         x1="60"
         y1="58"
         x2="60"
         y2="8"
-        stroke="url(#quasar-beta-jet-near)"
-        stroke-width="0.75"
-        stroke-linecap="round"
-      />
-      <circle cx="60" cy="42" r="0.8" fill="#ffffff" opacity="0.58" />
-      <circle
-        cx="60"
-        cy="27"
-        r="0.55"
-        fill="var(--quasar-tint)"
-        opacity="0.36"
-      />
+      >
+        <stop offset="0%" stop-color="#ffffff" stop-opacity="0.85" />
+        <stop
+          offset="28%"
+          stop-color="var(--quasar-tint)"
+          stop-opacity="0.52"
+        />
+        <stop
+          offset="70%"
+          stop-color="var(--quasar-accent)"
+          stop-opacity="0.15"
+        />
+        <stop
+          offset="100%"
+          stop-color="var(--quasar-accent)"
+          stop-opacity="0"
+        />
+      </linearGradient>
 
-      <polygon
-        points="59.6,62 58.2,96 61.8,96 60.4,62"
-        fill="url(#quasar-beta-jet-far)"
-        opacity="0.2"
-      />
-      <line
+      <linearGradient
+        id="quasar-beta-jet-far"
+        gradientUnits="userSpaceOnUse"
         x1="60"
         y1="62"
         x2="60"
         y2="98"
-        stroke="url(#quasar-beta-jet-far)"
-        stroke-width="0.6"
-        stroke-linecap="round"
+      >
+        <stop offset="0%" stop-color="var(--quasar-tint)" stop-opacity="0.45" />
+        <stop
+          offset="45%"
+          stop-color="var(--quasar-accent)"
+          stop-opacity="0.14"
+        />
+        <stop
+          offset="100%"
+          stop-color="var(--quasar-accent)"
+          stop-opacity="0"
+        />
+      </linearGradient>
+
+      <radialGradient id="quasar-beta-core" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#ffffff" stop-opacity="0.96" />
+        <stop offset="30%" stop-color="var(--quasar-tint)" stop-opacity="0.6" />
+        <stop
+          offset="68%"
+          stop-color="var(--quasar-accent)"
+          stop-opacity="0.12"
+        />
+        <stop
+          offset="100%"
+          stop-color="var(--quasar-accent)"
+          stop-opacity="0"
+        />
+      </radialGradient>
+    </defs>
+
+    <g transform="rotate(24 60 60)">
+      <circle cx="60" cy="60" r="46" fill="url(#quasar-beta-halo)" />
+
+      <g class="quasar-jet-pulse" style="animation-delay: -4.5s;">
+        <polygon
+          points="59.4,58 57.2,10 62.8,10 60.6,58"
+          fill="url(#quasar-beta-jet-near)"
+          opacity="0.28"
+        />
+        <line
+          x1="60"
+          y1="58"
+          x2="60"
+          y2="8"
+          stroke="url(#quasar-beta-jet-near)"
+          stroke-width="0.75"
+          stroke-linecap="round"
+        />
+        <circle cx="60" cy="42" r="0.8" fill="#ffffff" opacity="0.58" />
+        <circle
+          cx="60"
+          cy="27"
+          r="0.55"
+          fill="var(--quasar-tint)"
+          opacity="0.36"
+        />
+
+        <polygon
+          points="59.6,62 58.2,96 61.8,96 60.4,62"
+          fill="url(#quasar-beta-jet-far)"
+          opacity="0.2"
+        />
+        <line
+          x1="60"
+          y1="62"
+          x2="60"
+          y2="98"
+          stroke="url(#quasar-beta-jet-far)"
+          stroke-width="0.6"
+          stroke-linecap="round"
+        />
+      </g>
+
+      <ellipse
+        cx="60"
+        cy="60"
+        rx="29"
+        ry="8.8"
+        stroke="url(#quasar-beta-disk-rim)"
+        stroke-width="0.5"
+        stroke-dasharray="2 3"
+        opacity="0.4"
       />
-    </g>
+      <ellipse
+        cx="60"
+        cy="60"
+        rx="21"
+        ry="6.4"
+        fill="url(#quasar-beta-disk-fill)"
+        opacity="0.5"
+      />
+      <ellipse
+        cx="60"
+        cy="60"
+        rx="21"
+        ry="6.4"
+        stroke="url(#quasar-beta-disk-rim)"
+        stroke-width="0.7"
+        opacity="0.75"
+      />
 
-    <ellipse
-      cx="60"
-      cy="60"
-      rx="29"
-      ry="8.8"
-      stroke="url(#quasar-beta-disk-rim)"
-      stroke-width="0.5"
-      stroke-dasharray="2 3"
-      opacity="0.4"
-    />
-    <ellipse
-      cx="60"
-      cy="60"
-      rx="21"
-      ry="6.4"
-      fill="url(#quasar-beta-disk-fill)"
-      opacity="0.5"
-    />
-    <ellipse
-      cx="60"
-      cy="60"
-      rx="21"
-      ry="6.4"
-      stroke="url(#quasar-beta-disk-rim)"
-      stroke-width="0.7"
-      opacity="0.75"
-    />
-
-    <path
-      d="M 52.5 59 A 8 6.2 0 0 1 67.5 59"
-      stroke="url(#quasar-beta-disk-rim)"
-      stroke-width="0.65"
-      opacity="0.65"
-    />
-
-    <circle
-      cx="60"
-      cy="60"
-      r="3.4"
-      stroke="var(--quasar-tint)"
-      stroke-width="0.5"
-      opacity="0.55"
-    />
-
-    <g class="quasar-core-pulse" style="animation-delay: -2.8s;">
-      <circle cx="60" cy="60" r="10" fill="url(#quasar-beta-core)" />
       <path
-        d="M60 51.5 C60 58.8 60 58.8 68.5 60 C60 61.2 60 61.2 60 68.5 C60 61.2 60 61.2 51.5 60 C60 58.8 60 58.8 60 51.5 Z"
-        fill="#ffffff"
-        opacity="0.82"
+        d="M 52.5 59 A 8 6.2 0 0 1 67.5 59"
+        stroke="url(#quasar-beta-disk-rim)"
+        stroke-width="0.65"
+        opacity="0.65"
       />
-      <circle cx="60" cy="60" r="1.35" fill="#ffffff" />
+
+      <circle
+        cx="60"
+        cy="60"
+        r="3.4"
+        stroke="var(--quasar-tint)"
+        stroke-width="0.5"
+        opacity="0.55"
+      />
+
+      <g class="quasar-core-pulse" style="animation-delay: -2.8s;">
+        <circle cx="60" cy="60" r="10" fill="url(#quasar-beta-core)" />
+        <path
+          d="M60 51.5 C60 58.8 60 58.8 68.5 60 C60 61.2 60 61.2 60 68.5 C60 61.2 60 61.2 51.5 60 C60 58.8 60 58.8 60 51.5 Z"
+          fill="#ffffff"
+          opacity="0.82"
+        />
+        <circle cx="60" cy="60" r="1.35" fill="#ffffff" />
+      </g>
     </g>
-  </g>
-</svg>
+  </svg>
+</a>
 
 <style>
   /* Deep-Space Active Galactic Nuclei / Quasars */
   .cosmic-quasar {
-    position: absolute;
+    --quasar-tint: color-mix(in oklch, var(--color-primary) 35%, #ffffff);
+    --quasar-accent: color-mix(in oklch, var(--color-accent) 30%, #ffffff);
+    display: none;
+    position: fixed;
+    top: min(75%, 100% - 10rem);
+    right: clamp(0.75rem, 25vw - 17.5rem, 5.5vw);
+    width: 3rem;
+    height: 3rem;
+    border-radius: 50%;
     pointer-events: none;
     backface-visibility: hidden;
   }
 
+  @media screen and (min-width: 40rem) {
+    .cosmic-quasar:not([href]) {
+      display: block;
+    }
+  }
+  @media screen and (min-width: 64rem) and (hover: hover) and (pointer: fine) {
+    :global(html[data-quasar-desktop]:not([data-monolith-open="true"]))
+      .cosmic-quasar[href] {
+      display: block;
+      pointer-events: auto;
+      z-index: 29;
+      cursor: pointer;
+    }
+  }
+  :global([data-theme="light"]) .cosmic-quasar {
+    filter: invert(0.86);
+  }
+  .cosmic-quasar:focus-visible {
+    outline: 1px solid var(--quasar-tint);
+    outline-offset: 4px;
+  }
   .cosmic-quasar-beta {
-    opacity: 0.28;
+    position: absolute;
+    width: 6rem;
+    height: 6rem;
+    inset: -1.5rem;
+    opacity: 0.32;
+    pointer-events: none;
+  }
+  .cosmic-quasar[href] .cosmic-quasar-beta {
+    opacity: 0.67;
+  }
+  .cosmic-quasar[href]:is(:hover, :focus-visible) .cosmic-quasar-beta {
+    opacity: 1;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .cosmic-quasar-beta {
+      transition:
+        opacity 0.35s,
+        transform 0.4s;
+    }
+    .cosmic-quasar[href]:is(:hover, :focus-visible) .cosmic-quasar-beta {
+      transform: scale(1.18) rotate(-12deg);
+    }
   }
 
   .quasar-jet-pulse {

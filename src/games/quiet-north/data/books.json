@@ -1,0 +1,34 @@
+[
+  {
+    "title": "The Metamorphosis",
+    "author": "Franz Kafka",
+    "edition": "Part III · 1915",
+    "lang": "en",
+    "quote": "Was he truly a beast, when music moved him so? It seemed to him as though the path were opening toward the unknown nourishment he had longed for.",
+    "rectPxTopLeft": [0, 0, 543, 724]
+  },
+  {
+    "title": "Thus Spoke Zarathustra",
+    "author": "Friedrich Nietzsche",
+    "edition": "Part III · The Wanderer · 1884",
+    "lang": "en",
+    "quote": "Ah, my hardest path now rises before me! Ah, I have begun my loneliest ascent!",
+    "rectPxTopLeft": [543, 0, 543, 724]
+  },
+  {
+    "title": "Notes from Underground",
+    "author": "Fyodor Dostoevsky",
+    "edition": "Part I · Chapter IX · 1864",
+    "lang": "en",
+    "quote": "After all, twice two makes four is no longer life, gentlemen—it is the beginning of death.",
+    "rectPxTopLeft": [0, 724, 543, 724]
+  },
+  {
+    "title": "The Divine Comedy",
+    "author": "Dante Alighieri",
+    "edition": "Inferno · Canto XXVI · c. 1320",
+    "lang": "en",
+    "quote": "Consider well the seed from which you sprang: you were not made to live like brutes, but to pursue virtue and knowledge.",
+    "rectPxTopLeft": [543, 724, 543, 724]
+  }
+]
