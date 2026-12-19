@@ -133,6 +133,38 @@ function hasAsset(pathname) {
   return outputFiles.has(path.join(root, decodeURIComponent(pathname)));
 }
 
+// Each localised page must share the same immutable media. Check one file at
+// a time so a missing export or a second locale-specific copy
+// is caught without keeping the whole game in memory.
+const content = allFiles.filter((f) =>
+  f.startsWith(path.join(root, "_astro") + path.sep),
+);
+assert.ok(
+  !allFiles.some((file) =>
+    /^romper(?:\.[^.]+)?\.webp$/i.test(path.basename(file)),
+  ),
+  "The retired hotel texture must not ship in the static output",
+);
+for (const folder of ["assets", "films"]) {
+  const source = path.resolve("src/games/quiet-north", folder);
+  for (const file of await files(source)) {
+    const { name, ext } = path.parse(file);
+    const copies = content.filter(
+      (f) => path.basename(f).startsWith(name + ".") && f.endsWith(ext),
+    );
+    assert.equal(
+      copies.length,
+      1,
+      `Expected one shared output for ${name}${ext}`,
+    );
+    const bytes = await readFile(file);
+    assert.ok(
+      bytes.equals(await readFile(copies[0])),
+      `Game asset changed during build: ${name}${ext}`,
+    );
+  }
+}
+
 // Each parse creates a separate document, without booting another window.
 const dom = new JSDOM();
 const parser = new dom.window.DOMParser();
@@ -160,8 +192,11 @@ for (const file of allFiles.filter((file) => file.endsWith(".html"))) {
     );
   }
 }
+const isGameRoute = (route) => /^\/[a-z]{2}\/quiet-north\/$/.test(route);
 const isNoindexRoute = (route) =>
-  route === "/404.html" || /^\/[a-z]{2}\/(search|library)\/$/.test(route);
+  route === "/404.html" ||
+  isGameRoute(route) ||
+  /^\/[a-z]{2}\/(search|library)\/$/.test(route);
 
 function checkFooter(route, document) {
   const { lang } = document.documentElement;
@@ -280,7 +315,94 @@ for (const [route, document] of pages) {
     0,
     `${route}: favicon mark must not be embedded in page UI chrome`,
   );
-  if (route !== "/404.html") checkFooter(route, document);
+  if (isGameRoute(route)) {
+    const locale = JSON.parse(
+      await readFile("src/games/quiet-north/locales/en.json", "utf8"),
+    );
+    assert.equal(document.documentElement.lang, "en", route);
+    assert.equal(
+      document.querySelectorAll("template#game-copy").length,
+      1,
+      route,
+    );
+    assert.deepEqual(
+      JSON.parse(document.querySelector("#game-copy").content.textContent),
+      locale,
+      `${route}: the game must receive its canonical British English dictionary`,
+    );
+    assert.equal(
+      document.querySelector("#enter")?.textContent.trim(),
+      locale.words.enter,
+      route,
+    );
+    assert.equal(
+      document.querySelectorAll("select, [hreflang], [data-language-switcher]")
+        .length,
+      0,
+      route,
+    );
+    assert.equal(
+      document.querySelectorAll(
+        'script[src*="/player."],link[href*="/player."], [src$=".mp4"],[src$=".m4a"]',
+      ).length,
+      0,
+      route,
+    );
+    assert.match(
+      document.querySelector('meta[name="robots"]')?.content ?? "",
+      /noindex/,
+      route,
+    );
+    assert.equal(
+      document.querySelector("#home")?.getAttribute("href"),
+      `/${route.split("/")[1]}/`,
+      route,
+    );
+    assert.ok(document.querySelector("canvas#world"), route);
+    assert.ok(
+      document.querySelector('video#reel[preload="none"]:not([src])'),
+      route,
+    );
+    assert.ok(document.querySelector("#enter[disabled]"), route);
+    const cast = document.querySelectorAll("#cast li");
+    assert.equal(cast.length, 3, route);
+    for (const entry of cast) {
+      assert.ok(
+        entry.querySelector(
+          'a[href="https://creativecommons.org/licenses/by/4.0/"]',
+        ),
+        `${route} must credit each model under CC BY 4.0`,
+      );
+    }
+    assert.equal(
+      cast[1]
+        .querySelector('a[href="https://skfb.ly/oNKyF"]')
+        ?.textContent.trim(),
+      "Missionary",
+      route,
+    );
+    assert.match(cast[1].textContent, /deankagura/, route);
+    assert.equal(
+      document.querySelector('#cast a[href*="/by-nc/"]'),
+      null,
+      route,
+    );
+    assert.equal(
+      document.querySelectorAll("a[download], #lang, iframe").length,
+      0,
+      route,
+    );
+  } else if (route !== "/404.html") {
+    checkFooter(route, document);
+    if (/^\/[a-z]{2}\/$/.test(route)) {
+      const beta = document.querySelector(
+        'a[data-quasar-id="beta"][data-astro-reload][data-astro-prefetch="false"][rel~="nofollow"]',
+      );
+      assert.equal(beta?.getAttribute("href"), route + "quiet-north/", route);
+      assert.ok(pages.has(route + "quiet-north/"), route);
+      assert.equal(document.querySelectorAll("#world, #reel").length, 0, route);
+    }
+  }
   const noindex = isNoindexRoute(route);
   assert.equal(document.querySelectorAll("h1").length, 1, `${route}: one h1`);
   assert.ok(
@@ -337,7 +459,7 @@ for (const [route, document] of pages) {
       0,
       `${route}: noindex route must omit link[hreflang]`,
     );
-    if (route !== "/404.html") {
+    if (route !== "/404.html" && !isGameRoute(route)) {
       assert.equal(document.documentElement.lang, route.split("/")[1]);
     }
   } else {
@@ -600,7 +722,8 @@ for (const staticArtifact of [
     `Missing static machine-readable artifact: ${staticArtifact}`,
   );
 }
-const secretLeakPattern = /monolith|quasar alpha|1:4:9|\b2001\b/i;
+const secretLeakPattern =
+  /monolith|quasar alpha|quasar beta|quiet-north|quiet north|1:4:9|\b2001\b/i;
 for (const textFile of ["llms.txt", "llms-full.txt", "portfolio.json"]) {
   const raw = await readFile(path.join(root, textFile), "utf8");
   assert.equal(
