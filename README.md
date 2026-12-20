@@ -36,6 +36,7 @@
 ### 🏠 Portfolio & Personal Brand
 
 - **Hero Section** — Cosmic-themed landing with an interactive SVG orbit, five labeled Lagrange points, a particle star field, shooting stars, and a mouse-tracking nebula spotlight
+- **[The Quiet North](./docs/the-quiet-north.md)** — A desktop horror game hidden in Quasar β. It loads the 3D world on request, plays in English and returns to the visitor’s chosen portfolio language.
 - **About Section** — Professional bio with metrics dashboard (years of experience, areas of passion, strategic thinking)
 - **Experience Timeline** — Interactive DaisyUI timeline with responsibilities, tech stacks, and company links
 - **Projects Gallery** — Filterable project cards with category filtering (Frontend/Backend/Fullstack), search, sorting, pagination, and grid/list toggle
@@ -248,6 +249,7 @@ my-portfolio/
 │   │   ├── projects.ts        # Canonical project catalog and metadata
 │   │   ├── case-studies.ts    # Localized architectural case studies for all 7 projects
 │   │   └── series.ts          # Curated reading paths across blog articles
+│   ├── games/quiet-north/     # Game runtime, English copy, packed models and films
 │   ├── i18n/
 │   │   ├── locales/           # Translation files per language (en, es, de, ru, ja)
 │   │   ├── features.ts        # Reader and discovery UI translations
@@ -374,6 +376,8 @@ Contributions, issues, and feature requests are welcome! See [CONTRIBUTING.md](C
 ## 📄 License
 
 This project is licensed under the **Common Public Attribution License Version 1.0 (CPAL-1.0)** — see the [LICENSE](LICENSE) file for details, including the attribution requirements in Exhibit B.
+
+See [The Quiet North art, audio and engine notices](./docs/the-quiet-north.md#art-audio-and-engine-notices) for the original cast, media provenance and Three.js attribution.
 
 ---
 
