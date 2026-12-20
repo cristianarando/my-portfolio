@@ -25,6 +25,7 @@ function race(
   hz,
   {
     delay = 0,
+    glances = [],
     left = true,
     sprint = true,
     wait = false,
@@ -47,6 +48,7 @@ function race(
   assert(w.line.hunt);
   const run = new Set(sprint ? ["KeyW", "ShiftLeft"] : ["KeyW"]),
     none = new Set();
+  const seen = glances.map(() => 0);
   let roof = false;
   for (let i = 0; i < hz * 60 && !w.line.swept && !w.fall; i++) {
     if (left && p.y > 334.8 && p.y < 339 && p.x - QN.trail(p.y) > -0.95)
@@ -55,14 +57,23 @@ function race(
     if (w.line.shelter) roof = true;
     const halt = wait && p.y > 341.2 && w.line.slide >= 0 && w.line.slide < 12;
     const previousX = p.x;
-    w.step(1 / hz, i < delay * hz || halt ? none : run);
+    const t = i / hz;
+    const glance = glances.findIndex((start) => t >= start && t < start + 1.3);
+    if (glance >= 0) {
+      // Release forward, turn around, look for 0.7 s and turn back.
+      const elapsed = t - glances[glance];
+      p.aim = -2.75 * Math.min(elapsed / 0.3, 1, (1.3 - elapsed) / 0.3);
+      const r = w.line.hunt;
+      if (r.speed > 0 && p.faces(r.x, r.y, 0.94)) seen[glance] += 1 / hz;
+    } else if (glances.length) p.aim = 0;
+    w.step(1 / hz, t < delay || halt || glance >= 0 ? none : run);
     if (assist && p.y > 332 && p.y < 349)
       assert(
         Math.abs(p.x - previousX) < 5 / hz,
         "Assist must not teleport a walker",
       );
   }
-  return { w, events, roof };
+  return { w, events, roof, seen };
 }
 test("The optional call is recalled only if its brake was actually heard", () => {
   for (const listen of [0, 0.5, 3.2, 6]) {
@@ -110,6 +121,14 @@ test("A sprint under cover clears both waves after a 1.5 second reaction window"
     assert.equal(w.line.hunt, null);
     assert.equal(w.reel, null);
     assert(w.player.y < Chase.lip);
+  }
+});
+test("Two quick looks back leave time to sprint to cover, but lingering gets you caught", () => {
+  for (const hz of [30, 60, 120]) {
+    const { w, roof, seen } = race(hz, { glances: [0, 5.2] });
+    assert(seen.every((seconds) => seconds > 0.4));
+    assert(roof && w.line.swept && !w.fall);
+    assert.equal(race(hz, { delay: 4.2 }).w.fall?.kind, "passenger");
   }
 });
 test("Both waiting under the gallery and walking with Assist work", () => {

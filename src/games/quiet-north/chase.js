@@ -24,6 +24,7 @@ function start(w, q, byShed = false) {
   const y = byShed ? 324.04 : landing;
   const a = w.line;
   a.hunt = {
+    byShed,
     y,
     x: q.trail(y) - (byShed ? 0.11 : 2.47),
     age: 0,
@@ -54,8 +55,12 @@ function advance(w, q, dt) {
   const target = assist
     ? min(3.46, max(0, (distance - 3.27) * 0.75))
     : 3.586 + 0.637 * burst + (distance < 4 ? 0.108 : 0);
+  // After the drop it takes a short, heavy first stride before giving chase.
+  // The shelter checkpoint and Assist keep their original pace.
+  const launch = assist || r.byShed ? 1 : mix(0.25, 1, ramp(r.age, 2, 4.5));
   const speed =
     target *
+    launch *
     ramp(r.age, 0.56, 1.96) *
     (1 - ramp(r.y, hold - 1.65, hold + 0.35));
   const dy = min(max(0, hold - r.y), speed * dt);
