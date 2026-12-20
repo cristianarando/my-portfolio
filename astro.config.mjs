@@ -26,7 +26,7 @@ export default defineConfig({
           !page.includes("/404") &&
           !page.includes("/rss.xml") &&
           !page.includes("/news-sitemap") &&
-          !/^\/[a-z]{2}\/(search|library)\/$/.test(pathname)
+          !/^\/[a-z]{2}\/(search|library|quiet-north)\/$/.test(pathname)
         );
       },
 

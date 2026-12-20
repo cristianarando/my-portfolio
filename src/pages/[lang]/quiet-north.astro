@@ -1,0 +1,231 @@
+---
+import BrandHead from "@components/BrandHead.astro";
+import { getLocaleStaticPaths } from "../../config/paths";
+import en from "../../games/quiet-north/locales/en.json";
+import { mixDefaults } from "../../games/quiet-north/mix.js";
+import threeLicense from "../../games/quiet-north/data/three-license.txt?url&no-inline";
+import "../../games/quiet-north/screen.css";
+
+export const getStaticPaths = getLocaleStaticPaths;
+const { lang } = Astro.locals;
+// The game runs in British English while preserving the visitor's portfolio return route.
+const copy = en;
+const label = (id: keyof typeof copy.words) => copy.words[id];
+const sliders = [
+  ["sensitivity", 0.15, 2.4, 1],
+  ["music", 0, 1, mixDefaults.music],
+  ["ambience", 0, 1, mixDefaults.ambience],
+  ["fx", 0, 1, mixDefaults.fx],
+] as const;
+const toggles = [
+  "subtitles",
+  "assist",
+  "reduced",
+  "flashes",
+  "cinema",
+] as const;
+const qualityOptions = [
+  ["low", "qualityLow"],
+  ["balanced", "qualityBalanced"],
+  ["high", "qualityHigh"],
+] as const;
+const fpsOptions = [
+  ["30", "fps30"],
+  ["60", "fps60"],
+  ["0", "fpsMax"],
+] as const;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#040e14" />
+    <meta name="description" content={label("description")} />
+    <title>The Quiet North · Quasar β</title>
+    <link
+      rel="license"
+      type="text/plain"
+      title="Three.js MIT licence"
+      href={threeLicense}
+    />
+    <BrandHead />
+  </head>
+  <body>
+    <main id="main-content">
+      <template id="game-copy">{JSON.stringify(copy)}</template>
+      <canvas id="world" tabindex="-1" aria-label="The Quiet North"></canvas>
+      <video
+        aria-hidden="true"
+        id="reel"
+        preload="none"
+        muted
+        playsinline
+        disablepictureinpicture
+      ></video>
+      <section id="splash" aria-labelledby="title">
+        <a id="home" href={`/${lang}/`}>
+          <svg
+            width="21"
+            height="14"
+            aria-hidden="true"
+            viewBox="0 0 21 14"
+            fill="none"
+            stroke="currentColor"
+          >
+            <path d="M7 1 1 7l6 6M1 7h19" />
+          </svg>
+          <span id="home-label">{label("home")}</span>
+        </a>
+        <div class="eyebrow">QUASAR β</div>
+        <h1 id="title">
+          The Quiet <br />
+          <i>North</i>
+        </h1>
+        <div class="row">
+          <button class="primary" id="enter" disabled>
+            {label("enter")}
+          </button>
+          <button id="options" disabled>
+            {label("settings")}
+          </button>
+          <span
+            id="preset-badge"
+            class="preset-badge"
+            aria-hidden="true"
+          ></span>
+        </div>
+        <div class="load-feedback">
+          <p
+            id="status"
+            role="status"
+            data-loading={label("loading")}
+            data-desktop={label("desktop")}
+            data-error={label("unavailable")}
+            data-retry={label("retry")}
+          >
+            {label("quick")}
+          </p>
+          <progress id="load-meter" aria-labelledby="status"></progress>
+        </div>
+        <noscript>{label("javascript")}</noscript>
+      </section>
+      <div id="hud" hidden>
+        <div id="combat" hidden>
+          <div id="wound"></div>
+          <div id="instruction"></div>
+          <div id="reticle"></div>
+          <div id="cartridge">
+            <span id="keyring">
+              <i id="ward0">I</i>
+              <i id="ward1">II</i>
+              <i id="ward2">III</i>
+            </span>
+            <b id="count"></b>
+            <span id="reserve"></span>
+            <div id="life">
+              <i id="pulse"></i>
+            </div>
+          </div>
+        </div>
+        <div id="cue"></div>
+        <div id="sub" aria-live="polite"></div>
+        <div id="cap" aria-live="polite"></div>
+      </div>
+
+      <section
+        id="pause"
+        hidden
+        role="dialog"
+        aria-modal="true"
+        aria-label={label("settings")}
+      >
+        <article>
+          <h2>The Quiet North</h2>
+          <div class="row">
+            <button id="resume" class="primary">
+              {label("back")}
+            </button>
+            <button id="exit">{label("exit")}</button>
+          </div>
+          <p id="help">{label("help")}</p>
+          <div id="settings">
+            {sliders.map(([name, min, max, value]) => (
+              <label>
+                {label(name)}
+                <input
+                  type="range"
+                  name={name}
+                  min={min}
+                  max={max}
+                  step="0.01"
+                  value={value}
+                />
+              </label>
+            ))}
+            {toggles.map((name) => (
+              <label>
+                {label(name)}
+                <input
+                  type="checkbox"
+                  name={name}
+                  checked={name === "subtitles" || name === "cinema"}
+                />
+              </label>
+            ))}
+            <fieldset
+              class="setting-group"
+              role="radiogroup"
+              aria-label={label("quality")}
+            >
+              <legend>{label("quality")}</legend>
+              <div class="setting-choices">
+                {qualityOptions.map(([value, key]) => (
+                  <label class="setting-choice">
+                    <input
+                      type="radio"
+                      name="quality"
+                      value={value}
+                      checked={value === "low"}
+                    />
+                    <span>{label(key)}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <fieldset
+              class="setting-group"
+              role="radiogroup"
+              aria-label={label("fpsCap")}
+            >
+              <legend>{label("fpsCap")}</legend>
+              <div class="setting-choices">
+                {fpsOptions.map(([value, key]) => (
+                  <label class="setting-choice">
+                    <input
+                      type="radio"
+                      name="fpsCap"
+                      value={value}
+                      checked={value === "30"}
+                    />
+                    <span>{label(key)}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          </div>
+          <p id="quality-note">{label("qualityNote")}</p>
+          <p id="live-note" hidden>
+            {label("liveNote")}
+          </p>
+        </article>
+      </section>
+      <div id="dim"></div>
+    </main>
+    <script>
+      import "../../games/quiet-north/menu.js";
+    </script>
+  </body>
+</html>

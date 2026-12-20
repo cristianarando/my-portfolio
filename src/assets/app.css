@@ -2,6 +2,7 @@
 @import "tailwindcss" source("..");
 @import "@fontsource-variable/inter";
 @import "@fontsource-variable/jetbrains-mono";
+@source not "../games/quiet-north";
 @theme {
   --breakpoint-catalog: 75rem;
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
