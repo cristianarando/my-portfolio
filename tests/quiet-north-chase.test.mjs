@@ -240,3 +240,46 @@ test("The folded passenger clears the tram and tumbles above the gallery roof in
   model.dispose();
   assert(!root.children.length);
 });
+
+test("The Passenger is frustum-culled while behind the player during free chase", () => {
+  const w = prepare(),
+    root = new T.Group(),
+    model = passenger(T, root, {}, QN);
+  const mesh = root.children[0],
+    shadow = root.children[1];
+  w.reel = null;
+  w.line.swept = false;
+  w.line.hunt = {
+    byShed: false,
+    y: 309,
+    x: QN.trail(309),
+    age: 5,
+    travel: 12,
+    speed: 3.6,
+    yaw: 0,
+  };
+  const cam = new T.PerspectiveCamera(60, 16 / 9, 0.1, 150);
+  cam.up.set(0, 0, 1);
+  cam.position.set(QN.trail(316), 316, QN.ground(QN.trail(316), 316) + 1.6);
+  const pv = new T.Matrix4(),
+    frustum = new T.Frustum();
+
+  // Facing uphill away from the Passenger (+Y): culled.
+  cam.lookAt(QN.trail(330), 330, QN.ground(QN.trail(330), 330) + 1.6);
+  cam.updateMatrixWorld();
+  pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+  frustum.setFromProjectionMatrix(pv);
+  model.update(w, frustum);
+  assert.equal(mesh.visible, false);
+  assert.equal(shadow.visible, false);
+
+  // Turning back toward the Passenger (-Y): visible.
+  cam.lookAt(QN.trail(309), 309, QN.ground(QN.trail(309), 309) + 1.4);
+  cam.updateMatrixWorld();
+  pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+  frustum.setFromProjectionMatrix(pv);
+  model.update(w, frustum);
+  assert.equal(mesh.visible, true);
+
+  model.dispose();
+});

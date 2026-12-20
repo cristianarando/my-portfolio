@@ -118,7 +118,7 @@ The 16 cuts have 11 torch-off alternatives. All 27 fast-start H.264 High Level 4
 | Balanced |         1,600 |    1,440,000 |  80% | Torch shadows, occlusion, bloom, beam scatter          |
 | High     |         2,048 |    2,621,440 | 100% | Higher shadow and occlusion sampling, lake reflections |
 
-Three.js renders the game in WebGL 2. The optional [WebGPU lens](../src/games/quiet-north/lens.js) requires `?gpu=on`. On hardware WebGL, the renderer uploads the shared material maps, the room light map and the colour lookup texture before it compiles the shaders. This reduces the work immediately after the waking scene. Hidden wings and outdoor sectors are culled. On Intel HD and UHD graphics and software rendering, the Low preset at 30 FPS lowers resolution as frame time rises. It waits at least nine seconds after a resize and requires 3.65 seconds of stable live frames to raise it. Pausing or playing a film does not count towards that window. The cable car loads near the hotel. The bedroom, forest, fallen tree, hotel and distant relief are released in stages after their retry points. Leaving disposes the renderer, GPU resources, overlays and audio graph.
+Three.js renders the game in WebGL 2. The optional [WebGPU lens](../src/games/quiet-north/lens.js) requires `?gpu=on`. On hardware WebGL, the renderer uploads the shared material maps, the room light map and the colour lookup texture before it compiles the shaders. This reduces the work immediately after the waking scene. Hidden wings and outdoor sectors are culled. On Intel HD and UHD graphics and software rendering, the Low preset at 30 FPS lowers resolution as frame time rises. It waits at least nine seconds after a resize and requires 3.65 seconds of stable live frames to raise it. Pausing or playing a film does not count towards that window. The cable car defers building until leaving the hotel (`y > 212.5`) and releases after the final slab (`y > 386` once swept). The shattered quartz gallery cliffs share welded indexed vertices, the free-chase Passenger is frustum-culled behind the player and the summit spruces use the lighter LOD mesh on Low or before the final crest (`y < 372`). The bedroom, forest, fallen tree, bridge and lake, hotel, distant relief and cable car are released in stages after their retry points. Leaving disposes the renderer, GPU resources, overlays and audio graph.
 
 ## Local verification
 
@@ -142,6 +142,22 @@ The table measures intervals between submitted gameplay frames in the hotel. It 
 - **Combat.** Across 9 scripted runs, the pistol fired 5–6 rounds at reception, 10–11 in the music room and 13–14 in Room 13. These counts include misses. Both later encounters required reloading a seven-round magazine. All three keys opened the north gate in every run.
 - **Film failure.** The test browser substituted invalid bytes for the music-room film. The live camera continued the scene and the following films played. The source files remained intact.
 - **Pursuit.** A separate run skipped the phone, approached with the torch off and paused during the descent. Holding Shift and W through capture and burial resumed the sprint at each checkpoint. An assisted walk with reduced motion and flashes reached cover with W alone. Both runs restored the torch state after the last slab and returned to the Spanish homepage on exit.
+
+### Optimisation pass (post-`55f3c3f`)
+
+Measured on the loopback production preview (`1920 × 1080`, `deviceScaleFactor: 1`, WebGL 2, zero console or page errors). The hotel uses two fewer textures (`19 → 17` on Low, `23 → 21` on Balanced) now that the cable car builds after the north gate.
+
+| Scene and profile                    | Triangles (before → after) | Draw calls | Geometries / Textures |  Process private RAM | Result                                               |
+| ------------------------------------ | -------------------------: | ---------: | --------------------: | -------------------: | ---------------------------------------------------- |
+| Avalanche gallery · Chrome Low 30    |   857,737 → 531,106 (-38%) |  113 → 111 |               93 / 17 | 1,282.8 → 1,242.2 MB | 30.0 FPS at 1280 × 720 (scale 1.0, was 0.925)        |
+| Avalanche gallery · Chrome Bal. 60   |   861,591 → 534,960 (-38%) |  117 → 115 |               98 / 19 |           1,253.8 MB | 60.2 FPS, GPU power 29.66 → 26.79 W                  |
+| Avalanche gallery · Edge UHD Low 30  |   857,737 → 530,566 (-38%) |  113 → 111 |               93 / 17 |             934.1 MB | 30.1 FPS (p50 26.8 ms, p95 40.1 ms)                  |
+| Free chase culled · Chrome Low 30    |   366,002 → 295,136 (-19%) |    74 → 72 |               82 / 17 |           1,297.0 MB | 29.8–30.2 FPS                                        |
+| Summit post-release · Chrome Low 30  |   511,709 → 359,695 (-30%) |         67 |     78 / 17 → 70 / 15 | 1,163.8 → 1,069.4 MB | 30.1 FPS, JS heap 52.7 → 27.7 MB, VRAM 732 → 699 MiB |
+| Summit post-release · Chrome Bal. 60 |                    511,715 |         70 |     80 / 19 → 73 / 17 | 1,192.6 → 1,107.7 MB | 60.3 FPS, JS heap 57.7 → 28.7 MB, VRAM 739 → 711 MiB |
+| Summit post-release · Edge UHD Low   |   511,709 → 359,695 (-30%) |         67 |     78 / 17 → 70 / 15 |     925.7 → 871.9 MB | 30.3 FPS                                             |
+
+Entering from `/en/`, playing the intro or a filmed cut (`moon.mp4`, HTTP `206`), returning to `/en/` and pressing browser Back produced zero post-return game requests, zero remaining `<canvas>`/`<video id="reel">`/WebGL/`AudioContext` instances and returned JS heap usage from ~64–84 MB active down to `2.78 MB` after GC (`2.44 MB` baseline).
 
 Run the repository checks after editing.
 
