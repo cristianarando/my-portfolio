@@ -120,6 +120,14 @@ The 16 cuts have 11 torch-off alternatives. All 27 fast-start H.264 High Level 4
 
 Three.js renders the game in WebGL 2. The optional [WebGPU lens](../src/games/quiet-north/lens.js) requires `?gpu=on`. On hardware WebGL, the renderer uploads the shared material maps, the room light map and the colour lookup texture before it compiles the shaders. This reduces the work immediately after the waking scene. Hidden wings and outdoor sectors are culled. On Intel HD and UHD graphics and software rendering, the Low preset at 30 FPS lowers resolution as frame time rises. It waits at least nine seconds after a resize and requires 3.65 seconds of stable live frames to raise it. Pausing or playing a film does not count towards that window. The cable car defers building until leaving the hotel (`y > 212.5`) and releases after the final slab (`y > 386` once swept). The shattered quartz gallery cliffs share welded indexed vertices, the free-chase Passenger is frustum-culled behind the player and the summit spruces use the lighter LOD mesh on Low or before the final crest (`y < 372`). The bedroom, forest, fallen tree, bridge and lake, hotel, distant relief and cable car are released in stages after their retry points. Leaving disposes the renderer, GPU resources, overlays and audio graph.
 
+### Modular layout
+
+Shared runtime utilities live in [math.js](../src/games/quiet-north/math.js) (`clamp`, `mix`, `smooth`, `smoothRange`, `ramp`, `pulse`, `wrapAngle`, `lcg32`) and [dispose.js](../src/games/quiet-north/dispose.js) (`disposeTree`, `uploadAndReleaseCanvas`, `releaseCanvases`). Large subsystems are split by responsibility while keeping the original entry exports and bundle size unchanged (`player.*.js`: `556.1 KB` vs `556.2 KB` baseline):
+
+- **Audio & cutscenes:** `score.js` delegates procedural effects to `score-fx-encounters.js` and `score-fx-world.js`; `cuts.js` dispatches timelines in `cuts-act1.js` and `cuts-act2.js`.
+- **World & hotel:** `world.js` re-exports pure terrain curves from `geography.js` and delegates `Walker` to `walker.js`; `hotel.js` separates static layout, collision and navigation into `hotel-map.js`.
+- **Rendering & scenes:** `stage-shaders.js`, `stage-post.js`, `body-shader.js`, `body-mesh.js`, `bridge-ui.js`, `bridge-shader.js`, `bridge-mesh.js`, `hall-shader.js`, `hall-lights.js`, `funicular-avalanche.js`, `wings-atlas.js` and `summit-shaders.js` isolate GLSL shaders, UI dialogs, atlases and heavy scene builders.
+
 ## Local verification
 
 The production preview ran on loopback with scripted mouse and keyboard input in WebGL 2. All full walks started on the homepage. Hotel-only tests used a private checkpoint just outside the building. The private observer records submitted frames. The observer and checkpoint remain outside the web build.
