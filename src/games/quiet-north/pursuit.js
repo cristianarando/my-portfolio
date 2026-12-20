@@ -1,9 +1,8 @@
+import { clamp, smooth as ease, wrapAngle as angle } from "./math.js";
+
 // Combat runs on the simulation clock. Each attack has a readable lock,
 // a fixed path and a recovery. The rig samples exactly these times, in seconds.
 const { abs, atan2, cos, hypot, max, min, sin, tan } = Math;
-const clamp = (t) => min(1, max(0, t));
-const ease = (t) => clamp(t) ** 2 * (3 - 2 * clamp(t));
-const angle = (a) => atan2(sin(a), cos(a));
 
 const moves = [
   {

@@ -1,4 +1,5 @@
 import { QN } from "./world.js";
+import { disposeTree } from "./dispose.js";
 
 // Local Z-up relief in 16 independently culled arcs. The height and material
 // fields are exported from the same polar grid by massif.py.
@@ -98,11 +99,7 @@ const NorthRelief = (() => {
     update.release = () => {
       if (released) return;
       released = true;
-      ridge.traverse((obj) => {
-        if (obj.geometry) obj.geometry.dispose();
-      });
-      scene.remove(ridge);
-      mat.dispose();
+      disposeTree(ridge, { scene, extraMaterials: [mat] });
     };
     return update;
   }

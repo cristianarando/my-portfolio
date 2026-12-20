@@ -1,24 +1,18 @@
 import { QN } from "./world.js";
+import { lcg32, smoothRange as ramp } from "./math.js";
 
 // The jamb, broken pines and shivering branches, in metres with Z up.
 function winterEncounters(THREE, scene, U) {
   const { sin, cos, PI, hypot, sqrt, abs, min, max, atan2 } = Math,
     TAU = 2 * PI;
   const { trail, ground } = QN;
-  const clamp = (a, b = 0, c = 1) => min(c, max(b, a));
-  const ramp = (a, b, x) => {
-    const s = clamp((x - a) / (b - a));
-    return s * s * (3 - 2 * s);
-  };
   const vec = (x, y, z) => new THREE.Vector3(x, y, z);
   const group = (parent) => {
     const obj = new THREE.Group();
     parent.add(obj);
     return obj;
   };
-  let seed = 0x0cead0;
-  const rnd = () =>
-    (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+  const rnd = lcg32(0x0cead0);
   // Grazing light on bark and fabric.
   function surface(mode) {
     return new THREE.ShaderMaterial({

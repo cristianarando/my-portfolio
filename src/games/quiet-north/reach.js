@@ -1,12 +1,9 @@
+import { mix, smooth } from "./math.js";
+
 // First-person curtain animation. Distances in metres, +Y points at the window.
 function windowReach(THREE, material, scene, cloth) {
   const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
   const { sin, cos, PI, max, min, sqrt } = Math;
-  const mix = (a, b, t) => a + (b - a) * t;
-  function smooth(x) {
-    x = max(0, min(1, x));
-    return x * x * (3 - 2 * x);
-  }
   function eye(w, base) {
     if (!w.reach) return base;
     const { t, yaw, pitch } = w.reach;

@@ -1,5 +1,11 @@
 import { QN } from "./world.js";
 import { hingedPine } from "./timber.js";
+import { clamp as flat, lcg32, smooth as ease } from "./math.js";
+import {
+  disposeTree,
+  releaseCanvases,
+  uploadAndReleaseCanvas,
+} from "./dispose.js";
 
 const Prologue04 = (() => {
   function create(T, scene, U) {
@@ -7,11 +13,7 @@ const Prologue04 = (() => {
       { ground, trail } = QN;
     const V = (...a) => new T.Vector3(...a);
     const up = V(0, 0, 1);
-    const flat = (t) => min(1, max(0, t)),
-      ease = (t) => ((t = flat(t)), t * t * (3 - 2 * t));
-    let seed = 1201;
-    const rnd = () =>
-      (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+    const rnd = lcg32(1201);
     const edge = [0.11, 0.14, 0.175],
       iron = [0.042, 0.052, 0.065],
       rubber = [0.015, 0.021, 0.031];
@@ -766,28 +768,18 @@ const Prologue04 = (() => {
     }
     let roomReleased = false,
       timberReleased = false;
+    const sharedMat = new Set([mat]);
     function releaseGroup(group) {
-      group.traverse((obj) => {
-        if (obj.geometry) obj.geometry.dispose();
-        if (obj.material && obj.material !== mat) {
-          const list = Array.isArray(obj.material)
-            ? obj.material
-            : [obj.material];
-          for (const m of list) m.dispose();
-        }
-      });
-      scene.remove(group);
+      disposeTree(group, { scene, skipMaterials: sharedMat });
     }
     function releaseCanvas(renderer) {
       if (roomReleased || !inscriptionMap || !inscriptionCanvas) return;
-      if (renderer) renderer.initTexture(inscriptionMap);
-      inscriptionCanvas.width = inscriptionCanvas.height = 0;
+      uploadAndReleaseCanvas(renderer, [[inscriptionMap, inscriptionCanvas]]);
     }
     function releaseRoom() {
       if (roomReleased) return;
       roomReleased = true;
-      if (inscriptionCanvas)
-        inscriptionCanvas.width = inscriptionCanvas.height = 0;
+      releaseCanvases(inscriptionCanvas);
       inscriptionMap?.dispose();
       inscriptionMap = null;
       releaseGroup(room);

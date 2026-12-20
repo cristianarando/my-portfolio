@@ -1,3 +1,5 @@
+import { lcg32 } from "./math.js";
+
 // Hotel Boréal, built in three campaigns around a limestone inn.
 // World axes are Z up. All distances here are local to the central nave.
 // The silhouette, balconies, eaves and individual slats share one opaque
@@ -17,9 +19,7 @@ function borealLodge({
   black,
 }) {
   const { abs, sin, cos, hypot, atan2, PI } = Math;
-  let seed = 9536;
-  const rnd = () =>
-    (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
+  const rnd = lcg32(9536);
   const cedar = [0.128, 0.064, 0.038, 1],
     burnt = [0.052, 0.034, 0.023, 1],
     shale = [0.064, 0.073, 0.089, 9];

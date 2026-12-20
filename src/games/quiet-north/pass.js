@@ -1,11 +1,11 @@
 import { QN } from "./world.js";
 import { Body04 } from "./body.js";
 import { winterSpruce } from "./alpine.js";
+import { clamp } from "./math.js";
 
 // Metric terrain. Each band owns one shared mesh and can be discarded independently.
 function winterPass(T, scene, material, add, forest, fixed, frustum, U) {
   const { ground, trail, altitude, lake } = QN;
-  const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
   const random = (i) => {
     let k = Math.imul(i ^ (i >>> 15), 0x2c1b3c6d);
     k = Math.imul(k ^ (k >>> 12), 0x297a2d39);

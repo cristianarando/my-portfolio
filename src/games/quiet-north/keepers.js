@@ -1,11 +1,10 @@
 import { Inhabitants } from "./inhabitants.js";
+import { smooth as fade } from "./math.js";
 
 // One deformed mesh per guest, with the live lighting and ballistics of the hotel.
 function bellKeepers(ctx, cast) {
   const { T, root, V, uniforms, glow } = ctx;
   const { sin, cos, PI, abs, min, max } = Math;
-  const sat = (t) => max(0, min(1, t)),
-    fade = (t) => sat(t) ** 2 * (3 - 2 * sat(t));
   const guards = [0, 1, 2].map((i) => Inhabitants.make(ctx, cast, i));
   // Muzzle, brass and wall impacts share a bounded pool. One dynamic draw
   // for sparks and powder regardless of how often the player fires.

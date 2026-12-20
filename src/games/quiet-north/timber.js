@@ -1,3 +1,5 @@
+import { clamp, lcg32 } from "./math.js";
+
 // A single indexed pine, including the jagged break, branch collars, a little
 // snow retained on the windward bark and curved, double-sided sprays.
 // All vertices stay in the hinge's local coordinates throughout the fall.
@@ -5,9 +7,7 @@ function hingedPine(T, parent, U) {
   const { sin, cos, PI, max, min } = Math,
     tau = 2 * PI,
     V = (...v) => new T.Vector3(...v);
-  let seed = 701288;
-  const rnd = () =>
-    (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+  const rnd = lcg32(701288);
   const pos = [],
     uv = [],
     tags = [],
@@ -18,7 +18,6 @@ function hingedPine(T, parent, U) {
     tags.push(type, layer);
   };
   const panel = (a, b, c, d) => idx.push(a, b, d, a, d, c);
-  const clamp = (v) => max(0, min(1, v));
   const core = (z) =>
     V(
       0.033 * sin(z * 1.49) - 0.042 * sin(z * 1.05) + 0.011 * sin(4.3 * z),

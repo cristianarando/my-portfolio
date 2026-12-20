@@ -1,11 +1,10 @@
+import { lcg32, smoothRange as s } from "./math.js";
+import { disposeTree } from "./dispose.js";
+
 // The Quiet North · 13–16. A metre-scale ice shelf with two apertures.
 // Water, the rim, the calving plates and bubbles occupy the same world as
 // the shore. The view remains a perspective camera throughout the crossing.
 const Immersion04 = (() => {
-  const s = (l, h, v) => {
-    v = Math.max(0, Math.min(1, (v - l) / (h - l)));
-    return v * v * (3 - 2 * v);
-  };
   const common = `
     uniform vec2 impact,exitAt;
     uniform float clockT,wetT,underneath;
@@ -186,9 +185,7 @@ const Immersion04 = (() => {
     root.visible = false;
     root.name = "Lake · beneath the floes";
     scene.add(root);
-    let seed = 64129;
-    const random = () =>
-      (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
+    const random = lcg32(64129);
     const data = Uint8Array.from({ length: 128 * 128 }, () =>
       Math.floor(random() * 256),
     );
@@ -619,14 +616,7 @@ const Immersion04 = (() => {
     function dispose() {
       if (disposed) return;
       disposed = true;
-      scene.remove(root);
-      const g = new Set(),
-        m = new Set();
-      root.traverse((a) => {
-        if (a.geometry) g.add(a.geometry);
-        if (a.material) m.add(a.material);
-      });
-      for (const obj of [...g, ...m, frost]) obj.dispose();
+      disposeTree(root, { scene, extraTextures: [frost] });
     }
     return { root, update, dispose };
   }

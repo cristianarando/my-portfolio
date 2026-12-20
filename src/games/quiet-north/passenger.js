@@ -1,4 +1,5 @@
 import { Chase } from "./chase.js";
+import { lcg32, mix } from "./math.js";
 
 // The carrier has no passengers inside. Its undercarriage is the animal's
 // resting place. Build the folded figure once and pose it with 28 matrices.
@@ -8,16 +9,13 @@ export function passenger(T, root, U, q) {
     tau = PI * 2;
   const V = (...a) => new T.Vector3(...a);
   const M = () => new T.Matrix4();
-  const mix = (a, b, t) => a + (b - a) * t;
   const vec = [],
     paint = [],
     bone = [],
     tri = [];
   const bones = Array.from({ length: 28 }, M);
-  let seed = 513991,
-    slot = 0;
-  const rnd = () =>
-    ((seed = (Math.imul(seed, 1664525) + 1013904223) | 0) >>> 0) / 4294967296;
+  let slot = 0;
+  const rnd = lcg32(513991);
   // Material channels are linear albedo and surface wetness.
   const husk = [0.097, 0.082, 0.079, 0.655],
     skin = [0.266, 0.149, 0.127, 0.716],

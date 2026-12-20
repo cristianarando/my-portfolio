@@ -1,13 +1,13 @@
 import { mixDefaults as defaults } from "./mix.js";
 import { NorthMusic } from "./score.js";
 import { NorthPower } from "./power.js";
+import { clamp } from "./math.js";
 import foleyURL from "./assets/foley.m4a?url";
 import timing from "./data/timing.json" with { type: "json" };
 
 // Edition 04. One pausable sound world. The short mechanical touches while
 // reading a stopped panel have a separate clock and never advance the score.
 const Audio04 = (() => {
-  const clamp = (x) => Math.max(0, Math.min(1, x));
   const silent = {
     update() {},
     pause() {},

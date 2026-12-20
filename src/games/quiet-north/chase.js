@@ -1,12 +1,8 @@
+import { clamp, mix, ramp } from "./math.js";
+
 // Shared marks for the suspended body, the playable chase, and the cornice.
 // World Z is up. Model +Y points at the face, yaw here is a rotation about Z.
 const { sin, cos, atan2, PI, hypot, max, min } = Math;
-const clamp = (t) => min(1, max(0, t));
-const ramp = (t, a, b) => {
-  const s = clamp((t - a) / (b - a));
-  return s * s * (3 - 2 * s);
-};
-const mix = (a, b, t) => a + (b - a) * t;
 
 const release = 5.06,
   land = 5.73,

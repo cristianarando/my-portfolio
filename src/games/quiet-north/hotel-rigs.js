@@ -1,11 +1,10 @@
+import { clamp as sat, ramp, smooth as ease } from "./math.js";
+
 // Joint frames are stored in Blender metres. Each matrix maps a point in
 // bind space to the animated cage, prior to expanding the UV seam vertices.
 const { PI, sin, cos, min, max, sqrt, abs } = Math,
   tau = PI * 2;
-const sat = (x) => max(0, min(1, x)),
-  ease = (t) => sat(t) ** 2 * (3 - 2 * sat(t)),
-  ramp = (x, a, b) => ease((x - a) / (b - a)),
-  frac = (x) => x - Math.floor(x);
+const frac = (x) => x - Math.floor(x);
 export function guestRig(T, record) {
   const { rest, bones, weights, ptr, ids } = record;
   const V = (...args) => new T.Vector3(...args);

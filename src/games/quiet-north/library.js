@@ -1,4 +1,6 @@
 import books from "./data/books.json" with { type: "json" };
+import { lcg32 } from "./math.js";
+import { releaseCanvases, uploadAndReleaseCanvas } from "./dispose.js";
 const bookPlate = new URL("./assets/books.webp", import.meta.url).href;
 
 const NorthLibrary = (() => {
@@ -28,10 +30,7 @@ const NorthLibrary = (() => {
     c.height = h;
     return c;
   }
-  function rng(seed) {
-    return () =>
-      (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
-  }
+  const rng = lcg32;
   let weave, weaveUrl;
   function linen() {
     if (weave) return weave;
@@ -478,15 +477,14 @@ const NorthLibrary = (() => {
     let disposed = false;
     mesh.releaseAtlas = (renderer) => {
       if (disposed) return;
-      if (renderer) renderer.initTexture(texture);
-      atlas.width = atlas.height = 0;
+      uploadAndReleaseCanvas(renderer, [[texture, atlas]]);
     };
     mesh.dispose = () => {
       if (disposed) return;
       disposed = true;
       shelf = null;
       cleanupShelf();
-      atlas.width = atlas.height = 0;
+      releaseCanvases(atlas);
       geo.dispose();
       material.dispose();
       texture.dispose();

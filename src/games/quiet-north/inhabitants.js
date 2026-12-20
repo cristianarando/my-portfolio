@@ -2,16 +2,13 @@ import { QN } from "./world.js";
 import { NightShift } from "./hotel.js";
 import { unpack } from "./assets.js";
 import { guestRig } from "./hotel-rigs.js";
+import { lcg32, mix as lerp, ramp } from "./math.js";
 
 // Hotel Boreal. Surface deformation in metres, with local -Y
 // facing the player. Update the welded cage BEFORE UV splits. Shadow pass,
 // shading and bullet rays all read these same deformed triangles.
 const Inhabitants = (() => {
   const { sin, cos, sqrt, PI, min, max } = Math;
-  const sat = (x) => max(0, min(1, x)),
-    ease = (t) => sat(t) ** 2 * (3 - 2 * sat(t)),
-    ramp = (x, a, b) => ease((x - a) / (b - a));
-  const lerp = (a, b, t) => a + t * (b - a);
   async function read(T, assets) {
     const [data, ...skins] = await Promise.all([
       unpack(assets.mesh),
@@ -688,9 +685,7 @@ const Inhabitants = (() => {
       return dirty;
     }
 
-    let seed = 817 + i * 211;
-    const random = () =>
-      (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+    const random = lcg32(817 + i * 211);
     const particles = new T.BufferGeometry();
     particles.setAttribute(
       "position",

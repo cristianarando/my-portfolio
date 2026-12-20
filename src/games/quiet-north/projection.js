@@ -1,4 +1,5 @@
 import { BorealCut } from "./cuts.js";
+import { smooth as ease } from "./math.js";
 
 // Keep rendering independent of the 60 Hz simulation and the film clock.
 // Carry fractional refresh intervals across frames, including at 75 Hz. A
@@ -75,10 +76,6 @@ function projection(w, video, films) {
   video.defaultMuted = true;
   // The player's lens is wider on some screens than a 16:9 movie cropped
   // to fill them. Let the approach, not the dissolve, change the framing.
-  const ease = (x) => {
-    x = Math.min(1, Math.max(0, x));
-    return x * x * (3 - 2 * x);
-  };
   const clear = () => {
     if (swapTimer !== null) {
       clearTimeout(swapTimer);
