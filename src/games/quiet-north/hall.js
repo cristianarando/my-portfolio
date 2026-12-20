@@ -4,21 +4,21 @@ import { borealLodge } from "./lodge.js";
 import { borealRooms } from "./wings.js";
 import { bellKeepers } from "./keepers.js";
 import { NightShift } from "./hotel.js";
+import { clamp as sat, lcg32, smooth as fade } from "./math.js";
+import { disposeTree, uploadAndReleaseCanvas } from "./dispose.js";
+import { createHallMaterial } from "./hall-shader.js";
+import { hotelLights } from "./hall-lights.js";
 
 // Hotel Boréal • central nave and clock. All dimensions are local metres.
 // The static irradiance on the tiled nave is independent of the moving pool of light.
 function transitHall(T, scene, U, cast) {
   const { sin, cos, PI, abs, min, max, hypot } = Math,
     tau = 2 * PI;
-  const V = (...p) => new T.Vector3(...p),
-    sat = (x) => max(0, min(1, x)),
-    fade = (x) => sat(x) ** 2 * (3 - 2 * sat(x));
+  const V = (...p) => new T.Vector3(...p);
   const root = new T.Scene();
   scene.add(root);
   root.position.set(QN.hallX, 190, QN.hallZ);
-  let seed = 8481;
-  const rand = () =>
-    (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+  const rand = lcg32(8481);
   const lamp = V(),
     dir = V(),
     flare = V();
@@ -66,324 +66,7 @@ function transitHall(T, scene, U, cast) {
     fog: { value: 0 },
     surge: { value: 0 },
   };
-  const mat = new T.ShaderMaterial({
-    side: T.FrontSide,
-    uniforms,
-    vertexShader: `
-   attribute vec4 ink;
-   attribute vec3 irradiance;
-   varying vec3 P,N,bake;
-   varying vec4 dye;
-   void main(){
-     P=(modelMatrix*vec4(position,1.)).xyz;
-     N=mat3(modelMatrix)*normal;
-     dye=ink;bake=irradiance;
-     gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
-   }`,
-    fragmentShader: `
-   varying vec3 P,N,bake;
-   varying vec4 dye;
-   uniform sampler2D slate,bark;
-   uniform vec3 bo,bd,spark,wickPos;uniform float wickPower;
-   uniform float heat,lit,t,move,fog,surge,dread,inCase;
-   uniform sampler2D lampDepth,floorAO,bootInk;
-   uniform vec2 otherWalk;
-   uniform vec4 spills[12];
-   uniform int spillCount;
-   uniform mat4 lampView;
-   uniform float shadowOn,shadowMode,shadowTexel,mains,current;
-   uniform vec3 blockers[3],prints[4],blackout,breaker;
-   float square(float a){return a*a;}
-   float lampFall(vec3 at, vec3 normal){
-     if(shadowOn<.5)return 1.;
-     float dist=distance(at,bo);
-     vec4 m=lampView*vec4(at+normal*(.004+.0019*dist),1.);
-     vec3 uv=.5+.5*m.xyz/max(.01,m.w);
-     if(uv.z>=1.||min(uv.x,uv.y)<.004||max(uv.x,uv.y)>.996)return 1.;
-     float z=uv.z-.000028-.0001/(1.+dist*dist);
-     float sh=0.;
-     if(shadowMode<1.5){
-       sh+=step(z,textureLod(lampDepth,uv.xy,0.).r);
-       sh+=step(z,textureLod(lampDepth,uv.xy+vec2(shadowTexel,0.),0.).r);
-       sh+=step(z,textureLod(lampDepth,uv.xy-vec2(shadowTexel,0.),0.).r);
-       sh+=step(z,textureLod(lampDepth,uv.xy+vec2(0.,shadowTexel),0.).r);
-       sh+=step(z,textureLod(lampDepth,uv.xy-vec2(0.,shadowTexel),0.).r);
-       return .067+.933*sh/5.;
-     }
-     for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
-       // The shadow target has a single level. Avoid implicit gradients at light edges.
-       sh+=step(z,textureLod(lampDepth,uv.xy+vec2(float(i),float(j))*shadowTexel,0.).r);
-     }
-     return .067+.933*sh/9.;
-   }
-   vec3 localLight(vec3 p,vec3 n,vec3 q,vec3 color,float radius){
-     vec3 v=q-p;float d=dot(v,v);
-     return color*max(.08,dot(n,v*inversesqrt(d+.00001)))*radius/(d+radius);
-   }
-   void main(){
-     vec3 p=P-vec3(${QN.hallX},190.,${QN.hallZ}),v=normalize(cameraPosition-P),n=normalize(N);
-     if(dot(n,v)<0.)n=-n;
-     float d=distance(P,cameraPosition),m=dye.w;
-     vec2 uv=abs(n.z)>.59?p.xy:abs(n.x)>.62?p.yz:p.xz;
-     vec3 mineral=texture2D(slate,uv*.32).rgb;
-     float chalk=texture2D(slate,uv*1.27+mineral.r*.02).g;
-     float patina=texture2D(bark,uv*vec2(.38,.137)).g;
-     vec3 a=dye.rgb*(.55+.71*mineral.g+.36*chalk);
-     float metal=step(1.5,m)*(1.-step(2.5,m));
-     if(m>.5&&m<1.5)a=dye.rgb*(.25+1.75*patina);
-     if(m<.5){
-       vec2 r=uv*vec2(.98,2.55);
-       r.x+=.5*mod(floor(r.y),2.);
-       vec2 edge=abs(fract(r)-.5);
-       vec2 grad=max(fwidth(r),vec2(.008));
-       a*=.58+.79*patina;
-       a*=1.-.48*max(smoothstep(.491-grad.x,.5+grad.x,edge.x),smoothstep(.48-grad.y,.5+grad.y,edge.y));
-       a*=.42+.58*smoothstep(-.2,1.4,p.z+mineral.r*.41);
-     }
-     vec3 L=P-bo;
-     float len=length(L);L/=max(.01,len);
-     float a0=dot(L,bd);
-     float beam=lit*(.16*smoothstep(.873,.967,a0)+.62*smoothstep(.937,.987,a0)+1.38*smoothstep(.972,.996,a0))/(.46+.024*len*len);
-     beam*=.98+.038*sin(313.*a0)+.083*exp(-abs(a0-.968)*471.);
-     if(beam>.0001)beam*=lampFall(P,n);
-     vec3 ll=spark-P;
-     float f=heat*6./(1.+dot(ll,ll)*.31);
-     float hall=smoothstep(.05,1.9,p.y)*(1.-smoothstep(20.1,22.,p.y));
-     vec3 amb=bake*mix(1.,.26,hall);
-     vec3 shadowP=p-vec3(1.,.488,-.82)*(p.x+3.89);
-     vec2 pane=shadowP.yz;
-     float sx=mod(pane.x+.11*mineral.r,4.4)-2.2;
-     float sy=pane.y+.062*chalk-2.75;
-     float field=(1.-smoothstep(1.15,1.45,abs(sx)))*(1.-smoothstep(1.1,1.34,abs(sy)));
-     field*=smoothstep(.14,.36,abs(sin(sx*5.82+1.58)))*smoothstep(.21,.56,abs(sin(sy*4.4)));
-     float lightPane=field*max(.0,dot(n,normalize(vec3(-1.,-.488,.82))))*smoothstep(-4.,-3.35,p.x);
-     float wing=smoothstep(3.44,4.56,abs(p.x))*hall;
-     float floorOcc=texture2D(floorAO,(p.xy+vec2(19.2,.6))/vec2(38.4,23.2)).r;
-     float underfoot=mix(1.,floorOcc,(1.-smoothstep(.04,.67,p.z))*hall);
-     for(int i=0;i<3;i++){
-       vec3 mark=blockers[i];
-       vec2 r=p.xy-mark.xy;
-       float spread=i==0?6.3:i==1?3.36:2.17;
-       float weight=i==0?.53:i==1?.81:.42;
-       underfoot*=1.-weight*mark.z*exp(-spread*dot(r,r))*(1.-smoothstep(.04,.35,p.z));
-     }
-     amb*=underfoot;
-     // A failure moves through the fixtures in the same order as the steps
-     // in that room. Leave the flashlight and the window rim unattenuated.
-     vec3 rooms=vec3(1.-wing,wing*step(p.x,0.),wing*step(0.,p.x));
-     float failure=hall*dot(rooms,blackout);
-     float trip=hall*dot(rooms,breaker);
-     amb+=vec3(.077,.177,.332)*lightPane*hall*(1.-wing)*underfoot;
-     if(wing>.001){
-       vec3 zone=vec3(.023,.032,.054);
-       float west=step(p.x,0.);
-       vec3 from=vec3(sign(p.x)*17.5,p.y,2.34);
-       vec3 source=normalize(vec3(sign(p.x),.37,.47));
-       vec2 s=p.yz+vec2(.37,.47)*(17.52-abs(p.x));
-       float win=mod(s.x-.48,2.62)-1.31;
-       float haze=smoothstep(.08,.48,abs(sin(4.86*win+1.56)))*smoothstep(.13,.52,abs(sin((s.y-1.04)*3.822)));
-       float slot=(1.-smoothstep(.91,1.06,abs(win)))*(1.-smoothstep(1.14,1.37,abs(s.y-2.314)));
-       vec3 moon=vec3(.106,.24,.387)*slot*(.29+.71*haze)*max(.0,dot(source,n));
-       zone+=moon+localLight(p,n,from,vec3(.115,.251,.337),1.7);
-       vec3 shade=mix(vec3(.141,.266,.29),vec3(.78,.286,.048),west);
-       vec3 sconce=vec3((abs(p.x)>10.91?14.49:7.48)*sign(p.x),p.y<10.7?4.37:15.21,(west>.5?2.85:3.12)-.16);
-       zone+=localLight(p,n,sconce,shade,1.65)*(.9+.087*cos(t*4.+sconce.x));
-       if(p.x<0.&&p.y<10.9)zone+=localLight(p,n,p.y<6.1?vec3(-8.66,4.08,1.48):vec3(-13.44,8.11,1.47),vec3(1.8,.621,.081),.66);
-       if(p.x>0.&&p.y<11.)zone+=localLight(p,n,vec3(10.43,9.72,2.8),vec3(.83,.038,.014),1.53);
-       if(p.y>11.&&p.x<0.)zone+=localLight(p,n,vec3(-10.8,19.,2.61),vec3(.98,.331,.171),2.4);
-       if(p.x>0.&&p.y>11.)zone+=localLight(p,n,vec3(9.49,20.,2.81),vec3(.095,.35,.44),3.4);
-       amb=mix(amb,zone*underfoot,wing);
-     }
-     // Light wells on either flight and the line of brass emergency lamps.
-     if(abs(p.y-15.4)<4.3){
-       float x0=clamp(abs(p.x),4.55,12.39);
-       float height=4.254*clamp((12.39-x0)/7.86,0.,1.);
-       if(p.z>height-.33){
-          float xx=floor(x0/2.65+.5)*2.65*sign(p.x);
-          vec3 bulb=vec3(xx,14.237,4.254*clamp((12.39-abs(xx))/7.86,0.,1.)+1.67);
-          amb+=localLight(p,n,bulb,mix(vec3(.32,.128,.054),vec3(.861,.421,.13),mains),1.29);
-          amb+=localLight(p,n,vec3(0.,15.4,7.94),vec3(.741,.392,.184),2.189);
-          amb+=vec3(.019,.039,.054)*mains;
-       }
-     }
-     if(p.x>4.31&&p.z<4.)amb*=.59+.41*mains;
-     amb+=localLight(p,n,vec3(-13.163,14.33,1.89),vec3(.181,.47,.291),.86);
-     amb+=localLight(p,n,vec3(15.44,16.81,2.67),vec3(.63,.163,.088),1.21);
-     amb+=localLight(p,n,vec3(1.82,4.92,1.403),vec3(.46,1.22,.81),.51);
-     amb+=localLight(p,n,vec3(0.,-1.5,3.51),vec3(.83,.387,.122),1.48);
-     float lantern=abs(mod(p.y+2.2,4.4)-2.2);
-     float falloff=1./(.36+square(abs(p.x)-3.36)+square(lantern)+square(p.z-2.46));
-     amb+=vec3(.25,.095,.017)*falloff*hall*(1.-smoothstep(2.,4.,abs(p.z-2.46)));
-     if(m<1.5)a*=.52+.58*smoothstep(.21,.65,patina+.23*chalk);
-     if(m>7.5){
-       float warp=smoothstep(.39,.63,.37*chalk+.46*patina+.21*mineral.g);
-       a*=.58+.49*warp+.14*mineral.r;
-       if(abs(n.z)<.41){
-         float ornate=sin(32.*uv.x+1.2*cos(13.*uv.y))*sin(19.*uv.y+.74*sin(37.*uv.x));
-         a*=.83+.14*smoothstep(-.35,.95,ornate)*warp;
-         a*=.75+.27*smoothstep(.04,1.1,p.z+chalk*.29);
-       }
-     }
-     if(m>.5&&m<1.5&&abs(p.x)<.81&&p.z<.027){
-       float pattern=abs(abs(fract(p.y*.82)-.5)*1.43+abs(p.x)-.58);
-       a+=vec3(.092,.064,.032)*(1.-smoothstep(.02,.045,pattern))*(.2+chalk);
-       a*=.38+.65*smoothstep(.05,.52,abs(p.x)+mineral.r*.56);
-     }
-     // Keep a hairline of cold light from outside when the mains fail.
-     // Only the installed fixtures follow the building's faulty transformer.
-     float supply=current*(.91+.083*cos(t*2.11+p.y*.36));
-     amb*=mix(.39,.081+.174*supply,hall);
-     if(p.y<.02||p.y>21.99||p.z>9.1){
-        // Wood lap joints and mineral runoff read in raking moonlight.
-        float ice=step(9.5,m);
-        float rain=smoothstep(.18,.63,texture2D(bark,uv*vec2(.45,.046)).r);
-        float under=1.-smoothstep(0.,.81,abs(p.z-3.98));
-        a*=.72+.24*rain+.13*chalk;
-        a*=1.-.36*under*step(0.,p.z-3.9);
-        float edge=smoothstep(9.,13.6,p.z+mineral.r*.91);
-        amb+=vec3(.045,.091,.153)*(.073+.484*edge+.33*ice)*(.41+.59*max(0.,n.z));
-        if(m>8.5&&m<9.5){
-           float tiles=abs(fract(dot(p,vec3(.029,1.53,2.47)))-.5);
-           a*=.54+.45*(1.-smoothstep(.438,.49,tiles));
-        }
-     }
-     vec3 c=a*(amb+vec3(.89,.93,1.)*beam*(.12+.88*max(0.,dot(n,-L)))+vec3(1.,.433,.119)*f*(.18+.82*max(0.,dot(n,normalize(ll)))));
-     // Snow bounce from the open portal edges the brass even if the
-     // player has put the lamp away. Occlusion keeps the numerals legible.
-     if(abs(p.x)<.447&&p.y>20.058&&p.y<20.572){
-       float brassEdge=max(0.,dot(n,normalize(vec3(-.49,-.48,.8))));
-       c+=a*vec3(.061,.091,.14)*(.3+1.7*brassEdge);
-     }
-     float spec=pow(max(0.,dot(n,normalize(v-L))),29.);
-     c+=vec3(.85,.9,1.)*beam*spec*(.047+.34*metal)*(.4+chalk);
-     c+=metal*vec3(.89,.52,.21)*(.003+.082*pow(1.-max(dot(v,n),0.),3.))*(.4+mineral.r);
-     if(abs(p.x-6.52)<1.84&&abs(p.y-7.49)<1.84&&p.z<3.41){
-       vec3 B=vec3(6.476,7.383,1.505)-p;
-       float k=(.31+.69*mains)*(1.-smoothstep(1.08,1.69,length(B)))/(.29+dot(B,B));
-       vec3 R=normalize(B);
-       float hot=metal*pow(max(dot(n,normalize(v+R)),0.),29.);
-       c+=vec3(.927,.536,.238)*k*(a*(.24+.76*max(dot(n,R),0.))+.114*hot);
-       if(p.z<1.093&&p.z>1.076){
-         vec2 q=max(vec2(0.),abs(p.xy-vec2(6.227,6.946))-vec2(.149,.196));
-         c*=1.-.87*exp(-201.*dot(q,q));
-       }
-     }
-     if(abs(p.y)<1.55&&abs(p.x)<1.53&&p.z<3.28){
-        float porch=.069+.391*exp(-2.02*abs(p.x)-.91*abs(p.z-2.87));
-        c+=vec3(1.,.442,.139)*a*porch;
-        if(m>2.5&&m<3.5)c+=vec3(.086,.034,.014)*(.4+mineral.g);
-        if(metal>.5)c+=vec3(.12,.076,.038)*(.53+.39*chalk)*pow(max(0.,dot(n,normalize(vec3(-p.x,-.98,3.51-p.z)+v))),12.);
-     }
-     if(p.z<.12){
-       for(int i=0;i<4;i++){
-          vec3 a=prints[i];
-          vec2 delta=p.xy-a.xy;
-          float dark=exp(-46.*dot(delta,delta)-9.*max(.0,a.z-.078));
-          c*=1.-.89*dark*blockers[i/2].z*(1.-smoothstep(.018,.12,p.z));
-       }
-     }
-     if(p.y>4.21&&p.y<5.44&&p.x>.77&&p.x<3.27&&p.z>1.03&&p.z<1.71){
-       vec3 B=vec3(1.823,4.945,1.439)-p;
-       float k=1./(1.+9.*dot(B,B));
-       vec3 R=normalize(B);
-       c+=vec3(.25,.429,.302)*k*(a*max(dot(n,R),0.)+metal*.66*pow(max(dot(n,normalize(v+R)),0.),31.));
-       if(p.z<1.081&&p.x<1.67){
-         vec2 d=p.xy-vec2(1.301,4.513);
-         vec2 q=vec2(dot(d,vec2(.920,.393)),dot(d,vec2(.393,-.920)));
-         float handle=length(max(vec2(0.),abs(q-vec2(-.007,-.006))-vec2(.018,.046)));
-         float slide=length(max(vec2(0.),abs(q-vec2(.05,.067))-vec2(.091,.019)));
-         c*=1.-.83*inCase*exp(-square(32.*min(slide,handle)));
-         c*=1.-.47*smoothstep(.063,.16,abs(p.y-4.52));
-       }
-       if(p.z<1.045)c*=1.-.91*exp(-square(8.*length(p.xy-vec2(2.792,4.554))));
-     }
-     if(m>2.5&&m<3.5){
-       // Glazing. Pool light on the wet mullions, with ice along the edges.
-       float grime=smoothstep(.27,.72,.41*mineral.r+.43*patina+.2*chalk);
-       float bar=smoothstep(.035,.12,abs(cos(p.y*5.81+1.57)))*smoothstep(.051,.124,abs(sin(p.z*8.1)));
-       c+=dye.rgb*(.014+.125*grime)*(.39+.61*bar)*(.45+.55*max(0.,sin(p.x*.88+p.y*.41)))*(.68+.32*cos(p.z));
-       if(p.y<-.56&&dye.r>.28){
-         float curtain=.39+.61*smoothstep(.13,.69,abs(sin(12.4*p.x+.47*patina)));
-         float transom=.11+.89*smoothstep(.053,.29,abs(sin(p.z*2.32)));
-         c+=dye.rgb*curtain*transom*supply*(.54+.31*patina)*(.3+.7*smoothstep(.11,.6,grime));
-       }
-       c*=mix(.91,.42,hall);
-     }
-     if(m>3.5&&m<4.5)c+=dye.rgb*(.39*supply+surge*.32+.008);
-     if(m>4.5&&m<5.5){
-       float env=pow(1.-abs(v.z),3.);
-       float ripple=.06*chalk+.19*patina;
-       vec3 r=reflect(-v,n);
-       vec2 w=p.xy+r.xy*((3.85-p.z)/max(.02,r.z))+ripple;
-       float glint=exp(-square(w.x*.41))*exp(-square((w.y-20.)*.54));
-       c+=env*vec3(.19,.34,.41)*(.33+mineral.r)*(.14+glint*.86+abs(sin(1.04*w.y))*.15);
-       c+=vec3(1.,.153,.042)*heat*env*.28/(1.+square((w.x-.13)*.65));
-     }
-     if(m>5.5&&m<6.5)c+=dye.rgb*(.064+.77*move+.69*beam);
-     if(m>6.5&&m<7.5)c=c*.106+vec3(.008,.021,.042)*pow(1.-abs(dot(n,v)),3.)*(.3+chalk);
-     if(wickPower>.0&&hall>.0){
-       vec3 K=wickPos-p;
-       float lam=wickPower/(.09+dot(K,K)*3.2);
-       c+=vec3(.49,.172,.028)*lam*(m>6.5?.1:.38)*(.061+.939*max(0.,dot(n,normalize(K))))*(.45+chalk);
-       if(p.z<.06)c*=1.-.82*exp(-dot(K.xy-vec2(-.28,-.13),K.xy-vec2(-.28,-.13))*8.);
-     }
-     float eclipse=move*hall*(1.-min(1.,heat*3.));
-     float emergency=1.-smoothstep(.012,.43,beam);
-     float outwave=1.-smoothstep(.0,3.9,abs(p.y-21.1*trip));
-     outwave*=smoothstep(.02,.23,trip)*(1.-smoothstep(.79,1.,trip));
-     c*=1.-emergency*clamp(.74*failure+.38*outwave,.0,.88);
-     c+=vec3(.003,.007,.013)*failure*max(.0,dot(n,normalize(vec3(.36,.83,.49))));
-     if(p.x>4.16&&p.y>10.9)c+=vec3(.113,.008,.005)*failure*(.54+.45*cos(t*2.9))/(1.+.54*square(p.x-8.2)+.19*square(p.y-11.6));
-     if(abs(p.x)<3.8&&p.y>4.8&&p.z<6.)c+=vec3(.034,.012,.002)*outwave;
-     c*=1.-.72*eclipse*(1.-smoothstep(.015,.4,beam));
-     if(m>3.5&&m<4.5&&p.z>1.41)c*=1.-.79*eclipse;
-     if(m<3.5)c*=1.-.45*hall*exp(-square(5.*(abs(p.x)-3.67)))*exp(-p.z);
-     float sh=clamp(1.-max(abs(p.x)*.19,abs((p.y-11.)*.091)),0.,1.);
-     c+=vec3(.0018,.0038,.0071)*min(1.,d*.063)*(.4+sh);
-     c=mix(c,vec3(.013,.025,.054),smoothstep(16.,81.,d)*(.43+fog*.5));
-     c=mix(c,vec3(.021,.044,.069),smoothstep(22.,83.,d)*(.68+.21*patina)*(1.-smoothstep(.2,5.4,p.z)));
-     c*=1.-dread*hall*(.67-.59*smoothstep(.05,.476,beam));
-     // Project on the actual lit surface. The radius is clipped in three
-     // dimensions so a stain near a skirting board cannot bleed upstairs.
-     if (spillCount>0 && hall>.0 && p.z<3.2) {
-       float stain=0.;
-       for(int j=0;j<12;j++){
-         if(j>=spillCount) break;
-         vec3 d0=p-spills[j].xyz;
-         float size=spills[j].w;
-         if(dot(d0,d0)>size*size || size<.001)continue;
-         vec3 r=d0/size;
-         vec2 uv=abs(n.z)>.6?r.xy:vec2(dot(r.xy,vec2(n.y,-n.x)),r.z);
-         if(abs(n.z)<.6 && size>.59)continue;
-         float irregular=.13*sin(11.*atan(uv.y,uv.x+.0001))+.64*(chalk-.5)+.52*(mineral.g-.5);
-         float edge=length(uv*vec2(1.21,.99))+.42*irregular;
-         vec2 scatter=uv*9.;
-         vec2 centre=fract(sin(dot(floor(scatter),vec2(31.,7.8)))*vec2(3725.,1904.));
-         float spot=1.-smoothstep(.083,.222,length(fract(scatter)-.19-.59*centre));
-         float drips=spot*step(.72,centre.x)*(1.-smoothstep(.25,.94,length(uv)));
-         stain=max(stain,max(drips,1.-smoothstep(.395,.47,edge)));
-       }
-       vec3 wet=vec3(.202,.004,.005)*(.049+beam*.41+.22*heat+.34*c.r);
-       wet+=vec3(.139,.067,.059)*pow(max(0.,dot(n,v)),28.)*beam*(.43+chalk);
-       c=mix(c,c*vec3(.21,.033,.057)+wet,stain*.94);
-     }
-     if(otherWalk.y>0.&&abs(p.x)<.62&&p.z<.037&&p.y>otherWalk.x-.23&&p.y<21.84){
-       float index=floor((p.y-otherWalk.x)/.669+.5);
-       float side=mod(index,2.),heel=p.y-otherWalk.x-.669*index;
-       float px=p.x-.107*(2.*side-1.)-.056*sin(index*.87);
-       vec2 loc=vec2(heel*2.92,px*4.78+heel*(side-.5)*.74)+.5;
-       if(min(loc.x,loc.y)>0.&&max(loc.x,loc.y)<1.){
-         float weight=smoothstep(.0,.33,otherWalk.y-index);
-         vec2 st=vec2((side+loc.x)*.5,loc.y);
-         float tread=texture2D(bootInk,st).a;
-         float crust=texture2D(slate,p.xy*5.86).b;
-         float wet=weight*tread*(.44+.56*smoothstep(.08,.78,crust));
-         c=mix(c,vec3(.119,.163,.214)*(.472+.74*crust)*(.44+.9*beam),wet);
-       }
-     }
-     gl_FragColor=vec4(max(c,vec3(.0004)),1.);
-   }`,
-  });
+  const mat = createHallMaterial(T, uniforms);
   const clothMat = mat.clone();
   clothMat.uniforms = uniforms;
   clothMat.side = T.DoubleSide;
@@ -1164,8 +847,7 @@ function transitHall(T, scene, U, cast) {
   const wings = borealRooms(ctx);
   // The fanlight stays still. A physical bolt withdraws into the right
   // leaf before the double doors swing. One batch per moving rigid part.
-  const oldSeed = seed,
-    leaves = [],
+  const leaves = [],
     railY = 0.16,
     half = 1.318;
   const oak = [0.176, 0.068, 0.031, 1],
@@ -1295,7 +977,6 @@ function transitHall(T, scene, U, cast) {
   const doorBolt = batch("1908 • slide");
   doorBolt.geometry.translate(-half, -railY, 0);
   leaves[1].add(doorBolt);
-  seed = oldSeed;
   const lampShadows = hotelLights(T, root, uniforms, mat, clothMat);
   const portals = {
     westDoor: new T.Box3(
@@ -1353,17 +1034,11 @@ function transitHall(T, scene, U, cast) {
   function release() {
     if (disposed) return;
     disposed = true;
-    root.traverse((obj) => {
-      if (obj.geometry) obj.geometry.dispose();
-      if (obj.material) {
-        const list = Array.isArray(obj.material)
-          ? obj.material
-          : [obj.material];
-        for (const m of list) m.dispose();
-      }
+    disposeTree(root, {
+      scene,
+      extraMaterials: [mat, clothMat],
+      extraTextures: [traceInk],
     });
-    scene.remove(root);
-    traceInk.dispose();
     wings.dispose();
     shift?.dispose();
     shift = null;
@@ -1371,14 +1046,11 @@ function transitHall(T, scene, U, cast) {
     cast.skins.length = 0;
     lampShadows.dispose();
     halo.dispose();
-    mat.dispose();
-    clothMat.dispose();
   }
   return {
     uploadSkins(renderer) {
       if (disposed) return;
-      renderer.initTexture(traceInk);
-      printCanvas.width = printCanvas.height = 0;
+      uploadAndReleaseCanvas(renderer, [[traceInk, printCanvas]]);
       wings.releaseAtlas(renderer);
       for (const map of cast.skins) renderer.initTexture(map);
     },
@@ -1555,140 +1227,6 @@ function transitHall(T, scene, U, cast) {
     },
     dispose() {
       release();
-    },
-  };
-}
-
-// Project actual mesh depth from the lamp, only while the player is nearby.
-// The light-space texture is never allocated by the GPU on the bedroom route.
-function hotelLights(T, root, uniforms, stageMat, clothMat) {
-  const shadow = new T.WebGLRenderTarget(1, 1);
-  shadow.depthTexture = new T.DepthTexture(1, 1, T.UnsignedIntType);
-  shadow.depthTexture.magFilter = shadow.depthTexture.minFilter =
-    T.NearestFilter;
-  const lens = new T.PerspectiveCamera(51, 1, 0.046, 29);
-  lens.layers.set(6);
-  const axis = new T.Vector3();
-  const caster = new T.MeshDepthMaterial({
-    side: T.FrontSide,
-    depthPacking: T.BasicDepthPacking,
-  });
-  caster.colorWrite = false;
-  const matrix = new T.Matrix4();
-  const width = 384,
-    height = 232,
-    pixels = new Uint8Array(width * height).fill(255);
-  for (const o of [...NightShift.walls, ...NightShift.props]) {
-    const left = Math.max(0, Math.floor((o.x0 + 18.4) * 10)),
-      right = Math.min(width, Math.ceil((o.x1 + 20) * 10));
-    const low = Math.max(0, Math.floor((o.y0 - 0.2) * 10)),
-      high = Math.min(height, Math.ceil((o.y1 + 1.4) * 10));
-    for (let i = low; i < high; i++)
-      for (let j = left; j < right; j++) {
-        const x = j * 0.1 + 0.05 - 19.2,
-          y = i * 0.1 + 0.05 - 0.6;
-        const d = Math.hypot(
-          Math.max(0, Math.abs(o.x - x) - o.w / 2),
-          Math.max(0, Math.abs(o.y - y) - o.d / 2),
-        );
-        const amount = o.kind === "table" || o.kind === "bed" ? 0.56 : 0.85;
-        pixels[i * width + j] *= 1 - amount * Math.exp(-4.9 * d);
-      }
-  }
-  const ao = new T.DataTexture(pixels, width, height, T.RedFormat);
-  ao.magFilter = ao.minFilter = T.LinearFilter;
-  ao.needsUpdate = true;
-  Object.assign(uniforms, {
-    shadowOn: { value: 0 },
-    shadowMode: { value: 1 },
-    shadowTexel: { value: 1 / 512 },
-    lampView: { value: matrix },
-    lampDepth: { value: null },
-    floorAO: { value: ao },
-  });
-  root.traverse((m) => {
-    if (
-      m.isMesh &&
-      !m.userData.noShadow &&
-      (m.material === stageMat || m.material === clothMat || m.userData.caster)
-    )
-      m.layers.enable(6);
-  });
-  const lastBo = new T.Vector3(NaN, NaN, NaN);
-  const lastBd = new T.Vector3(NaN, NaN, NaN);
-  let lastRes = 0,
-    lastGate = -1,
-    lastLeaves = -1,
-    lastBreaker = -1,
-    lastReturn = -1,
-    lastMask = -1;
-  return {
-    project(r, w, south = 0, guardDirty = false, wingMask = 3) {
-      const y = w.player.y;
-      const mode = w.shadowMode ?? (w.economy || w.softPost ? 0 : 1);
-      const res = mode >= 2 ? 768 : 512;
-      const enabled =
-        mode > 0 && w.light && w.torchOwned && y > 183 && y < 218 && !w.under;
-      uniforms.shadowOn.value = +enabled;
-      uniforms.shadowMode.value = mode;
-      uniforms.shadowTexel.value = 1 / res;
-      if (!enabled) {
-        if (shadow.width > 1) {
-          shadow.setSize(1, 1);
-          uniforms.lampDepth.value = null;
-          lastRes = 0;
-        }
-        return;
-      }
-      if (shadow.width !== res) {
-        shadow.setSize(res, res);
-        lastRes = 0;
-      }
-      const h = w.hall;
-      const bo = uniforms.bo.value,
-        bd = uniforms.bd.value;
-      const same =
-        !w.reel &&
-        lastRes === res &&
-        !guardDirty &&
-        wingMask === lastMask &&
-        Math.abs(bo.x - lastBo.x) < 1e-4 &&
-        Math.abs(bo.y - lastBo.y) < 1e-4 &&
-        Math.abs(bo.z - lastBo.z) < 1e-4 &&
-        Math.abs(bd.x - lastBd.x) < 1e-4 &&
-        Math.abs(bd.y - lastBd.y) < 1e-4 &&
-        Math.abs(bd.z - lastBd.z) < 1e-4 &&
-        h.gate === lastGate &&
-        south === lastLeaves &&
-        (h.breaker || 0) === lastBreaker &&
-        (h.returnDoor || 0) === lastReturn;
-      if (same) return;
-      lastRes = res;
-      lastMask = wingMask;
-      lastBo.copy(bo);
-      lastBd.copy(bd);
-      lastGate = h.gate;
-      lastLeaves = south;
-      lastBreaker = h.breaker || 0;
-      lastReturn = h.returnDoor || 0;
-      lens.position.copy(bo);
-      axis.copy(bo).add(bd);
-      lens.up.set(0, 0, 1);
-      lens.lookAt(axis);
-      lens.updateMatrixWorld();
-      matrix.multiplyMatrices(lens.projectionMatrix, lens.matrixWorldInverse);
-      const prev = r.getRenderTarget();
-      root.overrideMaterial = caster;
-      r.setRenderTarget(shadow);
-      r.render(root, lens);
-      root.overrideMaterial = null;
-      r.setRenderTarget(prev);
-      uniforms.lampDepth.value = shadow.depthTexture;
-    },
-    dispose() {
-      caster.dispose();
-      shadow.dispose();
-      ao.dispose();
     },
   };
 }
