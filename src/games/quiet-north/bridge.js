@@ -1787,7 +1787,9 @@ const Bridge04 = (() => {
       m.renderOrder = 20 + Math.round(level);
       stage.add(m);
     }
+    let disposed = false;
     function update(w) {
+      if (disposed) return;
       const b = w?.bridge;
       if (b) clock.value = w.time || 0;
       stage.visible = !!b && w.player.y > 45 && w.player.y < 182;
@@ -1862,11 +1864,30 @@ const Bridge04 = (() => {
         }
       });
     }
-    function dispose() {
+    function release() {
+      if (disposed) return;
+      disposed = true;
+      const geos = new Set(),
+        mats = new Set();
+      stage.traverse((obj) => {
+        if (obj.geometry) geos.add(obj.geometry);
+        if (obj.material) {
+          const list = Array.isArray(obj.material)
+            ? obj.material
+            : [obj.material];
+          for (const m of list) mats.add(m);
+        }
+        if (obj.isInstancedMesh) obj.dispose();
+      });
+      scene.remove(stage);
+      for (const g of geos) g.dispose();
+      for (const m of mats) m.dispose();
+      material.dispose();
+      vapour.dispose();
       for (const tex of diskTextures) tex.dispose();
       diskTextures.length = 0;
     }
-    return { update, dispose };
+    return { update, release, dispose: release };
   }
   return { create, initialState, height, railHeight, active, step, open, edit };
 })();

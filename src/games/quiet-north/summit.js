@@ -696,6 +696,7 @@ const Summit04 = (() => {
         tree.setMatrixAt(i++, dummy.matrix);
       }
       tree.name = block.name + " · spruce";
+      tree.userData.near = level === 1;
       tree.computeBoundingSphere();
       block.add(tree);
       groves.push(tree);
@@ -1192,7 +1193,7 @@ const Summit04 = (() => {
         p.set(b(-0.935, -0.66, -0.36, -0.139), b(0.174, 0.146, 0.073, -0.023));
       else p.set(b(-0.139, -0.066, 0.081, 0), b(-0.023, -0.055, -0.09, 0));
     }
-    function update(w) {
+    function update(w, lowDetail = false) {
       const y = w ? w.player.y : 0;
       const t = w?.collapse ?? -1;
       root.visible = !!w && (y >= 283 || t >= 0);
@@ -1214,8 +1215,15 @@ const Summit04 = (() => {
       spray.visible = f >= 5.28 && mode !== "bare";
       const distanceAlong = w.player.y;
       scatter.visible = distanceAlong >= 349 || f >= 0;
-      for (let i = 0; i < groves.length; i++)
-        groves[i].visible = distanceAlong >= groves[i].userData.crest || f >= 0;
+      for (let i = 0; i < groves.length; i++) {
+        const g = groves[i];
+        g.visible = distanceAlong >= g.userData.crest || f >= 0;
+        if (g.visible && g.userData.near) {
+          const want =
+            lowDetail || (distanceAlong < 372 && f < 0) ? firs[0] : firs[1];
+          if (g.geometry !== want) g.geometry = want;
+        }
+      }
       for (let i = 0; i < solids.length; i++) {
         const p = solids[i],
           m = p.mesh;
@@ -1246,7 +1254,7 @@ const Summit04 = (() => {
     }
     function dispose() {
       scene.remove(root);
-      const geometries = new Set(),
+      const geometries = new Set(firs),
         materials = new Set();
       root.traverse((m) => {
         if (m.geometry) geometries.add(m.geometry);

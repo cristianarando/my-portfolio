@@ -62,18 +62,29 @@ export function passenger(T, root, U, q) {
   }
   // Parallel-transport the ring around a varying-radius spline. The same
   // sampler makes the spine, bound wires, finger bones and the hooked teeth.
+  const cNorm = V(),
+    cSide = V(),
+    cAxisX = V(1, 0, 0),
+    cAxisY = V(0, 1, 0);
   function cord(d, path, n = 7, slices = 0, ridge = 0) {
     const curve = new T.CatmullRomCurve3(path.map((a) => V(...a.slice(0, 3))));
-    let p, normal, side, tangent, r, width, c;
+    let p,
+      hasNormal = false,
+      tangent,
+      r,
+      width,
+      c;
     const steps = slices || (path.length - 1) * 2;
     rings(steps, n, d, (u, a) => {
       if (a === 0) {
         p = curve.getPoint(u);
         tangent = curve.getTangent(u);
-        if (!normal)
-          normal = Math.abs(tangent.x) < 0.86 ? V(1, 0, 0) : V(0, 1, 0);
-        side = V().crossVectors(tangent, normal).normalize();
-        normal = V().crossVectors(side, tangent).normalize();
+        if (!hasNormal) {
+          cNorm.copy(Math.abs(tangent.x) < 0.86 ? cAxisX : cAxisY);
+          hasNormal = true;
+        }
+        cSide.crossVectors(tangent, cNorm).normalize();
+        cNorm.crossVectors(cSide, tangent).normalize();
         const k = u * (path.length - 1),
           j = min(path.length - 2, Math.floor(k)),
           p0 = path[j],
@@ -87,9 +98,9 @@ export function passenger(T, root, U, q) {
       const i = r * cos(a) * stria,
         j = width * sin(a) * stria;
       return [
-        p.x + normal.x * i + side.x * j,
-        p.y + normal.y * i + side.y * j,
-        p.z + normal.z * i + side.z * j,
+        p.x + cNorm.x * i + cSide.x * j,
+        p.y + cNorm.y * i + cSide.y * j,
+        p.z + cNorm.z * i + cSide.z * j,
         c * (1 - 0.91 * ridge + 0.098 * cos(a * 3 + u * 7)),
       ];
     });
@@ -162,7 +173,7 @@ export function passenger(T, root, U, q) {
           [s * (0.293 - j * 0.62), -1.04, -0.102, 0.015],
           [s * (0.18 - j * 0.64), -1.499, -0.01, 0.003],
         ],
-        5,
+        4,
         12,
       );
     }
@@ -327,7 +338,7 @@ export function passenger(T, root, U, q) {
           ],
           [x * 1.263, -0.451 - 0.31 * d, z - 0.42 - 0.363 * d, 0.001],
         ],
-        5,
+        4,
         10,
       );
     }
@@ -434,7 +445,7 @@ export function passenger(T, root, U, q) {
         0.038,
         0.057,
         0.039,
-        8,
+        6,
       );
       cord(
         stain ? horn : tooth,
@@ -444,16 +455,20 @@ export function passenger(T, root, U, q) {
           [x * 0.927, y + 0.024, z - h * 0.671 * d, r * 0.41],
           [x * 0.816 + 0.014 * sin(j * 17), y + 0.029, z - h * d, 0.001],
         ],
-        7,
-        6,
+        5,
+        5,
         0.166,
       );
       if (j % 4 === 1)
-        cord(seam, [
-          [x, y + 0.012, gumZ, 0.014],
-          [x * 0.986, y + 0.018, gumZ - 0.031 * d, 0.007],
-          [x * 0.92, y + 0.027, z - h * 0.69 * d, 0.003],
-        ]);
+        cord(
+          seam,
+          [
+            [x, y + 0.012, gumZ, 0.014],
+            [x * 0.986, y + 0.018, gumZ - 0.031 * d, 0.007],
+            [x * 0.92, y + 0.027, z - h * 0.69 * d, 0.003],
+          ],
+          5,
+        );
     }
     if (lower) {
       // Tendons trailing from the moving jaw.
@@ -468,7 +483,7 @@ export function passenger(T, root, U, q) {
             [x + 0.057, 0.602 + 0.172 * rnd(), -0.367 - 0.059 * rnd(), 0.006],
             [x + 0.036, 0.65 + rnd() * 0.213, -0.433 - rnd() * 0.269, 0.001],
           ],
-          5,
+          4,
           9,
         );
       }
@@ -511,8 +526,8 @@ export function passenger(T, root, U, q) {
             z,
             min(0.031, thick * 0.164),
           ]),
-          6,
-          9,
+          4,
+          7,
           0.19,
         );
       }
@@ -528,8 +543,8 @@ export function passenger(T, root, U, q) {
               z + (0.047 * u) / 10,
               0.016,
             ]),
-            5,
-            9,
+            4,
+            7,
           );
         }
         cord(ash, [
@@ -676,7 +691,7 @@ export function passenger(T, root, U, q) {
     fragmentShader: `varying vec2 p;uniform float weight;void main(){float f=clamp(1.-dot(p,p),0.,1.);
       gl_FragColor=vec4(.00062,.00071,.0012,f*f*weight);}`,
   });
-  const patch = new T.PlaneGeometry(1, 1, 9, 9);
+  const patch = new T.PlaneGeometry(1, 1, 5, 5);
   const shadow = new T.Mesh(patch, shadowMaterial);
   shadow.frustumCulled = false;
   shadow.renderOrder = -2;
@@ -864,9 +879,11 @@ export function passenger(T, root, U, q) {
       pAttr.needsUpdate = true;
     }
   }
+  const boundCenter = V(),
+    boundSphere = new T.Sphere(boundCenter, 4.8);
   mesh.visible = shadow.visible = false;
   return {
-    update(w) {
+    update(w, frustum = null) {
       mesh.visible = shadow.visible = false;
       const r = w.reel,
         t = r?.t ?? 0;
@@ -882,8 +899,13 @@ export function passenger(T, root, U, q) {
           );
         }
       } else if (w.line.hunt && !w.line.swept) {
+        const pose = Chase.free(q, w.line.hunt, w.time);
+        if (frustum) {
+          boundCenter.set(pose.x, pose.y, pose.z);
+          if (!frustum.intersectsSphere(boundSphere)) return;
+        }
         mesh.visible = true;
-        move(Chase.free(q, w.line.hunt, w.time), 0);
+        move(pose, 0);
       }
     },
     dispose() {

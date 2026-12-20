@@ -164,6 +164,7 @@ function bellKeepers(ctx, cast) {
       embers.geometry.dispose();
       embers.material.dispose();
       for (const tx of cast.skins) tx.dispose();
+      guards.length = 0;
     },
   };
 }

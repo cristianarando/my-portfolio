@@ -2703,6 +2703,11 @@ class NorthMusic {
     }
     this.air = null;
     this.picks.clear();
+    for (const node of [this.strings, this.bed, this.out]) {
+      try {
+        node.disconnect();
+      } catch {}
+    }
   }
 }
 export { NorthMusic };

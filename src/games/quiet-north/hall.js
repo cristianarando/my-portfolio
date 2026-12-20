@@ -1317,7 +1317,7 @@ function transitHall(T, scene, U, cast) {
   };
   let disposed = false;
   // Cast uniforms share the completed torch projection, including its depth map.
-  const shift = bellKeepers(ctx, cast);
+  let shift = bellKeepers(ctx, cast);
   const motes = new T.BufferGeometry();
   motes.setAttribute(
     "position",
@@ -1366,6 +1366,9 @@ function transitHall(T, scene, U, cast) {
     traceInk.dispose();
     wings.dispose();
     shift?.dispose();
+    shift = null;
+    cast.data.length = 0;
+    cast.skins.length = 0;
     lampShadows.dispose();
     halo.dispose();
     mat.dispose();

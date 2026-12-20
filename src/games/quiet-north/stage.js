@@ -1485,7 +1485,9 @@ async function loadNorth(
     let bedroomReleased = false,
       fieldReleased = false,
       timberReleased = false,
+      crossingReleased = false,
       hotelReleased = false,
+      cableReleased = false,
       reliefReleased = false;
     function releaseBedroom() {
       if (bedroomReleased) return;
@@ -1874,7 +1876,7 @@ async function loadNorth(
         U.latch.value > 0.001 ||
         world.player.x < 0 ||
         world.player.y > 5;
-      summit04.update(world);
+      summit04.update(world, quality === "low");
       water.update(world, camera);
       camera.updateMatrixWorld();
       frustum.setFromProjectionMatrix(
@@ -2052,6 +2054,11 @@ async function loadNorth(
           timberReleased = true;
           prologue.releaseTimber?.();
         }
+        if (!crossingReleased && world.player.y > 215) {
+          crossingReleased = true;
+          pass04.release?.();
+          water.dispose();
+        }
         if (!hotelReleased && world.player.y > 305) {
           hotelReleased = true;
           gallery.release?.();
@@ -2060,8 +2067,18 @@ async function loadNorth(
           reliefReleased = true;
           relief.release?.();
         }
+        if (
+          !cableReleased &&
+          cableWay &&
+          world.player.y > 386 &&
+          world.line.swept
+        ) {
+          cableReleased = true;
+          cableWay.release?.();
+          cableWay = null;
+        }
       }
-      if (!cableWay && world.player.y > 196) {
+      if (!cableReleased && !cableWay && world.player.y > 212.5) {
         cableWay = BorealLine(THREE, scene, U);
         cableWay.releaseAtlases?.(renderer);
       }
@@ -2069,7 +2086,7 @@ async function loadNorth(
         gallery.update(world, camera, body, renderer, frustum);
       prologue.update(world);
       pass04.update(world);
-      cableWay?.update(world, camera);
+      cableWay?.update(world, camera, frustum);
       sky.position.copy(camera.position);
       if (books) {
         books.visible = interior;
@@ -2125,9 +2142,11 @@ async function loadNorth(
       if (!hotelReleased) gallery.dispose();
       if (!reliefReleased) relief.release?.();
       summit04.dispose();
-      water.dispose();
-      cableWay?.dispose();
-      pass04.dispose?.();
+      if (!crossingReleased) {
+        water.dispose();
+        pass04.dispose?.();
+      }
+      if (!cableReleased) cableWay?.dispose();
       prologue.dispose?.();
       books?.dispose?.();
       tinyLight3D.dispose();

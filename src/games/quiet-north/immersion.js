@@ -544,8 +544,10 @@ const Immersion04 = (() => {
     root.add(droplets);
     let lastSwim = 0,
       chipTime = -1,
-      gripSwitch = 0;
+      gripSwitch = 0,
+      disposed = false;
     function update(w, camera) {
+      if (disposed) return;
       const t = w?.swim || 0,
         recovery = w?.knee || 0;
       root.visible = !!(
@@ -615,6 +617,8 @@ const Immersion04 = (() => {
       }
     }
     function dispose() {
+      if (disposed) return;
+      disposed = true;
       scene.remove(root);
       const g = new Set(),
         m = new Set();

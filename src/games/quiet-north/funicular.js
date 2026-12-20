@@ -637,40 +637,44 @@ function BorealLine(T, scene, U) {
   const line = new T.Mesh(coil, solid);
   line.frustumCulled = false;
   phone.add(line);
+  const cordStart = V(0.385, -0.246, 1.045),
+    cordEnd = V(),
+    cordSo = V(0, 0, 1),
+    cordMid = V(),
+    cordTan = V(),
+    cordRight = V(),
+    cordUp = V();
   function cord(receiver, t) {
-    const start = V(0.385, -0.246, 1.045),
-      end = V(0.018, -0.182, -0.055)
-        .applyQuaternion(receiver.quaternion)
-        .add(receiver.position);
-    const sag = max(0.203, 0.477 - 0.226 * end.distanceTo(start));
-    const so = V(0, 0, 1),
-      mid = V(),
-      tangent = V(),
-      right = V(),
-      up = V();
+    cordEnd
+      .set(0.018, -0.182, -0.055)
+      .applyQuaternion(receiver.quaternion)
+      .add(receiver.position);
+    const sag = max(0.203, 0.477 - 0.226 * cordEnd.distanceTo(cordStart));
     for (let i = 0; i <= coilCount; i++) {
       const a = i / coilCount,
         k = sin(PI * a);
-      mid.copy(start).lerp(end, a);
+      cordMid.copy(cordStart).lerp(cordEnd, a);
       const offset = 0.119 + 0.016 * sin(t * 4.19 + 1.2 * a);
-      mid.x += k * offset;
-      mid.y -= k * 0.173;
-      mid.z -= k * sag;
-      tangent.copy(end).sub(start);
+      cordMid.x += k * offset;
+      cordMid.y -= k * 0.173;
+      cordMid.z -= k * sag;
+      cordTan.copy(cordEnd).sub(cordStart);
       const slope = PI * cos(PI * a);
-      tangent.x += slope * offset + 0.0192 * k * cos(t * 4.19 + 1.2 * a);
-      tangent.y -= slope * 0.173;
-      tangent.z -= slope * sag;
-      tangent.normalize();
-      if (!i) right.crossVectors(so, tangent);
-      right.addScaledVector(tangent, -right.dot(tangent)).normalize();
-      up.crossVectors(tangent, right);
+      cordTan.x += slope * offset + 0.0192 * k * cos(t * 4.19 + 1.2 * a);
+      cordTan.y -= slope * 0.173;
+      cordTan.z -= slope * sag;
+      cordTan.normalize();
+      if (!i) cordRight.crossVectors(cordSo, cordTan);
+      cordRight.addScaledVector(cordTan, -cordRight.dot(cordTan)).normalize();
+      cordUp.crossVectors(cordTan, cordRight);
       for (let j = 0; j <= 8; j++) {
         const th = (j * TAU) / 8;
-        b.copy(right).multiplyScalar(cos(th)).addScaledVector(up, sin(th));
+        b.copy(cordRight)
+          .multiplyScalar(cos(th))
+          .addScaledVector(cordUp, sin(th));
         b.toArray(coilNormals, 27 * i + j * 3);
         b.multiplyScalar(0.0057 + 0.003 * (1 - smooth(k * 17)))
-          .add(mid)
+          .add(cordMid)
           .toArray(coilPoints, 27 * i + j * 3);
       }
     }
@@ -915,9 +919,10 @@ function BorealLine(T, scene, U) {
   const rand = () =>
     (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
   const shattered = (k, detail) => {
-    // Erode several independent planes, keeping coincident vertices welded.
+    // Erode several independent planes, then weld coincident vertices into an indexed mesh.
     const g = new T.IcosahedronGeometry(1, detail),
-      pos = g.attributes.position;
+      pos = g.attributes.position,
+      uvAttr = g.attributes.uv;
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i),
         y = pos.getY(i),
@@ -942,26 +947,51 @@ function BorealLine(T, scene, U) {
       );
     }
     g.computeVertexNormals();
-    // Blend normals at coincident vertices but leave shear ridges legible.
-    const keys = [],
-      totals = new Map(),
-      normals = g.attributes.normal;
+    const normals = g.attributes.normal;
+    const idToIdx = new Map();
+    const uniquePos = [],
+      uniqueNorm = [],
+      uniqueUv = [],
+      remappedIndex = [];
     for (let i = 0; i < pos.count; i++) {
-      const id = [pos.getX(i), pos.getY(i), pos.getZ(i)]
-        .map((v) => Math.round(v * 10000))
-        .join(",");
-      keys.push(id);
-      if (!totals.has(id)) totals.set(id, V());
-      totals.get(id).add(a.fromBufferAttribute(normals, i));
+      const x = pos.getX(i),
+        y = pos.getY(i),
+        z = pos.getZ(i);
+      const id =
+        Math.round(x * 10000) +
+        "," +
+        Math.round(y * 10000) +
+        "," +
+        Math.round(z * 10000);
+      let idx = idToIdx.get(id);
+      if (idx === undefined) {
+        idx = uniquePos.length / 3;
+        idToIdx.set(id, idx);
+        uniquePos.push(x, y, z);
+        uniqueNorm.push(0, 0, 0);
+        uniqueUv.push(uvAttr ? uvAttr.getX(i) : 0, uvAttr ? uvAttr.getY(i) : 0);
+      }
+      uniqueNorm[idx * 3] += normals.getX(i);
+      uniqueNorm[idx * 3 + 1] += normals.getY(i);
+      uniqueNorm[idx * 3 + 2] += normals.getZ(i);
+      remappedIndex.push(idx);
     }
-    for (const value of totals.values()) value.normalize();
-    for (let i = 0; i < pos.count; i++) {
-      a.fromBufferAttribute(normals, i)
-        .lerp(totals.get(keys[i]), 0.813)
-        .normalize();
-      normals.setXYZ(i, a.x, a.y, a.z);
+    for (let i = 0; i < uniqueNorm.length; i += 3) {
+      a.set(uniqueNorm[i], uniqueNorm[i + 1], uniqueNorm[i + 2]).normalize();
+      uniqueNorm[i] = a.x;
+      uniqueNorm[i + 1] = a.y;
+      uniqueNorm[i + 2] = a.z;
     }
-    return g;
+    g.dispose();
+    const indexed = new T.BufferGeometry();
+    indexed.setAttribute(
+      "position",
+      new T.Float32BufferAttribute(uniquePos, 3),
+    );
+    indexed.setAttribute("normal", new T.Float32BufferAttribute(uniqueNorm, 3));
+    indexed.setAttribute("uv", new T.Float32BufferAttribute(uniqueUv, 2));
+    indexed.setIndex(remappedIndex);
+    return indexed;
   };
   const clags = [shattered(11, 6), shattered(37, 5), shattered(3, 4)];
   const cliff = [0.147, 0.157, 0.169, 11],
@@ -1244,6 +1274,13 @@ function BorealLine(T, scene, U) {
     for (const name of ["position", "weight"])
       blastGeometry.attributes[name].needsUpdate = true;
   }
+  const rockPos = V(),
+    rockScale = V(),
+    rockEuler = new T.Euler(0, 0, 0, "ZYX"),
+    rockQuat = new T.Quaternion();
+  let restingUploaded = false,
+    cordStatic = false,
+    disposed = false;
   function avalanche(t, camera) {
     const b = QN.slopeWaves;
     const wave = t > b[1] - 2.613 ? b[1] : b[0],
@@ -1252,7 +1289,11 @@ function BorealLine(T, scene, U) {
       finished = t > b[0] + 1.784;
     stones.visible = hot || finished;
     plume.visible = hot;
-    if (!stones.visible) return;
+    if (!stones.visible) {
+      restingUploaded = false;
+      return;
+    }
+    if (!hot && finished && restingUploaded) return;
     let n = 0;
     const snowline = (x, y) => QN.altitude(y) + max(0, x - 1.31) ** 1.36 * 0.19;
     // Several frozen fragments land where the edge of the slide ran out.
@@ -1276,14 +1317,21 @@ function BorealLine(T, scene, U) {
       const sz = base * (resting ? 0.764 : 1 - range(f, 0.323, 0.882));
       const d = resting ? 0 : f;
       xform.compose(
-        V(QN.trail(resting ? q.y : y) + x, resting ? q.y : y, z),
-        R(3 * k + d, 6 * k - 4.4 * d, 2 * d + q.d),
-        V(sz * 0.926, sz * (0.737 + q.d * 0.787), sz * (0.511 + 0.372 * k)),
+        rockPos.set(QN.trail(resting ? q.y : y) + x, resting ? q.y : y, z),
+        rockQuat.setFromEuler(
+          rockEuler.set(3 * k + d, 6 * k - 4.4 * d, 2 * d + q.d, "ZYX"),
+        ),
+        rockScale.set(
+          sz * 0.926,
+          sz * (0.737 + q.d * 0.787),
+          sz * (0.511 + 0.372 * k),
+        ),
       );
       stones.setMatrixAt(n++, xform);
     }
     stones.count = n;
     stones.instanceMatrix.needsUpdate = true;
+    restingUploaded = !hot && finished;
     if (!hot) return;
     uni.shiver.value = now * 0.292;
     powderMat.uniforms.pixelH.value = min(
@@ -1316,7 +1364,8 @@ function BorealLine(T, scene, U) {
   for (const g of [boxG, orb, glob, planes, ...forms.values()]) g.dispose();
   forms.clear();
   return {
-    update(w, camera) {
+    update(w, camera, frustum = null) {
+      if (disposed) return;
       const y = w.player.y,
         state = w.line;
       root.visible = !!state && y > 208 && y < 386 && !w.ending;
@@ -1338,14 +1387,22 @@ function BorealLine(T, scene, U) {
       if (dim) uni.signal.value = 0.29;
       if (phone.visible) {
         const r = state.receiver;
-        if (r) {
-          handset.position.set(r.x - post.x, r.y - post.y, r.z - post.z);
-          handset.rotation.set(r.tilt, r.spin, 0, "ZYX");
-        } else {
+        if (r || phoneCall) {
+          cordStatic = false;
+          if (r) {
+            handset.position.set(r.x - post.x, r.y - post.y, r.z - post.z);
+            handset.rotation.set(r.tilt, r.spin, 0, "ZYX");
+          } else {
+            handset.position.set(0.416, 0, 1.377);
+            handset.rotation.set(0, 0, 0);
+          }
+          cord(handset, phoneCall ? w.reel.t : 6);
+        } else if (!cordStatic) {
           handset.position.set(0.416, 0, 1.377);
           handset.rotation.set(0, 0, 0);
+          cord(handset, 6);
+          cordStatic = true;
         }
-        cord(handset, phoneCall ? w.reel.t : 6);
         pilot.material.opacity = uni.signal.value * 0.81;
       }
       const a = QN.tramPose(t);
@@ -1383,7 +1440,7 @@ function BorealLine(T, scene, U) {
         beast.dispose();
         beast = null;
       }
-      beast?.update(w);
+      beast?.update(w, frustum);
       burst(w.reel, camera);
       if (shed.visible)
         avalanche(
@@ -1399,14 +1456,37 @@ function BorealLine(T, scene, U) {
       sheet.width = sheet.height = 0;
       fogMap.width = fogMap.height = 0;
     },
-    dispose() {
-      sheet.width = sheet.height = 0;
-      fogMap.width = fogMap.height = 0;
-      atlas.dispose();
-      orbMap.dispose();
-      beast?.dispose();
-    },
+    release,
+    dispose: release,
   };
+  function release() {
+    if (disposed) return;
+    disposed = true;
+    sheet.width = sheet.height = 0;
+    fogMap.width = fogMap.height = 0;
+    beast?.dispose();
+    beast = null;
+    const geos = new Set(),
+      mats = new Set();
+    root.traverse((obj) => {
+      if (obj.geometry) geos.add(obj.geometry);
+      if (obj.material) {
+        const list = Array.isArray(obj.material)
+          ? obj.material
+          : [obj.material];
+        for (const m of list) mats.add(m);
+      }
+      if (obj.isInstancedMesh) obj.dispose();
+    });
+    scene.remove(root);
+    for (const g of geos) g.dispose();
+    for (const m of mats) m.dispose();
+    solid.dispose();
+    misted.dispose();
+    powderMat.dispose();
+    atlas.dispose();
+    orbMap.dispose();
+  }
 }
 
 export { BorealLine };
