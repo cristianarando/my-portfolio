@@ -3,103 +3,41 @@ import { mixDefaults } from "./mix.js";
 import { Bridge04 } from "./bridge.js";
 import { NightShift } from "./hotel.js";
 import { BorealCut } from "./cuts.js";
+import {
+  clamp,
+  mix,
+  smooth,
+  smoothRange as range,
+  wrapAngle as short,
+} from "./math.js";
 import * as THREE from "three";
 
 // Blender axes: metres from the southwest corner, +Y north, +X east.
+import {
+  SUMMIT,
+  hallX,
+  hallY,
+  hallZ,
+  trail,
+  platform,
+  firstPair,
+  sentries,
+  lake,
+  icePatches,
+  safeTrail,
+  iceDistance,
+  altitude,
+  weather,
+  rail,
+  railYaw,
+  slopeWaves,
+  tramPose,
+} from "./geography.js";
+import { createWalker } from "./walker.js";
+
 const QN = (() => {
   const { sin, cos, hypot, atan2, abs, PI, min, max } = Math;
-  const clamp = (x, lo, hi) => max(lo, min(hi, x));
-  const smooth = (t) => {
-    const x = clamp(t, 0, 1);
-    return x * x * (3 - 2 * x);
-  };
-  const mix = (a, b, u) => a + (b - a) * u;
-  const short = (a) => atan2(sin(a), cos(a));
   const ease = (v, t, dt, k) => mix(v, t, 1 - Math.exp(-dt * k));
-  const SUMMIT = 409;
-  const range = (a, b, y) => smooth((y - a) / (b - a));
-  const winding = (y) =>
-    -1.2 +
-    0.92 * sin((y - 11) * 0.38) * range(9, 13, y) * (1 - range(23, 42, y)) +
-    range(23, 48, y) *
-      (3.66 * sin(y * 0.064) + 1.73 * cos(y * 0.117)) *
-      (1 - range(68, 86, y) + range(220, 269, y));
-  const hallX = -1.2,
-    hallY = 190,
-    hallZ = 3.12;
-  const platform = (y) => range(175, 189, y) * (1 - range(213, 233, y));
-  const trail = winding;
-  // Measured in metres from the player's first step. Shared by the
-  // height field, the directed shot and the optional boot inspection.
-  const firstPair = [
-    [-0.299, 32.58],
-    [-0.077, 33.248],
-  ];
-  // Each silhouette has one physical hiding place. Persist the retreat if the
-  // player doubles back. The eye can catch them before the lantern reaches them.
-  const sentries = [
-    [28.7, 2.51],
-    [51.4, -2.65],
-    [79.2, 2.54],
-  ].map(([y, d]) => ({ y, x: trail(y) + d, dir: -Math.sign(d) }));
-  const lake = (y) => range(108, 123, y) * (1 - range(172, 189, y));
-  // Both the surface shader and the simulation use these two pressure basins.
-  const icePatches = [
-    [-1.2, 137, 3.44, 8.75],
-    [-0.88, 158, 3.15, 8.54],
-  ];
-  const safeTrail = (y) =>
-    trail(y) - 5.35 * range(114, 127, y) * (1 - range(171, 184, y));
-  function iceDistance(x, y) {
-    if (y < 117 || y > 179) return 8;
-    let d = 8;
-    for (const [cx, cy, a, b] of icePatches)
-      d = min(d, hypot((x - cx) / a, (y - cy) / b));
-    return d;
-  }
-  const altitude = (y) =>
-    1.42 * range(26, 97, y) +
-    1.7 * range(175, 189, y) +
-    15.3 * range(213, 290, y) +
-    10 * range(266, 342, y) +
-    14 * range(314, 406, y);
-  function weather(y, t) {
-    const burst = (centre, width) => Math.exp(-(((y - centre) / width) ** 2));
-    const change =
-      0.5 +
-      0.25 * sin(t * 0.61 + y * 0.037) +
-      0.15 * sin(t * 0.223 + 2.72) +
-      0.1 * cos(t * 1.014);
-    // One uninterrupted winter night. Gusts change the depth of the snowfall,
-    // never the season or time of day.
-    const storm = clamp(
-      0.164 +
-        0.17 * change +
-        0.096 * burst(46, 14) +
-        0.16 * burst(86, 21) +
-        0.14 * burst(212, 28) +
-        0.19 * burst(299, 34) -
-        0.085 * range(333, 388, y),
-      0.13,
-      0.61,
-    );
-    const halo =
-      0.52 +
-      0.16 * sin(t * 0.19) +
-      0.15 * sin(t * 0.071 + 1.2) +
-      0.21 * burst(151, 13) +
-      0.48 * range(342, 409, y);
-    const still = burst(155, 6);
-    return {
-      storm,
-      change,
-      halo,
-      still,
-      ice: lake(y),
-      top: range(345, 409, y),
-      ridge: altitude(y),
-    };
-  }
   function ground(x, y) {
     if (y >= 90 && y <= 108) return Bridge04.height(y);
     const shoulder = smooth((abs(x - trail(y)) - 0.61) / 2.21);
@@ -147,54 +85,6 @@ const QN = (() => {
     y: 245,
     z: ground(trail(245) - 1.88, 245),
   });
-  const slopeWaves = [3.34, 8.81];
-  // The carrier slips during the blackout. Integrate both speed ramps so
-  // wheel travel and the pane camera agree at any film or simulation rate.
-  const rail = (u) => [
-    trail(294) + u,
-    294 + 0.213 * u,
-    altitude(294) +
-      7.927 +
-      0.091 * u +
-      0.0068 * (u * u - max(0, -18 - u) ** 2) +
-      0.81 * range(9.6, 14, u),
-  ];
-  const railYaw = atan2(0.213, 1);
-  function tramPose(t) {
-    const dt = max(0, t - 2.12),
-      release = max(0, t - 4.9);
-    const accel = (v, d) => (v < d ? (0.5 * v * v) / d : v - 0.5 * d);
-    const u =
-      14.28 -
-      6.34 * max(0, t) +
-      5.96 * accel(dt, 0.776) -
-      6.54 * accel(release, 1.477);
-    const [x, y, z] = rail(u);
-    const slope = min(1, max(0, (u - 9.6) / 4.4));
-    const tilt = -atan2(
-      0.091 + 0.0136 * max(-18, u) + (0.81 * 6 * slope * (1 - slope)) / 4.4,
-      1.022,
-    );
-    const angle =
-      0.033 * sin(max(0, t) * 1.94) * Math.exp(-dt * 0.8) +
-      0.233 * sin(dt * 2.64) * Math.exp(-dt * 0.541) -
-      0.154 * sin(release * 2.631) * Math.exp(-release * 0.736);
-    const roll =
-      0.019 * sin(max(0, t) * 2.32) * Math.exp(-dt * 0.39) +
-      0.052 * sin(dt * 4.21) * Math.exp(-dt * 0.71) +
-      0.043 * sin(release * 5.871) * Math.exp(-release * 1.594);
-    function at(a, b, c) {
-      const j = b * cos(roll) - c * sin(roll),
-        k = b * sin(roll) + c * cos(roll);
-      const i = a * cos(angle) + k * sin(angle);
-      return [
-        x + cos(railYaw) * i - sin(railYaw) * j,
-        y + sin(railYaw) * i + cos(railYaw) * j,
-        z - a * sin(angle) + k * cos(angle),
-      ];
-    }
-    return { x, y, z, yaw: railYaw, u, angle, roll, tilt, at };
-  }
   const blocks = [
     [0, 0, 1.8, 2.025],
     [1.85, 0, 2.335, 0.49],
@@ -240,297 +130,17 @@ const QN = (() => {
     }
     return true;
   }
-  class Walker {
-    constructor() {
-      this.x = 2.037;
-      this.y = 1.03;
-      this.yaw = 0;
-      this.pitch = -0.193;
-      this.aim = 0;
-      this.elevation = this.pitch;
-      this.running = false;
-      this.runBlend = 0;
-      this.gait = 0;
-      this.pace = 0;
-      this.vx = this.vy = 0;
-      this.seated = "";
-      this.sit = 0;
-      this.destination = "";
-      this.distance = 0;
-      this.moving = false;
-      this.contacts = [];
-      this.nextStep = 0.36;
-      this.foot = 1;
-    }
-    look(dx, dy) {
-      this.aim += dx * 0.00264;
-      this.elevation = clamp(this.elevation - dy * 0.00265, -1.355, 1.31);
-    }
-    faces(x, y, minCos) {
-      const dx = x - this.x,
-        dy = y - this.y;
-      return sin(this.yaw) * dx + cos(this.yaw) * dy > minCos * hypot(dx, dy);
-    }
-    action(scene) {
-      if (this.seated) return this.destination ? "stand" : "";
-      if (
-        !scene.doorStarted &&
-        this.y > 3.4 &&
-        this.x < 1.38 &&
-        hypot(this.x, this.y - 4.54) < 1.41 &&
-        this.faces(0.02, 4.54, 0.64)
-      )
-        return "door";
-      if (
-        !scene.drapeStarted &&
-        abs(this.x - 2) < 1.09 &&
-        this.y >= 2.78 &&
-        this.y < 4.25 &&
-        this.faces(2, 4.83, 0.65)
-      )
-        return "curtain";
-      if (
-        this.y < 1.53 &&
-        this.x > 1.96 &&
-        this.x < 2.78 &&
-        this.faces(3.01, 0.968, 0.55)
-      )
-        return "desk";
-      if (
-        this.x >= 1.8 &&
-        this.x < 2.29 &&
-        this.y < 1.99 &&
-        this.faces(1.43, this.y, 0.66)
-      )
-        return "bed";
-      if (
-        this.y > 2.02 &&
-        this.y < 2.59 &&
-        this.x > 0.76 &&
-        this.x < 1.94 &&
-        this.faces(this.x, 1.5, 0.55)
-      )
-        return "bed";
-      return "";
-    }
-    settle(action) {
-      if (action === "stand") {
-        this.destination = "";
-        this.aim = this.yaw + short(this.savedYaw - this.yaw);
-        this.elevation = this.savedPitch;
-      } else if (action === "desk" || action === "bed") {
-        this.seated = this.destination = action;
-        this.savedYaw = this.yaw;
-        this.savedPitch = this.pitch;
-        this.aim =
-          this.yaw + short(-this.yaw + (action === "desk" ? 0.044 : 0.175));
-        this.elevation = action === "desk" ? -0.179 : 0.064;
-        this.vx = this.vy = 0;
-      }
-    }
-    update(dt, keys, door, h, guideToRoof = false) {
-      const forward = +keys.has("KeyW") - keys.has("KeyS");
-      const side = +keys.has("KeyD") - keys.has("KeyA");
-      const strength = hypot(side, forward);
-      if (this.seated && this.destination && strength && this.sit > 0.89)
-        this.settle("stand");
-      this.aim += (+keys.has("ArrowRight") - keys.has("ArrowLeft")) * dt * 1.73;
-      this.elevation = clamp(
-        this.elevation +
-          (+keys.has("ArrowUp") - keys.has("ArrowDown")) * dt * 1.29,
-        -1.355,
-        1.31,
-      );
-      this.yaw = ease(
-        this.yaw,
-        this.aim,
-        dt,
-        this.seated && this.sit < 0.98 ? 5.2 : 23,
-      );
-      this.pitch = ease(
-        this.pitch,
-        this.elevation,
-        dt,
-        this.seated && this.sit < 0.98 ? 5.2 : 21,
-      );
-      this.sit = clamp(this.sit + dt * (this.destination ? 1.12 : -1.52), 0, 1);
-      if (this.seated && this.sit <= 0 && !this.destination) this.seated = "";
-      let step = 0;
-      if (!this.seated) {
-        const sprint =
-          !this.slow &&
-          this.y > 5.34 &&
-          strength > 0 &&
-          (keys.has("ShiftLeft") || keys.has("ShiftRight"));
-        const walk =
-          this.y > 5.4
-            ? 1.56 -
-              0.08 * range(22, 60, this.y) -
-              0.35 * lake(this.y) -
-              0.19 * range(192, 310, this.y)
-            : 1.22;
-        const speed =
-          ((this.rate ?? 1) *
-            (sprint
-              ? 3.85 - 0.63 * lake(this.y) - 0.36 * range(190, 340, this.y)
-              : walk)) /
-          max(1, strength);
-        const vx = (sin(this.yaw) * forward + cos(this.yaw) * side) * speed;
-        const vy = (cos(this.yaw) * forward - sin(this.yaw) * side) * speed;
-        this.vx = ease(this.vx, vx, dt, strength ? 13 : 19);
-        this.vy = ease(this.vy, vy, dt, strength ? 13 : 19);
-        const count = Math.ceil(dt / 0.012);
-        for (let j = 0; j < count; j++) {
-          const px = this.x,
-            py = this.y;
-          let dx = (this.vx * dt) / count,
-            dy = (this.vy * dt) / count;
-          // Ease past a near miss at the corners of the three narrow passages.
-          // Only steer during a step into a passage, and still test every displacement.
-          if (abs(dy) > 1.6 * abs(dx)) {
-            const sofa =
-              (dy > 0 && py > 3.65 && py < 4.18) ||
-              (dy < 0 && py > 3.76 && py < 4.29);
-            const desk = dy < 0 && py > 1.92 && py < 2.56;
-            const centre = sofa ? 0.956 : desk ? 2.03 : 0;
-            if (
-              centre &&
-              abs(px - centre) < (sofa ? 0.316 : 0.264) &&
-              abs(px - centre) > (sofa ? 0.088 : 0.038)
-            )
-              dx = clamp(centre - px, -abs(dy) * 0.74, abs(dy) * 0.74);
-          } else if (
-            door >= 0.97 &&
-            abs(dx) > 1.65 * abs(dy) &&
-            abs(py - 4.494) < 0.392 &&
-            abs(py - 4.494) > 0.157 &&
-            abs(px) < 0.63 &&
-            px * dx < 0
-          ) {
-            dy = clamp(4.494 - py, -abs(dx) * 0.77, abs(dx) * 0.77);
-          }
-          if (
-            (py < 190.3 || py > 211.88) &&
-            py > 18 &&
-            (py < 86 || py > 110) &&
-            (py < 115 || py > 182) &&
-            Math.abs(dy) > Math.abs(dx) * 1.33
-          ) {
-            // The compacted line underfoot curves. Looking and strafing remain independent.
-            // Keep a walker in the covered track once they have stepped into it.
-            // A+D / a deliberate turn can always cross between the lanes.
-            if (
-              guideToRoof &&
-              py >= 332.57 &&
-              py < 349.61 &&
-              forward > 0 &&
-              side === 0 &&
-              dy > 0
-            ) {
-              // Assist follows the bend under the roof. Steering still wins.
-              dx =
-                trail(py + dy) -
-                trail(py) +
-                clamp(trail(py) - 1.337 - px, -dy * 0.39, dy * 0.39);
-            } else if (
-              py > 335.45 &&
-              py < 349.62 &&
-              px - trail(py) < -0.689 &&
-              abs(dx) < 0.31 * abs(dy)
-            ) {
-              const offset = px - trail(py);
-              dx +=
-                trail(py + dy) -
-                trail(py) +
-                clamp(-1.337 - offset, -abs(dy) * 0.39, abs(dy) * 0.39);
-            } else {
-              const edge = trail(py + dy) - px;
-              dx +=
-                clamp(edge, -abs(dy) * 0.52, abs(dy) * 0.52) *
-                smooth((abs(edge) - 0.64) / 0.85);
-            }
-          }
-          const fits = (x, y) =>
-            y > 188.8 && y < 212.8
-              ? NightShift.crossing(this, h, x - hallX, y - hallY)
-              : walkable(x, y, door);
-          if (fits(px + dx, py)) this.x += dx;
-          if (fits(this.x, py + dy)) this.y += dy;
-          else if (py > 18 && (py < 188 || py > 213) && py + dy < SUMMIT) {
-            const shift = trail(py + dy) - trail(py);
-            const half =
-              1.17 + 0.81 * range(20, 42, py + dy) + 7.02 * lake(py + dy);
-            const target =
-              trail(py + dy) +
-              clamp(
-                this.x + shift - trail(py + dy),
-                -half + 0.001,
-                half - 0.001,
-              );
-            if (
-              abs(target - this.x) < 0.048 &&
-              walkable(target, py + dy, door)
-            ) {
-              this.x = target;
-              this.y += dy;
-            }
-          }
-          step += hypot(this.x - px, this.y - py);
-        }
-      }
-      this.running = step > dt * 2.12;
-      this.runBlend = ease(this.runBlend, this.running ? 1 : 0, dt, 7.4);
-      this.gait += (step * PI) / (0.675 + 0.41 * this.runBlend);
-      // A new walk uses a half stride, even when the previous sprint ended mid-stride.
-      if (!this.moving && step > dt * 0.09)
-        this.nextStep = min(this.nextStep, this.distance + 0.34);
-      this.distance += step;
-      if (this.distance >= this.nextStep) {
-        this.nextStep = this.distance + 0.646 + 0.39 * this.runBlend;
-        this.foot *= -1;
-        if (this.y > 5.29) {
-          const side = 0.101 * this.foot;
-          this.contacts.push({
-            x: this.x + cos(this.yaw) * side,
-            y: this.y - sin(this.yaw) * side,
-            left: this.foot < 0,
-            angle: PI / 2 - this.yaw,
-          });
-          if (this.contacts.length > 80) this.contacts.shift();
-        }
-      }
-      this.moving = step > dt * 0.09;
-      this.pace = ease(this.pace, this.moving ? 1 : 0, dt, 9);
-    }
-    eye(clock, reduced = false) {
-      const phase = this.gait;
-      const r = smooth(this.sit),
-        chair = this.seated === "desk";
-      const x = mix(this.x, chair ? 3.018 : 1.161, r);
-      const y = mix(this.y, chair ? 0.967 : 0.481, r);
-      const bob = reduced
-        ? 0
-        : this.pace * (0.015 + 0.017 * this.runBlend) * sin(phase * 2) +
-          0.0036 * sin(clock * 2.061);
-      const z =
-        1.621 +
-        ground(this.x, this.y) +
-        (this.loft ? NightShift.elevation(this.x - hallX) : 0) +
-        bob;
-      return {
-        x,
-        y,
-        z: mix(z, chair ? 1.213 : 0.904, r),
-        yaw: this.yaw,
-        pitch: this.pitch,
-        lens: mix(
-          19 - (reduced ? 0 : 1.15 * this.runBlend),
-          chair ? 21.8 : 20.25,
-          r,
-        ),
-      };
-    }
-  }
+  const Walker = createWalker({
+    get Bridge04() {
+      return Bridge04;
+    },
+    get NightShift() {
+      return NightShift;
+    },
+    walkable,
+    ground,
+    telephone,
+  });
   const none = new Set(),
     at = (x, y, d = 0) => [x, y, ground(x, y) + d],
     vicinity = (p, x, y, r, c = 0.38) =>
