@@ -136,7 +136,14 @@ void main() {
   vec3 color = mix(12.92 * mapped, 1.055 * pow(mapped, vec3(1.0 / 2.4)) - 0.055,
                    step(vec3(0.0031308), mapped));
   float dither = (hash12(gl_FragCoord.xy) - 0.5) / 255.0;
-  fragColor = vec4(color + dither, 1.0);
+  // Keep the core solid while the sky behind it changes from the page's
+  // actual theme colour to deep space. Composite in premultiplied sRGB.
+  float reach = 1.0 - smoothstep(0.0, 0.85, length(offset));
+  float lead = 0.22 * reach * smoothstep(0.0, 0.32, uProgress);
+  float approach = smoothstep(0.0, 0.69, uProgress + lead);
+  float core = 1.0 - smoothstep(1.25, 5.5, r);
+  float coverage = mix(core, 1.0, approach);
+  fragColor = vec4((color + dither) * coverage, coverage);
 }`;
 
 export interface WarpFlightOptions {
@@ -213,7 +220,8 @@ export function startWarpFlight({
   // Defer context creation until the click handler has returned.
   raf = requestAnimationFrame(() => {
     const gl = canvas.getContext("webgl2", {
-      alpha: false,
+      alpha: true,
+      premultipliedAlpha: true,
       antialias: false,
       depth: false,
       stencil: false,

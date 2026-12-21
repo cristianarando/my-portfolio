@@ -1,3 +1,12 @@
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/exo-2";
+@import "daisyui/components/button.css";
+@import "../../assets/quasar-controls.css";
+
+:root {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Exo 2 Variable", var(--font-sans);
+}
 * {
   box-sizing: border-box;
 }
@@ -8,16 +17,7 @@ body {
   background: #040e14;
   color: #f0f4f4;
   height: 100%;
-  font-family:
-    "Segoe UI",
-    system-ui,
-    -apple-system,
-    sans-serif;
-  font-size: 15px;
-}
-:root {
-  --ice: #b1ece3;
-  --rule: #d7f6ff42;
+  font-family: var(--font-sans);
 }
 [hidden] {
   display: none !important;
@@ -40,111 +40,36 @@ canvas,
   align-items: flex-start;
   padding: 5vh 8.2vw;
 }
-.eyebrow {
-  font:
-    12px/1.5 Consolas,
-    ui-monospace,
-    monospace;
-  letter-spacing: 0.24em;
-}
-.row,
-button,
-#home {
+.row {
   display: flex;
   align-items: center;
-  gap: 14px;
-}
-.row {
+  gap: 1rem;
   flex-wrap: wrap;
 }
 #home {
   position: absolute;
-  top: 5vh;
+  top: max(1rem, 5vh);
   left: 8.2vw;
-  color: #d7e6e8;
-  font-size: 14px;
-  text-decoration: none;
-}
-#home:hover {
-  color: #fff;
-}
-#home:focus-visible {
-  outline: 2px solid var(--ice);
-  outline-offset: 6px;
 }
 .eyebrow {
-  color: var(--ice);
-  display: flex;
-  align-items: center;
-  gap: 16px;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  color: var(--color-base-content);
 }
-.eyebrow:before {
-  content: "";
-  height: 1px;
-  background: #87d6c3;
-  width: 52px;
+h1,
+h2 {
+  font-family: var(--font-display);
+  font-weight: 700;
 }
 h1 {
-  font:
-    400 clamp(74px, min(9.2vw, 15vh), 168px)/0.93 Georgia,
-    serif;
-  letter-spacing: -0.055em;
-  margin: 3vh 0 4.8vh -0.052em;
+  font-size: clamp(3rem, min(6vw, 11vh), 4.5rem);
+  line-height: 1.05;
+  margin: 0.5rem 0 2rem;
   text-shadow: 0 6px 54px #061a21b0;
 }
-h1 i {
-  font-weight: 400;
-  color: #c8f3eb;
-  letter-spacing: -0.06em;
-}
-button {
-  color: inherit;
-  background: #09181f8c;
-  font:
-    500 14px "Segoe UI",
-    system-ui,
-    -apple-system,
-    sans-serif;
-  border: 1px solid var(--rule);
-  border-radius: 5px;
-  cursor: pointer;
-  white-space: nowrap;
-  transition:
-    background 0.2s,
-    border-color 0.2s;
-}
-button {
-  padding: 10px 17px;
-  justify-content: center;
-  min-height: 40px;
-}
-button:not(:disabled):hover,
-button[aria-pressed="true"]:not(:disabled):hover {
-  background: #163038d9;
-  border-color: #9fe6d9ad;
-}
-button:focus-visible,
-input:focus-visible {
-  outline: 2px solid #7ce3c4;
-  outline-offset: 5px;
-}
-.primary {
-  padding: 14px 25px;
-  background: #beefe2;
-  border-color: #beefe2;
-  color: #082322;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-}
-.primary:hover {
-  background: #ddfff5;
-  border-color: #ddfff5;
-}
-.plain {
-  background: transparent;
-  border-color: transparent;
-}
-button:disabled {
+#splash .btn:disabled {
   opacity: 0.64;
   cursor: wait;
 }
@@ -196,7 +121,7 @@ button:disabled {
 #cue[data-focus="true"] {
   bottom: 19%;
   color: #f2f0e9;
-  font-family: Georgia, serif;
+  font-family: var(--font-display);
   font-size: 1.07em;
 }
 #cue[data-focus="true"]:not(:empty) {
@@ -207,7 +132,7 @@ button:disabled {
   display: inline-block;
   padding: 0 0.45em;
   margin-right: 0.68em;
-  font: 500 0.76em/1.62 system-ui;
+  font: 500 0.76em/1.62 var(--font-sans);
   border: 1px solid #e0ede79c;
   border-radius: 3px;
   vertical-align: 1px;
@@ -248,9 +173,7 @@ html[data-reduced="true"] *::after {
 }
 #sub {
   bottom: 9%;
-  font:
-    1.4em Georgia,
-    serif;
+  font-size: 1.25em;
 }
 #cap {
   bottom: 3%;
@@ -260,7 +183,7 @@ html[data-reduced="true"] *::after {
 #pause {
   position: absolute;
   inset: 0;
-  background: #020910bd;
+  background: rgb(4 5 10 / 86%);
   backdrop-filter: blur(8px);
   overflow: auto;
   display: grid;
@@ -268,6 +191,7 @@ html[data-reduced="true"] *::after {
 }
 #pause article {
   width: min(86vw, 700px);
+  font-size: 0.875rem;
   padding: 32px;
 }
 #pause {
@@ -276,12 +200,6 @@ html[data-reduced="true"] *::after {
 #splash {
   overflow: auto;
   text-shadow: 0 1px 14px #0007;
-}
-#splash .row {
-  gap: 8px;
-}
-#splash i {
-  font-style: italic;
 }
 #world:focus {
   outline: none;
@@ -305,7 +223,7 @@ html[data-reduced="true"] *::after {
   border-radius: 3px;
   overflow: hidden;
   background: #9ac9cc36;
-  accent-color: var(--ice);
+  accent-color: var(--color-primary);
 }
 #splash[aria-busy="true"] #load-meter {
   display: block;
@@ -314,23 +232,23 @@ html[data-reduced="true"] *::after {
   background: transparent;
 }
 #load-meter::-webkit-progress-value {
-  background: var(--ice);
+  background: var(--color-primary);
 }
 #load-meter::-moz-progress-bar {
-  background: var(--ice);
+  background: var(--color-primary);
 }
 @media (max-height: 580px) {
   #splash {
     justify-content: flex-start;
-    padding-top: 14vh;
+    padding-top: max(5rem, 14vh);
   }
   #splash h1 {
-    margin: 1.5vh 0 2.4vh -0.052em;
+    margin: 1.5vh 0 2.4vh;
   }
 }
 @media (max-width: 650px), (max-height: 450px) {
   #splash h1 {
-    font-size: clamp(48px, 13vw, 74px);
+    font-size: clamp(2.25rem, 10vw, 3rem);
   }
   #pause article {
     padding: 18px;
@@ -338,20 +256,18 @@ html[data-reduced="true"] *::after {
   }
   #splash {
     justify-content: flex-start;
-    padding-top: 22vh;
+    padding-top: max(5rem, 22vh);
   }
 }
 #pause h2 {
-  font:
-    36px Georgia,
-    serif;
+  font-size: 2.25rem;
   margin: 0 0 16px;
 }
 #pause label {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid #8ccdca24;
+  border-bottom: 1px solid var(--quasar-line);
   padding: 7px 0;
 }
 .setting-group {
@@ -360,7 +276,7 @@ html[data-reduced="true"] *::after {
   justify-content: space-between;
   gap: 16px;
   border: 0;
-  border-bottom: 1px solid #8ccdca24;
+  border-bottom: 1px solid var(--quasar-line);
   margin: 0;
   padding: 9px 0;
   min-width: 0;
@@ -381,10 +297,10 @@ html[data-reduced="true"] *::after {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--rule);
-  border-radius: 4px;
-  background: #09181f8c;
-  color: #c9dbdc;
+  border: 1px solid var(--quasar-line);
+  border-radius: var(--radius-field);
+  background: var(--quasar-surface);
+  color: var(--color-base-content);
   padding: 5px 12px;
   min-height: 32px;
   font-size: 13px;
@@ -402,20 +318,20 @@ html[data-reduced="true"] *::after {
   cursor: pointer;
 }
 #pause .setting-choice:has(input:checked) {
-  background: #beefe2;
-  border-color: #beefe2;
-  color: #082322;
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-primary-content);
   font-weight: 600;
 }
 #pause .setting-choice:has(input:focus-visible) {
-  outline: 2px solid #7ce3c4;
+  outline: 2px solid var(--color-primary);
   outline-offset: 3px;
 }
 #pause .setting-choice:hover {
-  border-color: #9fe6d9ad;
+  border-color: var(--color-primary);
 }
 #quality-note {
-  color: #b4cbcd;
+  color: var(--color-base-content);
   font-size: 13px;
   line-height: 1.5;
   margin: 0.75rem 0 0;
@@ -423,31 +339,23 @@ html[data-reduced="true"] *::after {
 .preset-badge {
   display: inline-flex;
   align-items: center;
-  margin-left: 4px;
-  padding: 4px 10px;
-  border: 1px solid #8ccdca3b;
-  border-radius: 999px;
-  background: #07151c9c;
-  color: #b9dcd9;
-  font:
-    12px/1.2 Consolas,
-    ui-monospace,
-    monospace;
-  letter-spacing: 0.06em;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-base-content);
   white-space: nowrap;
 }
 .preset-badge:empty {
   display: none;
 }
 input {
-  accent-color: #a8ecd9;
+  accent-color: var(--color-primary);
 }
 input[type="range"] {
   width: 45%;
 }
 #help,
 #status {
-  color: #c6dbdc;
+  color: var(--color-base-content);
   line-height: 1.65;
   font-size: 14px;
   max-width: 620px;
@@ -467,7 +375,7 @@ input[type="range"] {
   inset: 0;
   pointer-events: none;
   color: #f7eacf;
-  font-family: Georgia, serif;
+  font-family: var(--font-display);
   text-shadow:
     0 2px 6px #000,
     0 0 15px #000;
@@ -499,7 +407,7 @@ input[type="range"] {
   font-variant-numeric: lining-nums tabular-nums;
 }
 #reserve {
-  font: clamp(13px, 1.02vw, 19px) Georgia;
+  font-size: clamp(13px, 1.02vw, 19px);
   color: #cabda7;
 }
 #life {
@@ -523,9 +431,7 @@ input[type="range"] {
   gap: 0.46em;
   margin-bottom: 0.7em;
   color: #b2aca1;
-  font:
-    14px Georgia,
-    serif;
+  font-size: 0.875rem;
 }
 #keyring i {
   display: grid;
@@ -558,7 +464,7 @@ input[type="range"] {
   position: absolute;
   top: 6%;
   left: 5%;
-  font: clamp(14px, 1.03vw, 19px) Georgia;
+  font-size: clamp(14px, 1.03vw, 19px);
   letter-spacing: 0.045em;
   color: #ecdab8;
   max-width: 84vw;

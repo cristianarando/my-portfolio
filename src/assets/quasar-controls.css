@@ -1,0 +1,88 @@
+/* Both scenes stay dark, even when the surrounding portfolio is light. */
+.quasar-ui {
+  color-scheme: dark;
+  --color-base-100: oklch(24.353% 0 0);
+  --color-base-content: oklch(84.87% 0 0);
+  --color-primary: oklch(93% 0.005 250);
+  --color-primary-content: var(--color-base-100);
+  --radius-field: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+  --quasar-surface: rgb(14 15 18 / 82%);
+  --quasar-line: rgb(230 232 236 / 24%);
+  color: var(--color-primary);
+  font-family: var(--font-sans);
+}
+
+.quasar-ui .btn {
+  padding-block: 0;
+  gap: 0.5rem;
+  font-family: inherit;
+  line-height: 1.5;
+  text-decoration: none;
+  white-space: nowrap;
+  transition-duration: 300ms;
+}
+
+.quasar-ui .btn-outline {
+  background-color: var(--quasar-surface);
+  color: var(--color-base-content);
+}
+
+.quasar-ui .btn-primary,
+.quasar-ui .btn[aria-checked="true"] {
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-primary-content);
+}
+
+.quasar-ui .btn:focus-visible,
+.quasar-ui input:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 4px;
+}
+
+.quasar-ui .btn svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+}
+
+.quasar-advance::before {
+  content: "";
+  width: 1.25rem;
+  height: 1.25rem;
+  background: currentColor;
+  clip-path: polygon(25% 12%, 87% 50%, 25% 88%);
+}
+
+@media (hover: hover) {
+  .quasar-ui .btn-primary:enabled:hover {
+    background-color: white;
+    border-color: white;
+    color: var(--color-primary-content);
+    box-shadow: 0 0 20px rgb(230 232 236 / 30%);
+  }
+
+  .quasar-ui .btn-outline:not(:disabled, [aria-checked="true"]):hover {
+    background-color: rgb(44 46 50 / 96%);
+    border-color: color-mix(in oklch, var(--color-primary) 55%, transparent);
+    color: white;
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  html:not([data-reduced="true"])
+    .quasar-ui
+    .btn:not(:disabled, [role="radio"]):hover {
+    transform: translateY(-2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quasar-ui .btn {
+    transition: none;
+  }
+}

@@ -1,4 +1,5 @@
 ---
+import ReturnIcon from "../../../assets/icons/quasar-return.svg";
 import type { MonolithCopy } from "../../../i18n/monolith";
 import { DEFAULT_MONOLITH_VOLUME } from "../../../scripts/monolith/monolith-audio";
 
@@ -11,16 +12,8 @@ const { m } = Astro.props;
 
 <!-- Top Tools Bar -->
 <div class="monolith-tools">
-  <button type="button" class="monolith-btn" data-monolith-exit>
-    <svg
-      viewBox="0 0 20 20"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="1.4"
-      aria-hidden="true"
-    >
-      <path d="M15 10H4m5-5-5 5 5 5" />
-    </svg>
+  <button type="button" class="btn btn-outline" data-monolith-exit>
+    <ReturnIcon />
     <span>{m.exitPortfolio}</span>
   </button>
 
@@ -117,32 +110,32 @@ const { m } = Astro.props;
     <div role="radiogroup" aria-label={m.dialAria} class="monolith-dial-bands">
       <button
         type="button"
+        class="btn btn-outline"
         role="radio"
         aria-checked="true"
         tabindex="0"
         data-monolith-band="0"
       >
-        <span class="monolith-band-mark" aria-hidden="true"></span>
         <span>{m.band0Name}</span>
       </button>
       <button
         type="button"
+        class="btn btn-outline"
         role="radio"
         aria-checked="false"
         tabindex="-1"
         data-monolith-band="1"
       >
-        <span class="monolith-band-mark" aria-hidden="true"></span>
         <span>{m.band1Name}</span>
       </button>
       <button
         type="button"
+        class="btn btn-outline"
         role="radio"
         aria-checked="false"
         tabindex="-1"
         data-monolith-band="2"
       >
-        <span class="monolith-band-mark" aria-hidden="true"></span>
         <span>{m.band2Name}</span>
       </button>
     </div>
@@ -157,7 +150,7 @@ const { m } = Astro.props;
 
   <button
     type="button"
-    class="monolith-btn monolith-travel"
+    class="btn btn-primary quasar-advance"
     data-monolith-travel
   >
     {m.approachBtn}
