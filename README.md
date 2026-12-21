@@ -37,10 +37,10 @@
 
 - **Hero Section** — Cosmic-themed landing with an interactive SVG orbit, five labeled Lagrange points, a particle star field, shooting stars, and a mouse-tracking nebula spotlight
 - **[The Quiet North](./docs/the-quiet-north.md)** — A desktop horror game hidden in Quasar β. It loads the 3D world on request, plays in English and returns to the visitor’s chosen portfolio language.
-- **About Section** — Professional bio with metrics dashboard (years of experience, areas of passion, strategic thinking)
+- **About Section** — Professional bio with animated metrics for deployed systems, analytical focus and strategic thinking
 - **Experience Timeline** — Interactive DaisyUI timeline with responsibilities, tech stacks, and company links
 - **Projects Gallery** — Filterable project cards with category filtering (Frontend/Backend/Fullstack), search, sorting, pagination, and grid/list toggle
-- **Skills Matrix** — Categorized tech skills displayed in an icon-driven card grid with descriptions
+- **Skills Matrix** — Technology categories with scroll tracking and an interactive graph of skills and related projects
 - **Education Hub** — Tabbed interface with Academic Background, Certifications (category selector), and Language Proficiency sections
 - **Uses Page** — Dedicated `/uses` page redesigned as an ultra-minimalist Fastfetch system telemetry blueprint across all 5 languages
 - **Machine-Readable Discovery** — Build-time static `/llms.txt`, `/llms-full.txt`, `/portfolio.json`, and `/.well-known/security.txt` endpoints
@@ -48,7 +48,7 @@
 ### 📝 Blog Engine
 
 - **MDX Content** — Full MDX support with syntax highlighting, rich media, and custom components
-- **Table of Contents** — Desktop sidebar with scroll-aware active heading tracking + mobile FAB with modal dialog
+- **Table of Contents** — A shared sidebar tracks the active heading in blog posts and project case studies. The reader toolbar opens the contents dialog on mobile.
 - **Featured Posts** — Carousel with autoplay, manual arrows, and swipe support on the homepage
 - **Blog Manager** — Full-page blog index with real-time search, tag filtering, date range filtering (including custom date picker), sort options, and pagination
 - **Comments** — [Giscus](https://giscus.app/) integration (GitHub Discussions) with automatic theme synchronization and View Transitions support
@@ -79,7 +79,7 @@
 See [DESIGN.md](DESIGN.md) for the complete visual and engineering specification.
 
 - **5 Themes** — Light, Business (dark), Sunset, Aurora, Cyberslate — with system preference detection and `localStorage` persistence
-- **Custom daisyUI Themes** — Handcrafted `oklch` color palettes across light and dark modes with `Inter Variable` + `JetBrains Mono Variable`
+- **Custom daisyUI Themes** — Handcrafted `oklch` color palettes across light and dark modes with Exo 2 headings, Inter body text and JetBrains Mono for code and technical readouts
 - **Flash-free theme loading** — Blocking, same-origin script prevents FOUC by applying the theme before first paint
 - **Preload animation suppression** — CSS `.preload` class disables transitions during page load to eliminate non-composited animation warnings
 
@@ -242,20 +242,21 @@ my-portfolio/
 │   │   ├── ThemeController.astro
 │   │   └── LanguageController.astro
 │   ├── config/
+│   │   ├── themes.ts          # Theme order and translation keys
 │   │   └── site.ts            # Site-wide constants (name, role, email, socials, CV paths)
 │   ├── content/
 │   │   └── blog/              # MDX blog posts organized by locale (en/, es/, de/, ru/, ja/)
 │   ├── data/
 │   │   ├── projects.ts        # Canonical project catalog and metadata
-│   │   ├── case-studies.ts    # Localized architectural case studies for all 7 projects
+│   │   ├── case-studies.ts    # Localized architectural case studies
 │   │   └── series.ts          # Curated reading paths across blog articles
 │   ├── games/quiet-north/     # Game runtime, English copy, packed models and films
 │   ├── i18n/
 │   │   ├── locales/           # Translation files per language (en, es, de, ru, ja)
 │   │   ├── features.ts        # Reader and discovery UI translations
 │   │   ├── fluenttube.ts      # Localized FluentTube deep-dive content
-│   │   ├── ui.ts              # Translation registry (merges all locale modules)
-│   │   └── utils.ts           # Type-safe t() helper and localized data accessors
+│   │   ├── ui.ts              # Translation registry and typed lookup
+│   │   └── utils.ts           # Locale resolution and data accessors
 │   ├── layouts/
 │   │   ├── BlogLayout.astro   # Article layout wrapper
 │   │   └── Layout.astro       # Base HTML layout with SEO, themes, analytics
@@ -268,9 +269,12 @@ my-portfolio/
 │   │   ├── rss.xml.ts         # Root RSS XML feed (English)
 │   │   └── search-index.json.ts # Build-time site-wide search index endpoint
 │   ├── scripts/
+│   │   ├── chat-state.ts      # Chat response validation and session storage
 │   │   ├── list-manager.ts    # Shared client-side filter/sort/paginate/view-toggle engine
 │   │   ├── page-lifecycle.ts  # Astro View Transitions lifecycle and cleanup helper
+│   │   ├── preferences.ts     # Theme and sound controls for the header and palette
 │   │   ├── reader.ts          # Reader tools, local storage, and reading progress
+│   │   ├── scroll-tracking.ts # Shared viewport tracking for Skills and Experience
 │   │   ├── site.ts            # Global keyboard shortcuts and interactive behaviors
 │   │   ├── theme.js           # Flash-free blocking theme initializer
 │   │   └── toc.ts             # Scroll-aware table of contents highlighter
@@ -282,8 +286,9 @@ my-portfolio/
 │   │   ├── discovery.ts       # Full-text search index builder
 │   │   ├── feed.ts            # Sanitized RSS XML builder
 │   │   ├── list.ts            # Pure search scoring, date filtering, and class toggling helpers
-│   │   ├── og-template.ts     # Satori Open Graph card templates
+│   │   ├── og-template.ts     # SVG templates and Sharp rendering for social preview cards
 │   │   ├── reader.ts          # Reader preference validation and sanitization
+│   │   ├── search-index.ts    # Shared index loading, validation and ranking
 │   │   ├── seo.ts             # Canonical, hreflang, title, and section resolution
 │   │   ├── serialize.ts       # Safe JSON-LD script serializer
 │   │   └── sort.ts            # Featured-first sorting helper

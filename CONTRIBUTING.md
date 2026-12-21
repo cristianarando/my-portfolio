@@ -58,7 +58,7 @@ Translation improvements are always welcome! See the [Translation Contributions]
 
 ### Prerequisites
 
-- **Node.js** ≥ 22.23.4 (Node 24 recommended; see `.nvmrc`)
+- **Node.js** 26.x (see `.nvmrc` and `package.json`)
 - **pnpm 10.34.7**
 
 ### Quick Start
@@ -89,7 +89,7 @@ The site runs at `http://localhost:4321`.
 | `pnpm test`        | Run unit and DOM regression tests                                |
 | `pnpm rag:eval`    | Evaluate offline multilingual RAG retrieval recall               |
 | `pnpm check:build` | Verify built HTML/XML, CSP, JSON-LD, OG images, and links        |
-| `pnpm lint`        | Check code formatting with Prettier                              |
+| `pnpm lint`        | Check Prettier formatting, sync Astro types and run TypeScript   |
 | `pnpm lint:fix`    | Auto-format files with Prettier                                  |
 
 ---
@@ -102,12 +102,14 @@ src/
 ├── components/      → Astro components (sections, UI, blog, projects)
 ├── config/          → Site-wide constants and path utilities
 ├── content/         → MDX blog posts organized by locale
+├── games/           → The Quiet North runtime and assets
 ├── i18n/            → Translation files and i18n utilities
 ├── layouts/         → Base HTML layout
+├── lib/             → Portfolio chat and retrieval services
 ├── pages/           → File-based routing with [lang] dynamic segments
-├── scripts/         → Client-side shared logic (list-manager)
+├── scripts/         → Page lifecycle, shared controls and interactive features
 ├── types/           → Shared TypeScript interfaces
-└── utils/           → Utility functions (blog helpers)
+└── utils/           → Search, metadata, content and rendering helpers
 ```
 
 ### Key Patterns
@@ -123,10 +125,17 @@ src/
 
 ### General
 
+- Write commit messages, documentation, code comments and test descriptions in English. Keep visitor-facing copy in the locale files.
 - Write **TypeScript** — avoid `any` where possible.
 - Use **Astro components** (`.astro`) for all UI that doesn't need client-side interactivity.
 - Keep components **focused and small** — one concern per file.
 - Preserve existing **comments and documentation** unless directly related to your change.
+
+### Browser behavior
+
+- Register page-specific behavior through `onPageLoad` in `src/scripts/page-lifecycle.ts`. Pass its abort signal to event listeners and release observers, timers and pending frames when the page changes.
+- Keep search ranking in `src/utils/search-index.ts`. Both the command palette and the search page consume the same index.
+- Check the home page at narrow widths in all five locales. Switch the Education tabs and verify that article links, language levels and metric labels remain readable. Test a page swap and keyboard navigation as well.
 
 ### Astro Components
 

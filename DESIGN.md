@@ -37,11 +37,12 @@ Global shape tokens across all themes:
 
 ## 3. Typography System
 
-All fonts are self-hosted via Fontsource WOFF2 packages (zero external font CDNs, keeping `font-src` strictly same-origin under CSP):
+Fontsource supplies all three variable fonts as local WOFF2 files.
 
-- **Sans (`--font-sans`):** `"Inter Variable", ui-sans-serif, system-ui, sans-serif` — body prose, display headings, UI controls.
-- **Monospace (`--font-mono`):** `"JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace` — system eyebrows (`// SECTION`), technical tags, telemetry bento metrics, boundary contracts, comparator labels, citation markers, and the Fastfetch `/uses/` blueprint.
-- **Reader Controls:** [ReaderTools.astro](src/components/blog/ReaderTools.astro) manages user-selectable text size, spacing, reading width, serif/sans toggle, and focus mode; never alter default typography scales globally inside article prose without preserving reader preference state.
+- **Exo 2** (`--font-display`) sets the heading hierarchy. The Skills category names stay bold while technology links use regular weight.
+- **Inter** (`--font-sans`) covers body copy, links and interface controls.
+- **JetBrains Mono** (`--font-mono`) covers code and technical readouts.
+- [ReaderTools.astro](src/components/blog/ReaderTools.astro) lets readers change the article font, size, spacing and line width.
 
 ---
 
@@ -49,19 +50,20 @@ All fonts are self-hosted via Fontsource WOFF2 packages (zero external font CDNs
 
 - **Containers:** Cards and modular dossiers use `rounded-2xl` (outer containers) or `rounded-xl` (inner telemetry/pill cells) paired with hairline borders (`border border-base-content/10` or `/15`).
 - **Desktop spotlight & tilt (`@media (pointer: fine) and (hover: hover)`):** `[data-spotlight="true"]` illuminates a subtle radial `1px` border highlight (`--color-primary` at 32% mix); `[data-tilt]` and `[data-magnetic]` run exclusively on fine-pointer desktop devices so mobile GPUs are never taxed.
-- **Orbital SVG watermarks:** Low-opacity monochrome dashed circular paths (`opacity-10` to `opacity-25`, `pointer-events-none`) anchor section headers, telemetry stat cards, and Mission Dossier banners without obscuring copy.
+- **Orbital details** use low-opacity SVGs behind the metric cards. The hero, global sky and social previews share a seeded generator in [starfield.ts](src/utils/starfield.ts). Light mode uses stronger strokes for the small stars.
+- **Mobile layout** uses a shared `.home-section` rule. The three About metrics share one row, with a compact stacked layout for narrow Russian labels. Language cards sit side by side. The three recent articles below the featured carousel show their full titles, dates and reading times. Wider screens also show descriptions and tags.
 - **Workstation Blueprint (`/uses/`):** Ultra-minimalist single Fastfetch telemetry card paired with strictly selected public repository pills — avoid multi-grid hardware/software clutter.
 - **Responsive motion** — The five labeled Lagrange points stay visible at every width. All layouts follow the same [live RK4 trajectory](docs/lagrange-orbits.md). Compact views draw a lighter trail at up to 30 fps. Heavy WebGL scenes require a fine pointer on desktop.
 
 ---
 
-## 5. Motion, Telemetry Scramble & Opt-In Tactile Sound
+## 5. Motion and interface sound
 
 Implemented in [ui-effects.ts](src/scripts/ui-effects.ts) and [app.css](src/assets/app.css):
 
 - **Reduced motion first:** `@media (prefers-reduced-motion: reduce)` forces `animation: none !important; transition: none !important; scroll-behavior: auto !important;`, and View Transitions collapse to `0.01ms`.
 - **Telemetry Scramble (`scrambleElement`):** Runs a capped `180ms` (`6` steps × `30ms`) ASCII decode sweep on dynamic telemetry readouts while assigning `finalText` synchronously on call so assertions and screen readers always read the true value immediately.
-- **Opt-in Tactile Web Audio (`playUiTick`):** Strictly **off by default** (`localStorage["portfolio-ui-sound"] === "1"`), toggled inside `ThemeController` and Command Palette (`⌘K`), synthesizes a 2–4ms sine pulse with lowpass cutoff (`1800 Hz`) — zero external `.mp3`/`.wav` assets and silent under `prefers-reduced-motion`.
+- **Interface sound** is enabled by default. The theme menu and command palette share the toggle in [preferences.ts](src/scripts/preferences.ts). The browser stores the setting under `portfolio-ui-sound` when storage is available. Reduced motion and audio are independent preferences.
 - **Header Scrollspy & Subpage Highlight:** Top nav links use `.nav-link-active` (`1.5px` centered luminous silver hairline `::after` on `lg:`). Subpages set `aria-current="page"` statically; Home runs a lightweight `IntersectionObserver` across section anchors while preserving direct navigation to `/projects/` and `/blog/`.
 
 ---

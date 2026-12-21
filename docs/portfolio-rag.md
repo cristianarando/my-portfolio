@@ -24,22 +24,23 @@ flowchart LR
     Keywords -->|"No provider or unavailable"| Chat
 ```
 
-| Responsibility                 | Module                                                                    |
-| ------------------------------ | ------------------------------------------------------------------------- |
-| Public sources and chunking    | `src/lib/portfolio-rag/corpus.ts`                                         |
-| Extended personal profile      | `src/data/digital-twin-profile.md`                                        |
-| Site-wide contact/social truth | `src/config/site.ts`                                                      |
-| Localized source & CV chips    | `src/lib/portfolio-rag/localize.ts`                                       |
-| Int8 vector snapshot & loader  | `src/lib/portfolio-rag/vectors.ts`, `src/data/portfolio-rag-vectors.json` |
-| Multilingual BM25 & follow-ups | `src/lib/portfolio-rag/retrieve.ts`                                       |
-| Workers AI transport           | `src/lib/portfolio-rag/cloudflare.ts`                                     |
-| Provider settings and routing  | `src/lib/portfolio-rag/config.ts`                                         |
-| Private Gemini transport       | `src/lib/portfolio-rag/gemini.ts`                                         |
-| Fallback and citation checks   | `src/lib/portfolio-rag/service.ts`                                        |
-| HTTP guard, rate limit & route | `src/lib/portfolio-rag/http.ts`, `src/pages/api/portfolio-chat.ts`        |
-| Multilingual visitor dialog    | `src/components/ui/PortfolioChat.astro`, `src/scripts/portfolio-chat.ts`  |
-| Localized chat strings         | `src/i18n/chat.ts`, `src/i18n/locales/*/chat.ts`                          |
-| Offline indexing & evaluation  | `scripts/index-portfolio-rag.ts`, `scripts/eval-portfolio-rag.ts`         |
+| Responsibility                          | Module                                                                    |
+| --------------------------------------- | ------------------------------------------------------------------------- |
+| Public sources and chunking             | `src/lib/portfolio-rag/corpus.ts`                                         |
+| Extended personal profile               | `src/data/digital-twin-profile.md`                                        |
+| Site-wide contact/social truth          | `src/config/site.ts`                                                      |
+| Localized source & CV chips             | `src/lib/portfolio-rag/localize.ts`                                       |
+| Int8 vector snapshot & loader           | `src/lib/portfolio-rag/vectors.ts`, `src/data/portfolio-rag-vectors.json` |
+| Multilingual BM25 & follow-ups          | `src/lib/portfolio-rag/retrieve.ts`                                       |
+| Workers AI transport                    | `src/lib/portfolio-rag/cloudflare.ts`                                     |
+| Provider settings and routing           | `src/lib/portfolio-rag/config.ts`                                         |
+| Private Gemini transport                | `src/lib/portfolio-rag/gemini.ts`                                         |
+| Fallback and citation checks            | `src/lib/portfolio-rag/service.ts`                                        |
+| HTTP guard, rate limit & route          | `src/lib/portfolio-rag/http.ts`, `src/pages/api/portfolio-chat.ts`        |
+| Multilingual visitor dialog             | `src/components/ui/PortfolioChat.astro`, `src/scripts/portfolio-chat.ts`  |
+| Response validation and session storage | `src/scripts/chat-state.ts`                                               |
+| Localized chat strings                  | `src/i18n/chat.ts`, `src/i18n/locales/*/chat.ts`                          |
+| Offline indexing & evaluation           | `scripts/index-portfolio-rag.ts`, `scripts/eval-portfolio-rag.ts`         |
 
 ## Evidence coverage
 
