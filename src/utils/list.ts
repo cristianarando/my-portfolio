@@ -236,53 +236,6 @@ export function swapViewClasses(
   }
 }
 
-export interface ValidatedSearchEntry {
-  title: string;
-  text: string;
-  url: string;
-  lang: string;
-  kind: string;
-}
-
-/** Validates runtime search-index JSON payload shape and same-origin relative URLs. */
-export function validateSearchEntries(data: unknown): ValidatedSearchEntry[] {
-  if (!Array.isArray(data)) {
-    throw new Error("Invalid search index payload: expected an array");
-  }
-  return data.filter((item): item is ValidatedSearchEntry => {
-    if (!item || typeof item !== "object") return false;
-    const candidate = item as Record<string, unknown>;
-    return (
-      typeof candidate.title === "string" &&
-      typeof candidate.text === "string" &&
-      typeof candidate.url === "string" &&
-      candidate.url.startsWith("/") &&
-      !candidate.url.startsWith("//") &&
-      typeof candidate.lang === "string" &&
-      typeof candidate.kind === "string"
-    );
-  });
-}
-
-/** Scores a validated search-index entry against a normalized query and its tokens. */
-export function scoreSearchEntry(
-  entry: ValidatedSearchEntry,
-  qNorm: string,
-  words: string[],
-): number {
-  const titleNorm = normalizeText(entry.title);
-  const textNorm = normalizeText(entry.text);
-  let score = 0;
-  if (titleNorm === qNorm) score += 100;
-  else if (titleNorm.startsWith(qNorm)) score += 60;
-  else if (titleNorm.includes(qNorm)) score += 40;
-  for (const w of words) {
-    if (titleNorm.includes(w)) score += 20;
-    if (textNorm.includes(w)) score += 5;
-  }
-  return score;
-}
-
 /** Publication dates are calendar dates, consistently interpreted in UTC. */
 export function matchesDateRange(
   value: string,

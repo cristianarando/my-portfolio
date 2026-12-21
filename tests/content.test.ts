@@ -12,8 +12,8 @@ import {
   paginateItems,
   isInvertedDateRange,
   getListViewClasses,
-  validateSearchEntries,
 } from "../src/utils/list.ts";
+import { validateSearchEntries } from "../src/utils/search-index.ts";
 import { serializeJsonLd } from "../src/utils/serialize.ts";
 import {
   resolveSEOData,

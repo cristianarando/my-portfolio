@@ -1,13 +1,12 @@
 import { navigate } from "astro:transitions/client";
 import { onPageLoad } from "./page-lifecycle";
 import { playUiTick, toggleUiSound } from "./ui-effects.ts";
+import { normalizeText } from "../utils/list";
 import {
-  normalizeText,
-  scoreSearchEntry,
-  tokenizeQuery,
-  validateSearchEntries,
+  loadSearchIndex,
+  searchEntries,
   type ValidatedSearchEntry,
-} from "../utils/list";
+} from "../utils/search-index";
 
 interface PaletteItem {
   id: string;
@@ -19,28 +18,6 @@ interface PaletteItem {
 }
 
 const THEMES = ["light", "business", "sunset", "aurora", "cyberslate"];
-let cachedEntries: ValidatedSearchEntry[] | null = null;
-let fetchPromise: Promise<ValidatedSearchEntry[]> | null = null;
-
-async function loadSearchIndex(): Promise<ValidatedSearchEntry[]> {
-  if (cachedEntries) return cachedEntries;
-  if (!fetchPromise) {
-    fetchPromise = fetch("/search-index.json")
-      .then((res) => {
-        if (!res.ok) throw new Error(String(res.status));
-        return res.json();
-      })
-      .then((data: unknown) => {
-        cachedEntries = validateSearchEntries(data);
-        return cachedEntries;
-      })
-      .catch(() => {
-        fetchPromise = null;
-        return [];
-      });
-  }
-  return fetchPromise;
-}
 
 export function initCommandPalette(): void {
   onPageLoad((signal) => {
@@ -56,7 +33,7 @@ export function initCommandPalette(): void {
 
     const d = modal.dataset;
     const lang = d.lang || "en";
-    let entries: ValidatedSearchEntry[] = cachedEntries || [];
+    let entries: ValidatedSearchEntry[] = [];
     let visibleItems: PaletteItem[] = [];
     let activeIndex = 0;
 
@@ -221,8 +198,7 @@ export function initCommandPalette(): void {
 
     const renderList = () => {
       const raw = input.value.trim();
-      const qNorm = normalizeText(raw);
-      const words = tokenizeQuery(raw);
+      const { words, matches } = searchEntries(entries, raw, { lang });
 
       const actions = document.documentElement.hasAttribute(
         "data-quasar-desktop",
@@ -240,19 +216,7 @@ export function initCommandPalette(): void {
           return words.every((w) => hay.includes(w));
         });
 
-        const matchingEntries = entries
-          .filter(
-            (e) =>
-              e.lang === lang &&
-              words.every((w) =>
-                normalizeText(`${e.title} ${e.text}`).includes(w),
-              ),
-          )
-          .sort(
-            (a, b) =>
-              scoreSearchEntry(b, qNorm, words) -
-              scoreSearchEntry(a, qNorm, words),
-          )
+        const matchingEntries = matches
           .slice(0, 14)
           .map<PaletteItem>((entry, i) => ({
             id: `entry-${i}-${entry.url}`,
@@ -335,7 +299,7 @@ export function initCommandPalette(): void {
       modal.showModal();
       input.focus();
       if (entries.length === 0) {
-        entries = await loadSearchIndex();
+        entries = await loadSearchIndex().catch(() => []);
         if (!signal.aborted && modal.open) renderList();
       }
     };

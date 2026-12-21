@@ -1,11 +1,10 @@
 import { onPageLoad } from "./page-lifecycle";
+import { normalizeText } from "../utils/list";
 import {
-  normalizeText,
-  scoreSearchEntry,
-  tokenizeQuery,
-  validateSearchEntries,
+  loadSearchIndex,
+  searchEntries,
   type ValidatedSearchEntry,
-} from "../utils/list";
+} from "../utils/search-index";
 
 export function initSearchPage(): void {
   onPageLoad((signal) => {
@@ -20,45 +19,10 @@ export function initSearchPage(): void {
     let entries: ValidatedSearchEntry[] = [];
 
     const render = () => {
-      const qNorm = normalizeText(input.value);
-      const words = tokenizeQuery(input.value);
-      const isEvidence = params.get("evidence") === "1";
-
-      let matches: ValidatedSearchEntry[] = [];
-      if (words.length > 0) {
-        const langFiltered = entries.filter(
-          (e) => all.checked || e.lang === root.dataset.lang,
-        );
-        matches = langFiltered
-          .filter(
-            (e) =>
-              (!isEvidence || e.kind !== "skills") &&
-              words.every((w) =>
-                normalizeText(`${e.title} ${e.text}`).includes(w),
-              ),
-          )
-          .sort(
-            (a, b) =>
-              scoreSearchEntry(b, qNorm, words) -
-              scoreSearchEntry(a, qNorm, words),
-          );
-
-        // Fallback when a skill pill (evidence=1) has no exact multi-word match in articles/projects/experience
-        if (matches.length === 0 && isEvidence) {
-          matches = langFiltered
-            .filter((e) =>
-              words.some((w) =>
-                normalizeText(`${e.title} ${e.text}`).includes(w),
-              ),
-            )
-            .sort(
-              (a, b) =>
-                Number(a.kind === "skills") - Number(b.kind === "skills") ||
-                scoreSearchEntry(b, qNorm, words) -
-                  scoreSearchEntry(a, qNorm, words),
-            );
-        }
-      }
+      const { words, matches } = searchEntries(entries, input.value, {
+        lang: all.checked ? undefined : root.dataset.lang,
+        evidence: params.get("evidence") === "1",
+      });
 
       root.replaceChildren();
       for (const entry of matches.slice(0, 60)) {
@@ -116,17 +80,14 @@ export function initSearchPage(): void {
     );
     input.addEventListener("input", update, { signal });
     all.addEventListener("change", update, { signal });
-    fetch("/search-index.json", { signal })
-      .then((r) => {
-        if (!r.ok) throw Error(String(r.status));
-        return r.json();
-      })
-      .then((data: unknown) => {
-        entries = validateSearchEntries(data);
+    loadSearchIndex()
+      .then((data) => {
+        if (signal.aborted) return;
+        entries = data;
         render();
       })
-      .catch((e: unknown) => {
-        if (e instanceof Error && e.name === "AbortError") return;
+      .catch(() => {
+        if (signal.aborted) return;
         status.textContent = status.dataset.error || status.dataset.empty || "";
       });
   });
