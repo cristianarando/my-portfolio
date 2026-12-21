@@ -26,17 +26,7 @@ const distantStars = Array.from({ length: 165 }, () => {
 });
 ---
 
-<!-- Ambient Galactic Dust Band & Interactive Nebula Spotlight (Masked vertically so light never clips against header or divider) -->
-<div
-  class="hero-atmosphere-mask absolute inset-0 pointer-events-none"
-  aria-hidden="true"
->
-  <div class="hero-galactic-band absolute inset-0 opacity-45"></div>
-  <div
-    class="absolute inset-0 opacity-0 group-hover/hero:opacity-100 transition-opacity duration-700"
-    style="background: radial-gradient(580px circle at var(--mouse-x) var(--mouse-y), color-mix(in oklch, var(--color-primary) 9%, transparent) 0%, color-mix(in oklch, var(--color-secondary) 3%, transparent) 42%, transparent 72%);"
-  ></div>
-</div>
+<div class="sky-lantern" aria-hidden="true"></div>
 
 <!-- Crisp Distant Starfield along Galactic Plane -->
 <svg
@@ -64,37 +54,6 @@ const distantStars = Array.from({ length: 165 }, () => {
 </svg>
 
 <style>
-  .hero-atmosphere-mask {
-    -webkit-mask-image: linear-gradient(
-      to bottom,
-      transparent 0%,
-      black 16%,
-      black 82%,
-      transparent 100%
-    );
-    mask-image: linear-gradient(
-      to bottom,
-      transparent 0%,
-      black 16%,
-      black 82%,
-      transparent 100%
-    );
-  }
-
-  .hero-galactic-band {
-    background:
-      radial-gradient(
-        ellipse 60% 24% at 32% 62%,
-        color-mix(in oklch, var(--color-primary) 10%, transparent),
-        transparent 72%
-      ),
-      radial-gradient(
-        ellipse 55% 22% at 72% 28%,
-        color-mix(in oklch, var(--color-secondary) 8%, transparent),
-        transparent 70%
-      );
-  }
-
   .deep-sky {
     position: absolute;
     inset: 0;
@@ -102,6 +61,66 @@ const distantStars = Array.from({ length: 165 }, () => {
     height: 100%;
     color: var(--color-base-content);
     pointer-events: none;
+  }
+
+  .sky-lantern {
+    display: none;
+  }
+
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .sky-lantern {
+      display: block;
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: clamp(24rem, 45vw, 40rem);
+      aspect-ratio: 1;
+      transform: translate(
+        calc(var(--mouse-x) - 50%),
+        calc(var(--mouse-y) - 50%)
+      );
+      background: radial-gradient(circle, currentColor, transparent 69%);
+      color: var(--color-primary);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 250ms ease;
+    }
+
+    :global(#home[data-lantern]) .sky-lantern {
+      opacity: 0.13;
+    }
+
+    :global([data-theme="light"] #home[data-lantern]) .sky-lantern {
+      color: #344966;
+      opacity: 0.11;
+    }
+
+    .deep-sky {
+      mask-image: radial-gradient(
+        circle at var(--mouse-x) var(--mouse-y),
+        black 6rem,
+        rgb(0 0 0 / 65%) 20rem
+      );
+    }
+  }
+
+  :global([data-theme="light"]) .deep-sky {
+    color: #263c59;
+    opacity: 1;
+  }
+
+  :global([data-theme="light"]) .deep-sky circle {
+    stroke: currentColor;
+    stroke-width: 1px;
+    vector-effect: non-scaling-stroke;
+  }
+
+  :global([data-theme="light"]) #hero-sky-fade stop:first-child {
+    stop-opacity: 0.3;
+  }
+
+  :global([data-theme="light"]) #hero-sky-fade stop:nth-child(2) {
+    stop-opacity: 0.75;
   }
 
   @media (width < 48rem) {

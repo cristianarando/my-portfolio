@@ -1,28 +1,35 @@
 import { onPageLoad } from "./page-lifecycle";
 
 /**
- * Coordinates the Hero nebula cursor spotlight using a single rAF-throttled pointer pass.
+ * Coordinates the hero lantern and starfield mask using a single rAF-throttled pointer pass.
  */
 export function initHeroCosmic() {
   onPageLoad((signal) => {
     const hero = document.getElementById("home");
-    if (!hero || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (
+      !hero ||
+      !matchMedia(
+        "(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)",
+      ).matches
+    )
+      return;
 
     hero.style.setProperty("--mouse-x", "50%");
     hero.style.setProperty("--mouse-y", "50%");
 
-    let ticking = false;
+    let clientX = 0;
+    let clientY = 0;
     let frame = 0;
 
     hero.addEventListener(
       "mousemove",
       (e) => {
         if (document.documentElement.dataset.monolithOpen === "true") return;
-        if (ticking) return;
-
-        ticking = true;
+        clientX = e.clientX;
+        clientY = e.clientY;
+        if (frame) return;
         frame = window.requestAnimationFrame(() => {
-          ticking = false;
+          frame = 0;
           if (
             signal.aborted ||
             document.documentElement.dataset.monolithOpen === "true"
@@ -31,8 +38,10 @@ export function initHeroCosmic() {
           }
 
           const rect = hero.getBoundingClientRect();
-          const x = e.clientX - rect.left;
-          const y = e.clientY - rect.top;
+          const x = clientX - rect.left;
+          const y = clientY - rect.top;
+          if (!hero.hasAttribute("data-lantern"))
+            hero.setAttribute("data-lantern", "");
 
           hero.style.setProperty("--mouse-x", `${x}px`);
           hero.style.setProperty("--mouse-y", `${y}px`);
@@ -41,17 +50,13 @@ export function initHeroCosmic() {
       { signal },
     );
 
-    hero.addEventListener(
-      "mouseleave",
-      () => {
-        hero.style.setProperty("--mouse-x", "50%");
-        hero.style.setProperty("--mouse-y", "50%");
-      },
-      { signal },
-    );
-
-    return () => {
+    const hide = () => {
       cancelAnimationFrame(frame);
+      frame = 0;
+      hero.removeAttribute("data-lantern");
     };
+    hero.addEventListener("mouseleave", hide, { signal });
+    window.addEventListener("monolith:open", hide, { signal });
+    return hide;
   });
 }

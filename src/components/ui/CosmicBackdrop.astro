@@ -46,23 +46,9 @@ const starsLayer2 = generateStars(25, 8192, 0.85, 1.25);
   class="fixed inset-0 pointer-events-none z-0 overflow-hidden select-none cosmic-global-backdrop"
   aria-hidden="true"
 >
-  <!-- Pure Radial Gradient Deep-Space Dust Clouds (No expensive filter: blur() pass) -->
-  <div
-    class="absolute -top-24 -left-24 w-[36rem] h-[36rem] rounded-full opacity-20"
-    style="background: radial-gradient(circle, rgba(255, 255, 255, 0.08) 0%, rgba(148, 163, 184, 0.03) 45%, transparent 70%);"
-  ></div>
-  <div
-    class="absolute top-1/3 -right-32 w-[40rem] h-[40rem] rounded-full opacity-15"
-    style="background: radial-gradient(circle, rgba(226, 232, 240, 0.07) 0%, rgba(148, 163, 184, 0.025) 45%, transparent 70%);"
-  ></div>
-  <div
-    class="absolute -bottom-32 left-1/4 w-[38rem] h-[38rem] rounded-full opacity-15"
-    style="background: radial-gradient(circle, rgba(255, 255, 255, 0.07) 0%, rgba(148, 163, 184, 0.03) 45%, transparent 70%);"
-  ></div>
-
   <!-- Single Composite SVG Starfield (Zero box-shadow repaints, instant GPU tile rasterization) -->
   <svg
-    class="absolute inset-0 w-full h-full text-white"
+    class="absolute inset-0 w-full h-full"
     viewBox="0 0 1000 1000"
     preserveAspectRatio="xMidYMid slice"
   >
@@ -92,14 +78,16 @@ const starsLayer2 = generateStars(25, 8192, 0.85, 1.25);
 
   <!-- Signature 4-Point Monochromatic Celestial Stars -->
   <svg
-    class="cosmic-diamond-star top-[18%] left-[8%] w-2.5 h-2.5 text-white/55"
+    class="cosmic-diamond-star top-[18%] left-[8%] w-2.5 h-2.5"
+    fill-opacity="0.55"
     viewBox="0 0 24 24"
     fill="currentColor"
   >
     <path d="M12 0 C12 7 12 7 19 12 C12 12 12 17 12 24 C12 17 12 17 5 12 C12 12 12 7 12 0 Z"></path>
   </svg>
   <svg
-    class="cosmic-diamond-star top-[46%] right-[9%] w-2.5 h-2.5 text-white/50"
+    class="cosmic-diamond-star top-[46%] right-[9%] w-2.5 h-2.5"
+    fill-opacity="0.50"
     style="animation-delay: 2.2s;"
     viewBox="0 0 24 24"
     fill="currentColor"
@@ -107,7 +95,8 @@ const starsLayer2 = generateStars(25, 8192, 0.85, 1.25);
     <path d="M12 0 C12 7 12 7 19 12 C12 12 12 17 12 24 C12 17 12 17 5 12 C12 12 12 7 12 0 Z"></path>
   </svg>
   <svg
-    class="cosmic-diamond-star top-[78%] left-[14%] w-2 h-2 text-white/45"
+    class="cosmic-diamond-star top-[78%] left-[14%] w-2 h-2"
+    fill-opacity="0.45"
     style="animation-delay: 4.1s;"
     viewBox="0 0 24 24"
     fill="currentColor"
@@ -115,7 +104,8 @@ const starsLayer2 = generateStars(25, 8192, 0.85, 1.25);
     <path d="M12 0 C12 7 12 7 19 12 C12 12 12 17 12 24 C12 17 12 17 5 12 C12 12 12 7 12 0 Z"></path>
   </svg>
   <svg
-    class="cosmic-diamond-star top-[64%] right-[18%] w-2 h-2 text-white/45"
+    class="cosmic-diamond-star top-[64%] right-[18%] w-2 h-2"
+    fill-opacity="0.45"
     style="animation-delay: 1.4s;"
     viewBox="0 0 24 24"
     fill="currentColor"
@@ -158,15 +148,32 @@ const starsLayer2 = generateStars(25, 8192, 0.85, 1.25);
   }
 
   .cosmic-global-backdrop {
-    --quasar-tint: color-mix(in oklch, var(--color-primary) 35%, #ffffff);
-    --quasar-accent: color-mix(in oklch, var(--color-accent) 30%, #ffffff);
+    color: white;
   }
 
   :global([data-theme="light"]) .cosmic-global-backdrop {
-    opacity: 0.35;
-    filter: invert(0.85);
-    --quasar-tint: #ffffff;
-    --quasar-accent: #cbd5e1;
+    color: rgb(35 49 68 / 65%);
+  }
+
+  /* Keep small stars legible on the light canvas at any viewport size. */
+  :global([data-theme="light"]) .cosmic-global-backdrop svg {
+    color: #263c59;
+  }
+
+  :global([data-theme="light"]) .cosmic-global-backdrop circle {
+    stroke: currentColor;
+    stroke-width: 1.2px;
+    stroke-opacity: 0.65;
+    vector-effect: non-scaling-stroke;
+  }
+
+  :global([data-theme="light"]) .cosmic-diamond-star {
+    fill-opacity: 0.95;
+    scale: 1.4;
+  }
+
+  :global([data-theme="light"]) .cosmic-diamond-star path {
+    d: path("M12 0 Q13 11 22 12 Q13 13 12 24 Q11 13 2 12 Q11 11 12 0 Z");
   }
 
   .cosmic-stars-twinkle {
@@ -196,11 +203,11 @@ const starsLayer2 = generateStars(25, 8192, 0.85, 1.25);
   .cosmic-comet-core {
     width: 2.5px;
     height: 2.5px;
-    background: #fff;
+    background: currentColor;
     border-radius: 9999px;
     box-shadow:
-      0 0 6px #fff,
-      0 0 12px rgba(255, 255, 255, 0.7);
+      0 0 6px currentColor,
+      0 0 12px color-mix(in srgb, currentColor 70%, transparent);
   }
   .cosmic-comet-tail {
     width: 110px;
@@ -208,8 +215,8 @@ const starsLayer2 = generateStars(25, 8192, 0.85, 1.25);
     background: linear-gradient(
       to left,
       transparent,
-      rgba(255, 255, 255, 0.45),
-      #ffffff
+      color-mix(in srgb, currentColor 45%, transparent),
+      currentColor
     );
     border-radius: 9999px;
   }
@@ -245,8 +252,8 @@ const starsLayer2 = generateStars(25, 8192, 0.85, 1.25);
   }
 
   :global(html[data-monolith-open="true"]) .cosmic-global-backdrop {
-    visibility: hidden;
-    transition: visibility 0s 420ms;
+    opacity: 0;
+    transition: opacity 640ms ease-in-out;
   }
 
   :global(html[data-monolith-open="true"]) .cosmic-global-backdrop :global(*) {
