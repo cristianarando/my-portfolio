@@ -55,3 +55,17 @@ export const ui = {
   ru: { ...ruHeader, ...ruHome, ...ruFooter },
   ja: { ...jaHeader, ...jaHome, ...jaFooter },
 } as const;
+
+export type Lang = keyof typeof ui;
+
+// ── Translation helper ──
+
+/**
+ * Returns a `t()` function scoped to the given locale.
+ * Falls back to defaultLang when a key is missing.
+ */
+export function useTranslations(lang: Lang) {
+  return function t(key: keyof (typeof ui)[typeof defaultLang]): string {
+    return ui[lang]?.[key] || ui[defaultLang][key];
+  };
+}

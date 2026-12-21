@@ -7,7 +7,7 @@ import SEO from "@components/SEO.astro";
 import StructuredData from "@components/StructuredData.astro";
 import Analytics from "@vercel/analytics/astro";
 import { ClientRouter } from "astro:transitions";
-import { useTranslations, getLang } from "@i18n/utils";
+import { resolveSEOData, type PageMetadata } from "@utils/seo";
 import CosmicBackdrop from "@components/ui/CosmicBackdrop.astro";
 import CommandPalette from "@components/ui/CommandPalette.astro";
 import MonolithPortal from "@components/ui/MonolithPortal.astro";
@@ -15,27 +15,14 @@ import QuasarAlphaTrigger from "@components/ui/QuasarAlphaTrigger.astro";
 import CosmicQuasars from "@components/ui/CosmicQuasars.astro";
 import PortfolioChat from "@components/ui/PortfolioChat.astro";
 
-interface Props {
-  title?: string;
-  description?: string;
-  image?: string | ImageMetadata;
-  imageAlt?: string;
-  type?: "website" | "article";
-  publishDate?: Date;
-  updatedDate?: Date;
-  tags?: string[];
-  category?: string;
-  structuredDataType?: "profile" | "collection";
-  wordCount?: number;
-  noindex?: boolean;
-  author?: string;
-  faq?: Array<{ question: string; answer: string }>;
+interface Props extends PageMetadata {
   chatContext?: { label: string; prompts: readonly string[] };
   hideChat?: boolean;
 }
 
-const lang = getLang(Astro.currentLocale);
-const t = useTranslations(lang);
+const { lang } = Astro.locals;
+const seo = resolveSEOData(Astro.props, Astro.url, lang, Astro.params.slug);
+const { t } = seo;
 ---
 
 <!doctype html>
@@ -61,8 +48,8 @@ const t = useTranslations(lang);
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 
-    <SEO {...Astro.props} />
-    {!Astro.props.noindex && <StructuredData {...Astro.props} />}
+    <SEO {...Astro.props} seo={seo} />
+    {!Astro.props.noindex && <StructuredData {...Astro.props} seo={seo} />}
     <ClientRouter />
 
     <script

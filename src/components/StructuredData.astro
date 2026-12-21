@@ -1,27 +1,16 @@
 ---
 import { serializeJsonLd } from "../utils/serialize";
 import { SITE } from "../config/site";
-import { resolveSEOData } from "../utils/seo";
+import type { PageMetadata, ResolvedSEO } from "../utils/seo";
 import { locales } from "../i18n/ui";
 import { featureCopy } from "../i18n/features";
 import meImage from "../assets/images/me.webp";
 
-export interface Props {
-  author?: string;
-  title?: string;
-  description?: string;
-  image?: string | ImageMetadata;
-  type?: "website" | "article";
-  publishDate?: Date;
-  updatedDate?: Date;
-  tags?: string[];
-  category?: string;
-  structuredDataType?: "profile" | "collection";
-  wordCount?: number;
-  faq?: Array<{ question: string; answer: string }>;
+export interface Props extends PageMetadata {
+  seo: ResolvedSEO;
 }
-
 const {
+  seo,
   type = "website",
   publishDate,
   updatedDate,
@@ -31,10 +20,6 @@ const {
   faq,
 } = Astro.props;
 
-const { lang } = Astro.locals;
-const slug = Astro.params.slug;
-
-const seo = resolveSEOData(Astro.props, Astro.url, lang, slug);
 const t = seo.t;
 const c = featureCopy(seo.lang);
 const personSameAs = [SITE.social.github, SITE.social.linkedin, SITE.links];

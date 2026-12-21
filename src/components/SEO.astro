@@ -2,29 +2,19 @@
 import { isPublished } from "@utils/blog";
 import { SITE } from "../config/site";
 import { getCollection } from "astro:content";
-import { resolveSEOData, getAlternateUrls } from "../utils/seo";
+import {
+  type SEOProps,
+  type ResolvedSEO,
+  getAlternateUrls,
+} from "../utils/seo";
 import { OG_LOCALES, locales } from "../i18n/ui";
 
-export interface Props {
-  noindex?: boolean;
-  author?: string;
-  title?: string;
-  description?: string;
-  image?: string | ImageMetadata;
-  imageAlt?: string;
-  type?: "website" | "article";
-  publishDate?: Date;
-  updatedDate?: Date;
-  tags?: string[];
-  category?: string;
+export interface Props extends SEOProps {
+  seo: ResolvedSEO;
 }
-
-const { type = "website", publishDate, updatedDate, tags } = Astro.props;
-
-const { lang } = Astro.locals;
+const { seo, type = "website", publishDate, updatedDate, tags } = Astro.props;
 const slug = Astro.params.slug;
 
-const seo = resolveSEOData(Astro.props, Astro.url, lang, slug);
 const t = seo.t;
 
 // Resolve multilingual alternates (hreflang)

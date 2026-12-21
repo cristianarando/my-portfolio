@@ -12,7 +12,6 @@ export const home = {
   "accessibility.pause": "Pausar presentación",
   "accessibility.play": "Reproducir presentación",
 
-  "home.hello": "Hola, soy",
   "home.name": "Cristian Arando",
   "home.subtitle": "Ingeniero de Software y Sistemas",
   "home.tagline":
@@ -31,7 +30,6 @@ export const home = {
   "about.p3":
     "Estudio activamente arquitectura de software y prácticas de diseño de sistemas, incluyendo diseño de APIs, principios de Clean Architecture, Metodologías Ágiles y más. Complemento esto con literatura técnica para profundizar mi comprensión sobre cómo se estructuran y evolucionan los sistemas escalables.",
   "about.location": "Cochabamba, Bolivia",
-  "about.expValue": "11+",
   "about.expTitle": "Sistemas Desplegados",
   "about.passionValue": "100%",
   "about.passionTitle": "Enfoque Analítico",

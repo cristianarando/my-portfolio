@@ -1,15 +1,10 @@
 import { SITE } from "../config/site.ts";
-import { ui, defaultLang, locales, OG_LOCALES } from "../i18n/ui.ts";
+import { locales, OG_LOCALES, useTranslations, type Lang } from "../i18n/ui.ts";
+export type { Lang } from "../i18n/ui.ts";
 
-export type Lang = keyof typeof ui;
-
-function createTranslator(lang: Lang) {
-  return function t(key: keyof (typeof ui)[typeof defaultLang]): string {
-    return ui[lang]?.[key] || ui[defaultLang][key];
-  };
-}
-
-interface SEOProps {
+export interface SEOProps {
+  author?: string;
+  noindex?: boolean;
   title?: string;
   description?: string;
   image?: string | ImageMetadata;
@@ -20,6 +15,14 @@ interface SEOProps {
   tags?: string[];
   category?: string;
 }
+
+export interface PageMetadata extends SEOProps {
+  structuredDataType?: "profile" | "collection";
+  wordCount?: number;
+  faq?: Array<{ question: string; answer: string }>;
+}
+
+export type ResolvedSEO = ReturnType<typeof resolveSEOData>;
 
 const ARTICLE_SECTIONS: Record<Lang, Record<string, string>> = {
   en: {
@@ -120,7 +123,7 @@ export function resolveSEOData(
   lang: Lang,
   slug?: string,
 ) {
-  const t = createTranslator(lang);
+  const t = useTranslations(lang);
   const pathname = url.pathname;
 
   const siteUrl = SITE.url;

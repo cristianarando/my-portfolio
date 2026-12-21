@@ -12,7 +12,6 @@ export const home = {
   "accessibility.pause": "スライドショーを一時停止",
   "accessibility.play": "スライドショーを再生",
 
-  "home.hello": "こんにちは、私は",
   "home.name": "クリスティアン・アランド",
   "home.subtitle": "ソフトウェア＆システムエンジニア",
   "home.tagline":
@@ -31,7 +30,6 @@ export const home = {
   "about.p3":
     "API設計、クリーンアーキテクチャの原則、アジャイル開発手法など、ソフトウェアアーキテクチャやシステム設計の実践について積極的に学んでいます。また、技術書籍を通じて、スケーラブルなシステムがどのように構築され、進化していくのかについて理解を深めています。",
   "about.location": "ボリビア、コチャバンバ",
-  "about.expValue": "11+",
   "about.expTitle": "公開システム",
   "about.passionValue": "100%",
   "about.passionTitle": "分析的フォーカス",

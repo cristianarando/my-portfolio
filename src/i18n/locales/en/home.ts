@@ -11,7 +11,6 @@ export const home = {
   "accessibility.pause": "Pause slideshow",
   "accessibility.play": "Play slideshow",
 
-  "home.hello": "Hello, I'm",
   "home.name": "Cristian Arando",
   "home.subtitle": "Software & Systems Engineer",
   "home.tagline":
@@ -34,7 +33,6 @@ export const home = {
 
   "about.location": "Cochabamba, Bolivia",
 
-  "about.expValue": "11+",
   "about.expTitle": "Deployed Systems",
   "about.passionValue": "100%",
   "about.passionTitle": "Analytical Focus",
