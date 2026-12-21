@@ -17,7 +17,7 @@ const titleId = `arch-flow-title-${flow.projectId}`;
 ---
 
 <section
-  class="arch-flow not-prose relative overflow-hidden rounded-2xl border border-base-content/15 bg-base-200/55 backdrop-blur-sm p-5 md:p-6 my-8 space-y-5 shadow-sm"
+  class="arch-flow not-prose relative overflow-hidden rounded-2xl border border-base-content/15 bg-base-200 p-5 md:p-6 my-8 space-y-5 shadow-sm"
   aria-labelledby={titleId}
   data-flow={JSON.stringify(flow.scenarios)}
   data-play-label={c.archFlowPlay}
@@ -29,12 +29,12 @@ const titleId = `arch-flow-title-${flow.projectId}`;
       <div class="space-y-1 max-w-xl">
         <div class="flex items-center gap-2">
           <span
-            class="inline-block w-2 h-2 rounded-full bg-primary animate-pulse"
+            class="inline-block w-2 h-2 rounded-full bg-primary"
             aria-hidden="true"
           ></span>
           <h3
             id={titleId}
-            class="text-base md:text-lg font-bold tracking-tight text-base-content"
+            class="text-base md:text-lg font-bold text-base-content"
           >
             {c.archFlowTitle}
           </h3>
@@ -45,7 +45,7 @@ const titleId = `arch-flow-title-${flow.projectId}`;
       <div class="flex flex-wrap items-center gap-2 shrink-0">
         <button
           type="button"
-          class="btn btn-outline btn-xs md:btn-sm gap-1.5 font-mono"
+          class="btn btn-outline btn-xs md:btn-sm gap-1.5"
           data-arch-play
           aria-pressed="false"
         >
@@ -54,14 +54,14 @@ const titleId = `arch-flow-title-${flow.projectId}`;
         </button>
         <button
           type="button"
-          class="btn btn-primary btn-xs md:btn-sm font-mono"
+          class="btn btn-primary btn-xs md:btn-sm"
           data-arch-next
         >
           {c.archFlowStep} →
         </button>
         <button
           type="button"
-          class="btn btn-ghost btn-xs md:btn-sm font-mono border border-base-content/10"
+          class="btn btn-ghost btn-xs md:btn-sm border border-base-content/10"
           data-arch-reset
         >
           {c.archFlowReset}
@@ -76,7 +76,7 @@ const titleId = `arch-flow-title-${flow.projectId}`;
         role="group"
         aria-label={c.archFlowScenarioLabel}
       >
-        <span class="text-[11px] font-mono uppercase tracking-wider text-base-content/55 mr-1">
+        <span class="text-[11px] uppercase tracking-wider text-base-content/55 mr-1">
           {c.archFlowScenarioLabel}:
         </span>
         {flow.scenarios.map((scenario, idx) => (
@@ -99,7 +99,7 @@ const titleId = `arch-flow-title-${flow.projectId}`;
 
       <span
         data-arch-scenario-badge
-        class="badge badge-outline badge-sm font-mono text-[11px] border-primary/40 text-primary"
+        class="badge badge-outline badge-sm text-[11px] border-primary/40 text-primary"
       >
         {firstScenario.badge}
       </span>
@@ -172,7 +172,7 @@ const titleId = `arch-flow-title-${flow.projectId}`;
           <span
             data-node-step
             class:list={[
-              "inline-flex items-center justify-center w-6 h-6 rounded-md font-mono text-[11px] font-bold transition-colors",
+              "inline-flex items-center justify-center w-6 h-6 rounded-md text-[11px] font-bold transition-colors",
               i === 0
                 ? "bg-primary text-primary-content"
                 : "bg-base-300 text-base-content/80",
@@ -182,7 +182,7 @@ const titleId = `arch-flow-title-${flow.projectId}`;
           </span>
           <span
             data-node-telemetry
-            class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-base-200/80 border border-base-content/10 text-base-content/75 truncate max-w-[68%]"
+            class="text-[10px] px-1.5 py-0.5 rounded bg-base-200/80 border border-base-content/10 text-base-content/75 truncate max-w-[68%]"
           >
             {node.telemetry}
           </span>
@@ -190,7 +190,7 @@ const titleId = `arch-flow-title-${flow.projectId}`;
 
         <span
           data-node-layer
-          class="text-[10px] font-mono uppercase tracking-wider text-primary/80 mb-0.5"
+          class="text-[10px] uppercase tracking-wider text-primary/80 mb-0.5"
         >
           {node.layer}
         </span>
@@ -200,7 +200,7 @@ const titleId = `arch-flow-title-${flow.projectId}`;
         >
           {node.title}
         </span>
-        <span data-node-tech class="text-[11px] font-mono text-base-content/65">
+        <span data-node-tech class="text-[11px] text-base-content/65">
           {node.tech}
         </span>
 
@@ -209,7 +209,7 @@ const titleId = `arch-flow-title-${flow.projectId}`;
             data-arch-connector
             data-connector-index={i}
             aria-hidden="true"
-            class="hidden lg:flex items-center justify-center absolute -right-2.5 top-1/2 -translate-y-1/2 z-10 w-5 h-5 rounded-full bg-base-100 border border-base-content/15 text-[10px] font-mono opacity-35 transition-all"
+            class="hidden lg:flex items-center justify-center absolute -right-2.5 top-1/2 -translate-y-1/2 z-10 w-5 h-5 rounded-full bg-base-100 border border-base-content/15 text-[10px] opacity-35 transition-all"
           >
             →
           </span>
@@ -229,13 +229,13 @@ const titleId = `arch-flow-title-${flow.projectId}`;
       <div class="flex flex-wrap items-center gap-2">
         <span
           data-arch-step-pill
-          class="badge badge-primary badge-sm font-mono font-bold"
+          class="badge badge-primary badge-sm font-bold"
         >
           01 / 0{initialNodes.length}
         </span>
         <span
           data-arch-layer
-          class="badge badge-ghost badge-sm font-mono uppercase text-[11px]"
+          class="badge badge-ghost badge-sm uppercase text-[11px]"
         >
           {initialNode.layer}
         </span>
@@ -246,7 +246,7 @@ const titleId = `arch-flow-title-${flow.projectId}`;
           {initialNode.title}
         </h4>
       </div>
-      <div class="flex items-center gap-2 text-xs font-mono">
+      <div class="flex items-center gap-2 text-xs">
         <span data-arch-tech class="text-base-content/70">
           {initialNode.tech}
         </span>
@@ -269,19 +269,16 @@ const titleId = `arch-flow-title-${flow.projectId}`;
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
       <div class="rounded-lg border border-base-content/10 bg-base-200/70 p-3 space-y-1.5">
-        <div class="text-[11px] font-mono uppercase tracking-wider text-base-content/60">
+        <div class="text-[11px] uppercase tracking-wider text-base-content/60">
           {c.archFlowContract}
         </div>
-        <code
-          data-arch-contract
-          class="block text-xs font-mono text-primary break-words"
-        >
+        <code data-arch-contract class="block text-xs text-primary break-words">
           {initialNode.contract}
         </code>
       </div>
 
       <div class="rounded-lg border border-base-content/10 bg-base-200/70 p-3 space-y-1.5">
-        <div class="text-[11px] font-mono uppercase tracking-wider text-base-content/60">
+        <div class="text-[11px] uppercase tracking-wider text-base-content/60">
           {c.archFlowInvariant}
         </div>
         <p

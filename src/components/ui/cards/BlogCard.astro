@@ -38,7 +38,7 @@ const t = useTranslations(lang);
   <article
     data-spotlight="true"
     class:list={[
-      "relative card md:card-side bg-base-200/90 md:bg-base-200/55 md:backdrop-blur-md border border-base-content/10 hover:-translate-y-1 hover:border-base-content/30 hover:shadow-[0_18px_38px_-12px_rgba(0,0,0,0.4)] transition-all duration-300 overflow-hidden flex flex-col md:flex-row gap-6 p-6 group/card w-full",
+      "relative card md:card-side bg-base-200 border border-base-content/10 hover:-translate-y-1 hover:border-base-content/30 hover:shadow-[0_18px_38px_-12px_rgba(0,0,0,0.4)] transition-all duration-300 overflow-hidden flex flex-col md:flex-row gap-6 p-6 group/card w-full",
       className,
     ]}
     {...rest}
@@ -78,7 +78,6 @@ const t = useTranslations(lang);
         loading={loading}
         class="absolute inset-0 w-full h-full object-cover group-hover/card:scale-105 transition-transform duration-500"
       />
-      <FeaturedBadge label={t("blog.featured")} variant="overlay" />
     </div>
     <div class="flex-1 flex flex-col justify-between relative z-10">
       <div class="space-y-2">
@@ -100,7 +99,7 @@ const t = useTranslations(lang);
           </span>
         </div>
         <Heading
-          class="card-title text-base md:text-lg font-bold"
+          class="card-title text-base md:text-lg font-bold mt-4"
           transition:name={
             disableTransitions ? undefined : `blog-title-${post.data.slug}`
           }
@@ -117,7 +116,7 @@ const t = useTranslations(lang);
         </p>
         <div class="flex flex-wrap gap-1.5 mt-2">
           {post.data.tags.map((tag) => (
-            <span class="badge badge-xs font-mono bg-base-300/50 border border-base-content/10 text-base-content/80 hover:text-primary transition-colors py-2 px-2">
+            <span class="badge badge-xs bg-base-300/50 border border-base-content/10 text-base-content/80 hover:text-primary transition-colors py-2 px-2">
               {tag}
             </span>
           ))}
@@ -127,12 +126,9 @@ const t = useTranslations(lang);
       <div class="border-t border-base-content/10 pt-4 mt-4 flex items-center justify-between">
         <a
           href={getRelativeLocaleUrl(lang, `blog/${post.data.slug}`)}
-          class="btn btn-ghost btn-sm w-fit border border-base-content/10 hover:border-primary/30 group/btn"
+          class="btn btn-ghost btn-sm w-fit border border-base-content/10 hover:border-primary/30"
         >
-          {t("blog.readMore")}{" "}
-          <span class="group-hover/btn:translate-x-1 transition-transform inline-block ml-1">
-            &rarr;
-          </span>
+          {t("blog.readMore")}
           <span class="sr-only">: {post.data.title}</span>
         </a>
       </div>
@@ -143,7 +139,7 @@ const t = useTranslations(lang);
     data-spotlight="true"
     data-tilt="true"
     class:list={[
-      "blog-card relative overflow-hidden card card-compact bg-base-200/90 md:bg-base-200/55 md:backdrop-blur-md border border-base-content/10 hover:-translate-y-1 hover:border-base-content/30 hover:shadow-[0_18px_38px_-12px_rgba(0,0,0,0.4)] transition-all duration-300 flex flex-col h-full group/card",
+      "blog-card relative overflow-hidden card card-compact bg-base-200 border border-base-content/10 hover:-translate-y-1 hover:border-base-content/30 hover:shadow-[0_18px_38px_-12px_rgba(0,0,0,0.4)] transition-all duration-300 flex flex-col h-full group/card",
       className,
     ]}
     {...rest}
@@ -235,7 +231,7 @@ const t = useTranslations(lang);
         </p>
         <div class="blog-tags flex flex-wrap gap-1">
           {post.data.tags.map((tag) => (
-            <span class="badge badge-xs font-mono bg-base-300/50 border border-base-content/10 text-base-content/80 hover:text-primary transition-colors py-2 px-2">
+            <span class="badge badge-xs bg-base-300/50 border border-base-content/10 text-base-content/80 hover:text-primary transition-colors py-2 px-2">
               {tag}
             </span>
           ))}
@@ -244,12 +240,9 @@ const t = useTranslations(lang);
       <div class="blog-footer pt-4 border-t border-base-300 mt-4 transition-all">
         <a
           href={getRelativeLocaleUrl(lang, `blog/${post.data.slug}`)}
-          class="btn btn-ghost btn-sm w-fit border border-base-content/10 hover:border-primary/30 group/btn"
+          class="btn btn-ghost btn-sm w-fit border border-base-content/10 hover:border-primary/30"
         >
-          {t("blog.readMore")}{" "}
-          <span class="group-hover/btn:translate-x-1 transition-transform inline-block ml-1">
-            &rarr;
-          </span>
+          {t("blog.readMore")}
           <span class="sr-only">: {post.data.title}</span>
         </a>
       </div>

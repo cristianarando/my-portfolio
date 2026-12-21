@@ -311,7 +311,7 @@ export function initCommandPalette(): void {
 
         const badge = document.createElement("span");
         badge.className =
-          "badge badge-xs font-mono bg-base-300/70 border border-base-content/10 text-base-content/75 shrink-0 py-2 px-2";
+          "badge badge-xs bg-base-300/70 border border-base-content/10 text-base-content/75 shrink-0 py-2 px-2";
         badge.textContent = item.badge;
 
         btn.append(textWrap, badge);

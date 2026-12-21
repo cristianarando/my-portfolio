@@ -75,7 +75,7 @@ const avatar = await getImage({
           <div class="min-w-0">
             <h2
               id="portfolio-chat-title"
-              class="text-sm font-semibold tracking-tight leading-tight"
+              class="text-sm font-semibold leading-tight"
             >
               Digital Twin
             </h2>
@@ -176,7 +176,7 @@ const avatar = await getImage({
             <div class="space-y-2.5 mt-2" data-chat-starters>
               {chatContext && chatContext.prompts.length > 0 && (
                 <div class="portfolio-chat__context" data-chat-context>
-                  <p class="portfolio-chat__context-label font-mono">
+                  <p class="portfolio-chat__context-label">
                     {chatContext.label}
                   </p>
                   <div class="grid gap-1.5">
@@ -446,7 +446,6 @@ const avatar = await getImage({
     padding: 0.25rem 0.65rem;
     border-radius: 9999px;
     font-size: 0.7rem;
-    font-family: var(--font-mono);
     border: 1px solid
       color-mix(in oklch, var(--color-base-content) 16%, transparent);
     background: color-mix(in oklch, var(--color-base-200) 65%, transparent);
@@ -479,7 +478,6 @@ const avatar = await getImage({
     padding: 0.28rem 0.72rem;
     border-radius: 9999px;
     font-size: 0.7rem;
-    font-family: var(--font-mono);
     border: 1px solid color-mix(in oklch, var(--color-primary) 40%, transparent);
     background: color-mix(in oklch, var(--color-base-100) 92%, transparent);
     color: var(--color-primary);
@@ -629,7 +627,6 @@ const avatar = await getImage({
   }
   .portfolio-chat :global(.portfolio-chat__quotes-summary) {
     cursor: pointer;
-    font-family: var(--font-mono);
     font-size: 0.68rem;
     letter-spacing: 0.02em;
     color: color-mix(in oklch, var(--color-base-content) 72%, transparent);
@@ -663,7 +660,6 @@ const avatar = await getImage({
   }
   .portfolio-chat :global(.portfolio-chat__quote-cite) {
     font-style: normal;
-    font-family: var(--font-mono);
     font-size: 0.64rem;
     color: color-mix(in oklch, var(--color-base-content) 62%, transparent);
   }

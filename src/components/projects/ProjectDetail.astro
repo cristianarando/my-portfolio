@@ -88,7 +88,7 @@ const tocHeadings = [
   <!-- Celestial Mission Dossier Header (Monochromatic) -->
   <header
     data-spotlight="true"
-    class="relative overflow-hidden rounded-2xl bg-base-200/90 md:bg-base-200/45 md:backdrop-blur-md border border-base-content/10 p-6 md:p-8 mb-6 max-w-4xl space-y-4"
+    class="relative overflow-hidden rounded-2xl bg-base-200 border border-base-content/10 p-6 md:p-8 mb-6 max-w-4xl space-y-4"
   >
     <!-- Monochromatic Orbital Trajectory Watermark -->
     <svg
@@ -116,19 +116,8 @@ const tocHeadings = [
       <circle cx="105" cy="103" r="1.6" fill="currentColor"></circle>
     </svg>
 
-    <div class="flex flex-wrap gap-1.5 relative z-10">
-      {project.tech.map((tech) => (
-        <a
-          class="badge badge-xs font-mono bg-base-300/60 border border-base-content/10 text-base-content/85 hover:border-base-content/40 hover:text-primary transition-colors py-2 px-2.5"
-          href={`/${lang}/search/?q=${encodeURIComponent(tech)}&evidence=1`}
-          rel="nofollow"
-        >
-          {tech}
-        </a>
-      ))}
-    </div>
     <h1
-      class="text-xl md:text-3xl lg:text-4xl font-extrabold tracking-tight leading-tight relative z-10 bg-linear-to-r from-primary via-neutral-content to-secondary bg-clip-text text-transparent"
+      class="text-xl md:text-3xl lg:text-4xl font-extrabold leading-tight relative z-10 bg-linear-to-r from-primary via-neutral-content to-secondary bg-clip-text text-transparent"
       transition:name={`project-title-${project.id}`}
     >
       {project.title}
@@ -136,6 +125,17 @@ const tocHeadings = [
     <p class="text-xs md:text-sm text-base-content/85 leading-relaxed relative z-10">
       {project.description}
     </p>
+    <div class="flex flex-wrap gap-1.5 relative z-10">
+      {project.tech.map((tech) => (
+        <a
+          class="badge badge-xs bg-base-300/60 border border-base-content/10 text-base-content/85 hover:border-base-content/40 hover:text-primary transition-colors py-2 px-2.5"
+          href={`/${lang}/search/?q=${encodeURIComponent(tech)}&evidence=1`}
+          rel="nofollow"
+        >
+          {tech}
+        </a>
+      ))}
+    </div>
     <div class="flex items-center justify-between flex-wrap gap-4 pt-3 border-t border-base-content/10 relative z-10">
       <div class="flex items-center gap-4 text-xs text-base-content/80">
         <span class="flex items-center gap-1.5">
@@ -144,10 +144,8 @@ const tocHeadings = [
             {readTime} {t("blog.readTime")}
           </span>
         </span>
-        <span class="badge badge-sm badge-outline font-mono">
-          {c.caseStudy}
-        </span>
-        <span class="badge badge-sm badge-primary badge-outline font-mono">
+        <span class="badge badge-sm badge-outline">{c.caseStudy}</span>
+        <span class="badge badge-sm badge-primary badge-outline">
           {t(`projects.${project.category}`)}
         </span>
       </div>
@@ -165,10 +163,10 @@ const tocHeadings = [
         data-spotlight="true"
         class="rounded-xl border border-base-content/10 bg-base-200/70 md:bg-base-200/35 px-3.5 py-3 space-y-1 transition-colors hover:border-base-content/25"
       >
-        <p class="text-[10px] font-mono uppercase tracking-wider text-base-content/60">
+        <p class="text-[10px] uppercase tracking-wider text-base-content/60">
           {metric.label}
         </p>
-        <p class="text-sm font-mono font-bold text-primary tracking-tight leading-snug">
+        <p class="text-sm font-bold text-primary leading-snug">
           {metric.value}
         </p>
         <p class="text-[11px] text-base-content/75 leading-snug">

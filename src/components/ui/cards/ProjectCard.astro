@@ -65,7 +65,7 @@ const imageSizes = tabletRow
   data-spotlight="true"
   data-tilt="true"
   class:list={[
-    "project-card card card-compact bg-base-200/90 md:bg-base-200/55 md:backdrop-blur-md border border-base-content/10 overflow-hidden hover:border-base-content/30 hover:shadow-[0_18px_38px_-12px_rgba(0,0,0,0.4)] transition-all duration-300 flex flex-col h-full group/card relative",
+    "project-card card card-compact bg-base-200 border border-base-content/10 overflow-hidden hover:border-base-content/30 hover:shadow-[0_18px_38px_-12px_rgba(0,0,0,0.4)] transition-all duration-300 flex flex-col h-full group/card relative",
     tabletRow && "project-tablet-row",
     className,
   ]}
@@ -131,7 +131,7 @@ const imageSizes = tabletRow
         class="w-full h-full object-cover group-hover/card:scale-105 transition-transform duration-500"
       />
     )}
-    {(project.featured || showFeaturedBadge) && (
+    {showFeaturedBadge && (
       <FeaturedBadge label={t("blog.featured")} variant="overlay" />
     )}
   </figure>
@@ -144,7 +144,7 @@ const imageSizes = tabletRow
         >
           <a href={detailUrl}>{project.title}</a>
         </Heading>
-        {(project.featured || showFeaturedBadge) && (
+        {showFeaturedBadge && (
           <FeaturedBadge
             label={t("blog.featured")}
             variant="inline"
@@ -157,7 +157,7 @@ const imageSizes = tabletRow
       </p>
       <div class="project-tech flex flex-wrap gap-1 mt-2">
         {project.tech.map((techItem) => (
-          <span class="badge badge-xs font-mono bg-base-300/50 border border-base-content/10 text-base-content/80 hover:text-primary transition-colors py-2 px-2">
+          <span class="badge badge-xs bg-base-300/50 border border-base-content/10 text-base-content/80 hover:text-primary transition-colors py-2 px-2">
             {techItem}
           </span>
         ))}

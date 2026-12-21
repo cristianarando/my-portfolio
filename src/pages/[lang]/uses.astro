@@ -51,13 +51,10 @@ const PUBLIC_REPOS = [
     <!-- Kerr Spacetime Workstation Header Card (Monochromatic) -->
     <header
       data-spotlight="true"
-      class="relative overflow-hidden rounded-2xl bg-base-200/90 md:bg-base-200/45 md:backdrop-blur-md border border-base-content/10 p-6 md:p-10 mb-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6"
+      class="relative overflow-hidden rounded-2xl bg-base-200 border border-base-content/10 p-6 md:p-10 mb-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6"
     >
       <div class="space-y-3 max-w-2xl relative z-10">
-        <span class="text-xs font-mono font-semibold text-base-content/70 uppercase tracking-widest block">
-          {t("uses.subtitle")}
-        </span>
-        <h1 class="text-2xl md:text-4xl font-extrabold tracking-tight leading-tight bg-linear-to-r from-primary via-neutral-content to-secondary bg-clip-text text-transparent">
+        <h1 class="text-2xl md:text-4xl font-bold leading-tight">
           {t("uses.title")}
         </h1>
         <p class="text-xs md:text-sm opacity-80 leading-relaxed">
@@ -143,14 +140,14 @@ const PUBLIC_REPOS = [
     <section aria-labelledby="uses-telemetry-heading" class="mt-6 space-y-4">
       <h2
         id="uses-telemetry-heading"
-        class="text-xs font-mono uppercase tracking-[0.16em] text-base-content/65"
+        class="text-xs uppercase tracking-[0.16em] text-base-content/65"
       >
         {blueprint.telemetryEyebrow}
       </h2>
 
       <div
         data-spotlight="true"
-        class="relative overflow-hidden rounded-2xl bg-base-200/90 md:bg-base-200/50 md:backdrop-blur-md border border-base-content/10 p-6 md:p-8 grid grid-cols-1 lg:grid-cols-[1.5fr_1fr] gap-8 items-start"
+        class="relative overflow-hidden rounded-2xl bg-base-200 border border-base-content/10 p-6 md:p-8 grid grid-cols-1 lg:grid-cols-[1.5fr_1fr] gap-8 items-start"
       >
         <!-- Left Column: Monospace Fastfetch Key-Value Specs -->
         <dl class="space-y-2.5 font-mono text-xs md:text-[13px] relative z-10">
@@ -168,7 +165,7 @@ const PUBLIC_REPOS = [
 
         <!-- Right Column: Public Repositories -->
         <div class="lg:border-l lg:border-base-content/10 lg:pl-8 space-y-3 relative z-10">
-          <h3 class="text-[11px] font-mono uppercase tracking-[0.16em] text-base-content/60">
+          <h3 class="text-[11px] uppercase tracking-[0.16em] text-base-content/60">
             {blueprint.publicReposTitle}
           </h3>
           <div class="flex flex-col items-start gap-2.5">
@@ -177,7 +174,7 @@ const PUBLIC_REPOS = [
                 href={repo.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl font-mono text-xs bg-base-100/75 border border-base-content/15 text-base-content/85 hover:border-primary/45 hover:text-primary transition-colors"
+                class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs bg-base-100/75 border border-base-content/15 text-base-content/85 hover:border-primary/45 hover:text-primary transition-colors"
               >
                 <span>{repo.label}</span>
                 <span aria-hidden="true" class="opacity-70">

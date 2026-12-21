@@ -45,7 +45,7 @@ const i18n404 = Object.fromEntries(
     <!-- Top Observatory HUD -->
     <div class="absolute top-4 inset-x-4 md:inset-x-8 flex flex-wrap items-center justify-between gap-2 z-20 pointer-events-none">
       <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-base-content/15 bg-base-200/75 backdrop-blur-md font-mono text-[10px] tracking-wider uppercase text-base-content/75">
-        <span class="size-1.5 rounded-full bg-primary animate-pulse"></span>
+        <span class="size-1.5 rounded-full bg-primary"></span>
         <span id="sector-404-label">{ui.en["404.sector"]}</span>
       </div>
 
@@ -78,10 +78,7 @@ const i18n404 = Object.fromEntries(
       </div>
 
       <div class="space-y-2 pt-2">
-        <h2
-          id="error-title"
-          class="text-xl md:text-2xl font-extrabold tracking-tight"
-        >
+        <h2 id="error-title" class="text-xl md:text-2xl font-extrabold">
           {ui.en["404.title"]}
         </h2>
         <p
