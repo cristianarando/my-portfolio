@@ -1,14 +1,23 @@
 /* Scan the site in src, excluding component examples in repository docs. */
 @import "tailwindcss" source("..");
 @import "@fontsource-variable/inter";
+@import "@fontsource-variable/exo-2";
 @import "@fontsource-variable/jetbrains-mono";
 @source not "../games/quiet-north";
 @theme {
   --breakpoint-catalog: 75rem;
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Exo 2 Variable", var(--font-sans);
   --font-mono:
     "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, Monaco,
     Consolas, monospace;
+}
+
+@layer base {
+  :where(h1, h2, h3, h4, h5, h6) {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
 }
 
 html {
