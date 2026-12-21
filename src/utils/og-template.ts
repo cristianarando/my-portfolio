@@ -1,3 +1,4 @@
+import { createStarRandom } from "./starfield.ts";
 import sharp from "sharp";
 import path from "node:path";
 
@@ -401,16 +402,20 @@ export interface OGCardData {
   avatarPath?: string;
 }
 
-/** Deterministic pseudo-random number generator for stable starfields */
-function generateStars(count = 48, seed = 1337): string {
-  let s = seed;
-  const prng = () => {
-    s = (s + 0x6d2b79f5) | 0;
-    let t = Math.imul(s ^ (s >>> 15), 1 | s);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
+const orbitalGradients = `    <radialGradient id="sunAura" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.85"/>
+      <stop offset="35%" stop-color="#f59e0b" stop-opacity="0.35"/>
+      <stop offset="70%" stop-color="#d97706" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#b45309" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="planetGlow" cx="35%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#93c5fd"/>
+      <stop offset="50%" stop-color="#3b82f6"/>
+      <stop offset="100%" stop-color="#1d4ed8"/>
+    </radialGradient>`;
 
+function generateStars(count = 48, seed = 1337): string {
+  const prng = createStarRandom(seed);
   const stars: string[] = [];
   for (let i = 0; i < count; i++) {
     const x = Math.round(prng() * 1180 + 10);
@@ -735,17 +740,7 @@ export function generateOGSvg(data: OGCardData): string {
       <stop offset="0%" stop-color="#ffffff" stop-opacity="0.02"/>
       <stop offset="100%" stop-color="#202020" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="sunAura" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.85"/>
-      <stop offset="35%" stop-color="#f59e0b" stop-opacity="0.35"/>
-      <stop offset="70%" stop-color="#d97706" stop-opacity="0.12"/>
-      <stop offset="100%" stop-color="#b45309" stop-opacity="0"/>
-    </radialGradient>
-    <radialGradient id="planetGlow" cx="35%" cy="35%" r="65%">
-      <stop offset="0%" stop-color="#93c5fd"/>
-      <stop offset="50%" stop-color="#3b82f6"/>
-      <stop offset="100%" stop-color="#1d4ed8"/>
-    </radialGradient>
+${orbitalGradients}
   </defs>
 
   <!-- Deep Space Canvas (Exact Business theme base-100 neutral charcoal) -->
@@ -948,17 +943,7 @@ export function generateOGSvg(data: OGCardData): string {
       <stop offset="0%" stop-color="${accentColor}" stop-opacity="0.04"/>
       <stop offset="100%" stop-color="#202020" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="sunAura" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.85"/>
-      <stop offset="35%" stop-color="#f59e0b" stop-opacity="0.35"/>
-      <stop offset="70%" stop-color="#d97706" stop-opacity="0.12"/>
-      <stop offset="100%" stop-color="#b45309" stop-opacity="0"/>
-    </radialGradient>
-    <radialGradient id="planetGlow" cx="35%" cy="35%" r="65%">
-      <stop offset="0%" stop-color="#93c5fd"/>
-      <stop offset="50%" stop-color="#3b82f6"/>
-      <stop offset="100%" stop-color="#1d4ed8"/>
-    </radialGradient>
+${orbitalGradients}
   </defs>
 
   <!-- Deep Space Canvas (Exact Business theme base-100 neutral charcoal) -->

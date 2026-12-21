@@ -1,117 +1,60 @@
 ---
-// Continuous Deep-Space Universe Backdrop for the entire portfolio
-// Uses a lightweight static SVG starfield instead of 127 CSS box-shadows or scroll-linked transforms
-// so mobile GPUs rasterize tiles instantly during fast touch scrolling with zero checkerboarding.
+import { createStarRandom } from "@utils/starfield";
 
-const createPrng = (seed: number) => {
-  let s = seed | 0;
-  return () => {
-    s = (s + 0x6d2b79f5) | 0;
-    let t = Math.imul(s ^ (s >>> 15), 1 | s);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-};
-
-interface Star {
-  x: string;
-  y: string;
-  r: string;
-  opacity: string;
-}
-
-const generateStars = (
+function generateStars(
   count: number,
   seed: number,
-  minR: number,
-  maxR: number,
-): Star[] => {
-  const prng = createPrng(seed);
-  const stars: Star[] = [];
-  for (let i = 0; i < count; i++) {
-    const x = (prng() * 98 + 1).toFixed(2);
-    const y = (prng() * 98 + 1).toFixed(2);
-    const r = (minR + prng() * (maxR - minR)).toFixed(2);
-    const opacity = (0.3 + prng() * 0.55).toFixed(2);
-    stars.push({ x, y, r, opacity });
-  }
-  return stars;
-};
-
-const starsLayer1 = generateStars(45, 4096, 0.5, 0.85);
-const starsLayer2 = generateStars(25, 8192, 0.85, 1.25);
+  minRadius: number,
+  maxRadius: number,
+) {
+  const random = createStarRandom(seed);
+  return Array.from({ length: count }, () => ({
+    cx: (random() * 980 + 10).toFixed(1),
+    cy: (random() * 980 + 10).toFixed(1),
+    r: (minRadius + random() * (maxRadius - minRadius)).toFixed(2),
+    opacity: (0.3 + random() * 0.55).toFixed(2),
+  }));
+}
+const layers = [
+  { stars: generateStars(45, 4096, 0.5, 0.85), twinkle: false },
+  { stars: generateStars(25, 8192, 0.85, 1.25), twinkle: true },
+];
+const diamonds = [
+  { position: "top-[18%] left-[8%] w-2.5 h-2.5", opacity: 0.55, delay: 0 },
+  { position: "top-[46%] right-[9%] w-2.5 h-2.5", opacity: 0.5, delay: 2.2 },
+  { position: "top-[78%] left-[14%] w-2 h-2", opacity: 0.45, delay: 4.1 },
+  { position: "top-[64%] right-[18%] w-2 h-2", opacity: 0.45, delay: 1.4 },
+];
 ---
 
 <div
   class="fixed inset-0 pointer-events-none z-0 overflow-hidden select-none cosmic-global-backdrop"
   aria-hidden="true"
 >
-  <!-- Single Composite SVG Starfield (Zero box-shadow repaints, instant GPU tile rasterization) -->
   <svg
     class="absolute inset-0 w-full h-full"
     viewBox="0 0 1000 1000"
     preserveAspectRatio="xMidYMid slice"
   >
-    <g>
-      {starsLayer1.map((s) => (
-        <circle
-          cx={Number(s.x) * 10}
-          cy={Number(s.y) * 10}
-          r={s.r}
-          fill="currentColor"
-          opacity={s.opacity}
-        />
-      ))}
-    </g>
-    <g class="cosmic-stars-twinkle">
-      {starsLayer2.map((s) => (
-        <circle
-          cx={Number(s.x) * 10}
-          cy={Number(s.y) * 10}
-          r={s.r}
-          fill="currentColor"
-          opacity={s.opacity}
-        />
-      ))}
-    </g>
+    {layers.map(({ stars, twinkle }) => (
+      <g class:list={{ "cosmic-stars-twinkle": twinkle }} fill="currentColor">
+        {stars.map((star) => (
+          <circle {...star} />
+        ))}
+      </g>
+    ))}
   </svg>
-
-  <!-- Signature 4-Point Monochromatic Celestial Stars -->
-  <svg
-    class="cosmic-diamond-star top-[18%] left-[8%] w-2.5 h-2.5"
-    fill-opacity="0.55"
-    viewBox="0 0 24 24"
-    fill="currentColor"
-  >
-    <path d="M12 0 C12 7 12 7 19 12 C12 12 12 17 12 24 C12 17 12 17 5 12 C12 12 12 7 12 0 Z"></path>
-  </svg>
-  <svg
-    class="cosmic-diamond-star top-[46%] right-[9%] w-2.5 h-2.5"
-    fill-opacity="0.50"
-    style="animation-delay: 2.2s;"
-    viewBox="0 0 24 24"
-    fill="currentColor"
-  >
-    <path d="M12 0 C12 7 12 7 19 12 C12 12 12 17 12 24 C12 17 12 17 5 12 C12 12 12 7 12 0 Z"></path>
-  </svg>
-  <svg
-    class="cosmic-diamond-star top-[78%] left-[14%] w-2 h-2"
-    fill-opacity="0.45"
-    style="animation-delay: 4.1s;"
-    viewBox="0 0 24 24"
-    fill="currentColor"
-  >
-    <path d="M12 0 C12 7 12 7 19 12 C12 12 12 17 12 24 C12 17 12 17 5 12 C12 12 12 7 12 0 Z"></path>
-  </svg>
-  <svg
-    class="cosmic-diamond-star top-[64%] right-[18%] w-2 h-2"
-    fill-opacity="0.45"
-    style="animation-delay: 1.4s;"
-    viewBox="0 0 24 24"
-    fill="currentColor"
-  >
-    <path d="M12 0 C12 7 12 7 19 12 C12 12 12 17 12 24 C12 17 12 17 5 12 C12 12 12 7 12 0 Z"></path>
-  </svg>
+  {diamonds.map(({ position, opacity, delay }) => (
+    <svg
+      class:list={["cosmic-diamond-star", position]}
+      fill-opacity={opacity}
+      style={{ animationDelay: delay + "s" }}
+      viewBox="0 0 24 24"
+      fill="currentColor"
+    >
+      <path d="M12 0 C12 7 12 7 19 12 C12 12 12 17 12 24 C12 17 12 17 5 12 C12 12 12 7 12 0 Z"></path>
+    </svg>
+  ))}
 
   <!-- Ambient Deep-Space Comets (Desktop only to preserve mobile GPU budget) -->
   <div class="hidden md:block cosmic-comet cosmic-comet-1">
