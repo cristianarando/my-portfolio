@@ -169,16 +169,10 @@ export function setupSkillsTopology(
 
       const badge = document.createElement("span");
       badge.className =
-        "badge badge-xs badge-outline border-primary/40 text-primary font-mono text-[9.5px]";
+        "badge badge-xs badge-outline border-primary/40 text-primary text-[9.5px]";
       badge.textContent = categoryLabels[project.category] || project.category;
 
-      const arrow = document.createElement("span");
-      arrow.setAttribute("aria-hidden", "true");
-      arrow.className =
-        "text-xs font-mono opacity-55 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all";
-      arrow.textContent = "→";
-
-      topRow.append(badge, arrow);
+      topRow.append(badge);
 
       const titleEl = document.createElement("div");
       titleEl.className =
@@ -199,8 +193,8 @@ export function setupSkillsTopology(
         const tag = document.createElement("span");
         const isHighlighted = matched === activeSkill;
         tag.className = isHighlighted
-          ? "px-1.5 py-0.5 rounded text-[9.5px] font-mono bg-primary text-primary-content font-semibold"
-          : "px-1.5 py-0.5 rounded text-[9.5px] font-mono bg-base-300/75 text-base-content/75";
+          ? "px-1.5 py-0.5 rounded text-[9.5px] bg-primary text-primary-content font-semibold"
+          : "px-1.5 py-0.5 rounded text-[9.5px] bg-base-300/75 text-base-content/75";
         tag.textContent = matched;
         tagsWrap.append(tag);
       }
@@ -213,7 +207,7 @@ export function setupSkillsTopology(
   const renderInspector = (node: TopologyNode) => {
     if (inspectorTitle) inspectorTitle.textContent = node.name;
     if (inspectorConstellation) {
-      inspectorConstellation.textContent = `${node.constellation} · ★ ${node.alpha}`;
+      inspectorConstellation.textContent = `${node.constellation} ★ ${node.alpha}`;
     }
     if (inspectorDesc) inspectorDesc.textContent = node.description;
     if (inspectorRole) inspectorRole.textContent = node.roleNote;
@@ -234,8 +228,8 @@ export function setupSkillsTopology(
         const selected = activeSkill === skillValue;
         btn.setAttribute("aria-pressed", selected ? "true" : "false");
         btn.className = selected
-          ? "px-2.5 py-0.5 rounded-full text-[11px] font-mono border border-primary bg-primary text-primary-content font-semibold transition-colors cursor-pointer"
-          : "px-2.5 py-0.5 rounded-full text-[11px] font-mono border border-base-content/15 bg-base-200/70 text-base-content/85 hover:border-primary/45 transition-colors cursor-pointer";
+          ? "px-2.5 py-0.5 rounded-full text-[11px] border border-primary bg-primary text-primary-content font-semibold transition-colors cursor-pointer"
+          : "px-2.5 py-0.5 rounded-full text-[11px] border border-base-content/15 bg-base-200/70 text-base-content/85 hover:border-primary/45 transition-colors cursor-pointer";
         btn.textContent = label;
         btn.addEventListener(
           "click",
@@ -268,7 +262,7 @@ export function setupSkillsTopology(
         btn.type = "button";
         btn.setAttribute("data-topo-jump", neighbor.id);
         btn.className =
-          "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-mono border border-base-content/15 bg-base-200/70 text-base-content/85 hover:border-primary/50 hover:text-primary transition-colors cursor-pointer";
+          "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] border border-base-content/15 bg-base-200/70 text-base-content/85 hover:border-primary/50 hover:text-primary transition-colors cursor-pointer";
 
         const star = document.createElement("span");
         star.setAttribute("aria-hidden", "true");
@@ -347,7 +341,7 @@ export function setupSkillsTopology(
       if (!fromHover) playUiTick("tick");
       scrambleElement(
         inspectorConstellation,
-        `${selected.constellation} · ★ ${selected.alpha}`,
+        `${selected.constellation} ★ ${selected.alpha}`,
         signal,
       );
     }

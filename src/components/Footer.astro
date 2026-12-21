@@ -55,11 +55,7 @@ const groups = [
   <!-- The invitation belongs to the landing page. -->
   {isHome && (
     <div class="footer-invitation relative z-20 max-w-4xl mx-auto px-4 md:px-8 pt-16 md:pt-24 pb-10 text-center space-y-4 md:space-y-6">
-      <SectionHeading
-        subtitle={`// ${contactTitle}`}
-        title={contactTitle}
-        class="mb-4 md:mb-5"
-      />
+      <SectionHeading title={contactTitle} class="mb-4 md:mb-5" />
 
       <p class="text-xs md:text-sm text-base-content/75 max-w-xl mx-auto leading-relaxed font-medium">
         {t("footer.contactText")}
@@ -128,7 +124,7 @@ const groups = [
 
         {groups.map(({ title, links }) => (
           <div>
-            <p class="footer-title opacity-80 font-semibold tracking-wider text-xs uppercase mb-2 md:mb-3 font-mono">
+            <p class="footer-title opacity-80 font-semibold tracking-wider text-xs uppercase mb-2 md:mb-3">
               {title}
             </p>
             <div class="flex flex-col gap-1.5 md:gap-2">
@@ -149,7 +145,7 @@ const groups = [
 
         <!-- Social links -->
         <div>
-          <p class="footer-title opacity-80 font-semibold tracking-wider text-xs uppercase mb-2 md:mb-3 font-mono">
+          <p class="footer-title opacity-80 font-semibold tracking-wider text-xs uppercase mb-2 md:mb-3">
             {t("footer.contact")}
           </p>
           <SocialLinks size="sm" showLabels={true} variant="link" />

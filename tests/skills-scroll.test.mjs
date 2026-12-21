@@ -96,25 +96,9 @@ function buildSkillsDom(url = "https://example.test/en/") {
   );
 }
 
-test("setupSkillsScroll tracks the radar, rail, responsive blur and panel visibility", async () => {
+test("setupSkillsScroll tracks the radar, rail, and panel visibility without fading or blurring text", async () => {
   const dom = buildSkillsDom();
-  let wideLayout = true;
-  let shortTouchScreen = false;
-  let reducedMotion = false;
-  let desktopWidthMatches = true;
-  let finePointerMatches = true;
-  const matchMediaFn = (query) => {
-    if (query === "(prefers-reduced-motion: reduce)")
-      return { matches: reducedMotion };
-    if (query === "(min-width: 560px)") return { matches: wideLayout };
-    if (query === "(pointer: coarse) and (max-height: 520px)")
-      return { matches: shortTouchScreen };
-    if (query === "(min-width: 1024px)")
-      return { matches: desktopWidthMatches };
-    if (query === "(hover: hover) and (pointer: fine)")
-      return { matches: finePointerMatches };
-    return { matches: false };
-  };
+  const matchMediaFn = () => ({ matches: false });
 
   await withDomGlobals(dom, matchMediaFn, async () => {
     Object.defineProperty(dom.window, "innerHeight", {
@@ -156,9 +140,14 @@ test("setupSkillsScroll tracks the radar, rail, responsive blur and panel visibi
     assert.equal(svgs[1].getAttribute("data-active"), "false");
     assert.equal(latin.textContent, "✦ CYGNUS");
     assert.equal(alpha.textContent, "★ Deneb");
-    assert.equal(sectors[0].style.filter, "none");
-    assert.match(sectors[2].style.filter, /^blur\(/);
-    assert.ok(Number(sectors[2].style.opacity) >= 0.9);
+    const assertStableText = () => {
+      for (const sector of sectors) {
+        assert.equal(sector.style.filter, "");
+        assert.equal(sector.style.opacity, "");
+        assert.equal(sector.style.transform, "");
+      }
+    };
+    assertStableText();
 
     // Selecting a category marks it immediately, then scrolls to its focal point.
     Object.defineProperty(doc, "onscrollend", {
@@ -196,8 +185,7 @@ test("setupSkillsScroll tracks the radar, rail, responsive blur and panel visibi
     assert.equal(latin.textContent, "✦ URSA MAJOR");
     assert.equal(alpha.textContent, "★ Dubhe & Merak");
     assert.ok(parseFloat(beam.style.height) > 60);
-    assert.equal(sectors[1].style.filter, "none");
-    assert.match(sectors[0].style.filter, /^blur\(/);
+    assertStableText();
 
     // 3. Switching to Topology (panel.hidden = true) pauses scroll updates
     panel.hidden = true;
@@ -217,45 +205,15 @@ test("setupSkillsScroll tracks the radar, rail, responsive blur and panel visibi
     assert.equal(latin.textContent, "✦ CASSIOPEIA");
     assert.equal(alpha.textContent, "★ Schedar");
 
-    // 5. Resizing to tablet (560px–1023px / touch) uses gentler blur & high legibility
-    desktopWidthMatches = false;
-    finePointerMatches = false;
-    dom.window.dispatchEvent(new dom.window.Event("resize"));
-    const tabletBlur = parseFloat(
-      sectors[0].style.filter.replace(/[^0-9.]/g, "") || "0",
-    );
-    assert.ok(
-      tabletBlur > 0 && tabletBlur <= 0.65,
-      `expected tablet blur <= 0.65px, got ${tabletBlur}`,
-    );
-    assert.ok(
-      Number(sectors[0].style.opacity) >= 0.94,
-      "tablet focus keeps the constellation label legible",
-    );
-
-    // 6. Phones blur the edges without fading or scaling the text.
-    wideLayout = false;
-    dom.window.dispatchEvent(new dom.window.Event("resize"));
-    assert.equal(sectors[0].style.transform, "");
-    assert.equal(sectors[0].style.opacity, "");
-    assert.equal(parseFloat(sectors[0].style.filter.slice(5)), 1.5);
-    assert.equal(sectors[2].style.filter, "none");
-
-    // Rotating the phone and scrolling should move the sharp region.
-    wideLayout = true;
-    shortTouchScreen = true;
+    // Resize and navigation update the radar without obscuring adjacent text.
     scrollOffset = 410;
     dom.window.dispatchEvent(new dom.window.Event("resize"));
-    assert.equal(sectors[1].style.filter, "none");
-    assert.match(sectors[2].style.filter, /^blur\(/);
-    assert.equal(sectors[2].style.transform, "");
+    assert.equal(sectors[1].dataset.active, "true");
+    assertStableText();
     railBtns[0].click();
     dom.window.dispatchEvent(new dom.window.Event("scroll"));
-    assert.equal(sectors[0].style.filter, "none");
-
-    reducedMotion = true;
-    dom.window.dispatchEvent(new dom.window.Event("scroll"));
-    assert.ok(sectors.every((sector) => sector.style.filter === ""));
+    assert.equal(sectors[0].dataset.active, "true");
+    assertStableText();
 
     cleanup();
     controller.abort();

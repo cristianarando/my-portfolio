@@ -8,63 +8,11 @@ interface SkillsSectorEntry {
   radarSvg: SVGElement | null;
 }
 
-interface FocusProfile {
-  deadzone: number;
-  maxOpacityDrop: number;
-  maxBlurPx: number;
-  maxScaleDrop: number;
-}
-
 const FOCAL_ANCHOR_RATIO = 0.48;
-const FOCUS_RANGE_RATIO = 0.56;
-const FOCUS_EXPONENT = 1.25;
 const MIN_BEAM_PCT = 8;
-
-const DESKTOP_FOCUS: FocusProfile = {
-  deadzone: 0.18,
-  // This fade compounds with the constellation label's own text opacity.
-  maxOpacityDrop: 0.1,
-  maxBlurPx: 2.1,
-  maxScaleDrop: 0.015,
-};
-
-const TABLET_FOCUS: FocusProfile = {
-  deadzone: 0.3,
-  maxOpacityDrop: 0.06,
-  maxBlurPx: 0.65,
-  maxScaleDrop: 0.008,
-};
-
-// Keep the smaller phone labels at full size and contrast as they scroll.
-const MOBILE_FOCUS: FocusProfile = {
-  deadzone: 0.18,
-  maxOpacityDrop: 0,
-  maxBlurPx: 1.5,
-  maxScaleDrop: 0,
-};
 
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
-}
-
-function matchesMedia(query: string, fallback = false): boolean {
-  return typeof window.matchMedia === "function"
-    ? window.matchMedia(query).matches
-    : fallback;
-}
-
-function getFocusProfile(): FocusProfile | null {
-  if (matchesMedia("(prefers-reduced-motion: reduce)")) return null;
-  if (
-    !matchesMedia("(min-width: 560px)", true) ||
-    matchesMedia("(pointer: coarse) and (max-height: 520px)")
-  ) {
-    return MOBILE_FOCUS;
-  }
-  return matchesMedia("(min-width: 1024px)", true) &&
-    matchesMedia("(hover: hover) and (pointer: fine)", true)
-    ? DESKTOP_FOCUS
-    : TABLET_FOCUS;
 }
 
 function collectSectors(panel: HTMLElement): SkillsSectorEntry[] {
@@ -102,37 +50,10 @@ function collectSectors(panel: HTMLElement): SkillsSectorEntry[] {
   return entries;
 }
 
-function applySectorFocus(
-  sector: SkillsSectorEntry,
-  distance: number,
-  vpHeight: number,
-  profile: FocusProfile,
-): void {
-  const norm = clamp(distance / (vpHeight * FOCUS_RANGE_RATIO), 0, 1);
-  const raw =
-    norm <= profile.deadzone
-      ? 0
-      : (norm - profile.deadzone) / (1 - profile.deadzone);
-  const eased = Math.pow(raw, FOCUS_EXPONENT);
-  const opacity = 1 - eased * profile.maxOpacityDrop;
-  const blur = eased * profile.maxBlurPx;
-  const scale = 1 - eased * profile.maxScaleDrop;
-
-  sector.element.style.opacity = profile.maxOpacityDrop
-    ? opacity.toFixed(3)
-    : "";
-  sector.element.style.filter =
-    blur > 0.05 ? `blur(${blur.toFixed(2)}px)` : "none";
-  sector.element.style.transform = profile.maxScaleDrop
-    ? `scale(${scale.toFixed(4)})`
-    : "";
-}
-
 /**
  * Drive the BC.1 orbital scroll choreography on the Skills category panel:
  * - Updates left circular radar constellation SVG & coordinates when switching sectors
  * - Fills vertical orbital rail progress beam and marks active/passed nodes
- * - Softly blurs categories outside the reading area
  * - Automatically pauses while the Topology Graph panel hides #skills-grid-panel
  */
 export function setupSkillsScroll(
@@ -149,15 +70,6 @@ export function setupSkillsScroll(
   const radarAlpha = panel.querySelector<HTMLElement>(
     "[data-skills-radar-alpha]",
   );
-
-  const clearSectorTransforms = () => {
-    for (const sector of sectors) {
-      if (!sector.element.style.filter) continue;
-      sector.element.style.transform = "";
-      sector.element.style.opacity = "";
-      sector.element.style.filter = "";
-    }
-  };
 
   let lastActiveIdx = -1;
 
@@ -235,7 +147,6 @@ export function setupSkillsScroll(
   const update = () => {
     if (panel.hidden) return;
 
-    const focusProfile = getFocusProfile();
     const vpHeight = window.innerHeight || 900;
     const vpCenter = vpHeight * FOCAL_ANCHOR_RATIO;
 
@@ -250,24 +161,7 @@ export function setupSkillsScroll(
       if (distances[i] < distances[activeIdx]) activeIdx = i;
     }
 
-    const current = scrollingToIndex ?? activeIdx;
-    setActiveState(current);
-
-    if (!focusProfile) {
-      clearSectorTransforms();
-      return;
-    }
-
-    for (let i = 0; i < sectors.length; i++) {
-      // Keep the tapped category readable throughout a smooth scroll.
-      const pinned = focusProfile === MOBILE_FOCUS && i === current;
-      applySectorFocus(
-        sectors[i],
-        pinned ? 0 : distances[i],
-        vpHeight,
-        focusProfile,
-      );
-    }
+    setActiveState(scrollingToIndex ?? activeIdx);
   };
 
   let rafId = 0;

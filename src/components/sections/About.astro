@@ -18,11 +18,7 @@ const deployedCount = projectCatalog.length;
   <div class="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-12 lg:gap-16 items-center">
     <!-- Info Column -->
     <div class="md:col-span-2 space-y-5 md:space-y-6">
-      <SectionHeading
-        subtitle={t("about.subtitle")}
-        title={t("about.title")}
-        centered={false}
-      />
+      <SectionHeading title={t("about.title")} centered={false} />
 
       <div class="space-y-3 md:space-y-4 opacity-90 leading-relaxed text-xs md:text-sm">
         <p>{t("about.p1")}</p>
@@ -154,9 +150,6 @@ const deployedCount = projectCatalog.length;
         data-tilt="true"
         class="relative flex items-center justify-center group/avatar"
       >
-        <!-- Ambient Starlight Aura behind portrait -->
-        <div class="absolute -inset-6 rounded-full bg-base-content/5 blur-2xl pointer-events-none group-hover/avatar:opacity-100 opacity-60 transition-opacity duration-500"></div>
-
         <!-- Rotating Outer Orbital Ring SVG (Monochromatic) -->
         <svg
           class="absolute -inset-7 sm:-inset-9 md:-inset-7 lg:-inset-10 w-[calc(100%+3.5rem)] sm:w-[calc(100%+4.5rem)] md:w-[calc(100%+3.5rem)] lg:w-[calc(100%+5rem)] h-[calc(100%+3.5rem)] sm:h-[calc(100%+4.5rem)] md:h-[calc(100%+3.5rem)] lg:h-[calc(100%+5rem)] text-base-content/25 pointer-events-none avatar-orbit-cw"

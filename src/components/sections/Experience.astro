@@ -17,12 +17,9 @@ const initialYear = experienceItems[0]
   data-experience-root
   class="py-16 md:py-24 max-w-6xl mx-auto px-4 md:px-8 relative"
 >
-  <SectionHeading
-    subtitle={t("experience.subtitle")}
-    title={t("experience.title")}
-  />
+  <SectionHeading title={t("experience.title")} />
 
-  <div data-exp-timeline class="relative pt-2 md:pt-8">
+  <div data-exp-timeline class="relative pt-2">
     <!-- Mobile compact left rail -->
     <div
       class="md:hidden absolute left-4 top-6 bottom-6 w-px bg-linear-to-b from-base-content/15 via-base-content/30 to-base-content/10 pointer-events-none"
@@ -47,7 +44,7 @@ const initialYear = experienceItems[0]
       <div
         data-exp-year-reticle
         aria-hidden="true"
-        class="exp-year-reticle hidden md:flex items-center justify-center absolute left-1/2 top-0 px-2.5 py-0.5 rounded-full border border-primary/50 bg-base-100/95 backdrop-blur-md font-mono text-[11px] font-bold tracking-wider text-primary whitespace-nowrap z-30 pointer-events-none shadow-xs"
+        class="exp-year-reticle hidden md:flex items-center justify-center absolute left-1/2 top-0 px-2.5 py-0.5 rounded-full border border-primary/50 bg-base-100 tabular-nums text-[11px] font-bold tracking-wider text-primary whitespace-nowrap z-30 pointer-events-none shadow-xs"
         style="transform: translate3d(-50%, 30px, 0);"
       >
         {initialYear}

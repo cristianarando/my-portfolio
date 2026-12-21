@@ -38,7 +38,6 @@ const t = useTranslations(lang);
   id={id}
   tabindex={id ? -1 : undefined}
   data-exp-item="true"
-  data-exp-side={isEven ? "left" : "right"}
   data-exp-year={year}
   data-active={index === 0 ? "true" : "false"}
   data-passed={index === 0 ? "true" : "false"}
@@ -49,7 +48,7 @@ const t = useTranslations(lang);
 >
   <!-- Mobile Pulsar Node -->
   <div
-    class="exp-mobile-pulsar md:hidden absolute left-0 top-5 z-20 flex items-center justify-center w-8 h-8 rounded-full bg-base-200/90 border border-base-content/25 shadow-[0_0_12px_rgba(255,255,255,0.08)] font-mono font-bold text-xs text-primary transition-all duration-300"
+    class="exp-mobile-pulsar md:hidden absolute left-0 top-5 z-20 flex items-center justify-center w-8 h-8 rounded-full bg-base-200/90 border border-base-content/25 shadow-[0_0_12px_rgba(255,255,255,0.08)] font-bold text-xs text-primary transition-all duration-300"
     aria-hidden="true"
   >
     {num}
@@ -65,7 +64,7 @@ const t = useTranslations(lang);
     <div
       data-exp-card="true"
       data-spotlight="true"
-      class="exp-card card bg-base-200/85 md:bg-base-200/50 md:backdrop-blur-md border border-base-content/10 p-6 w-full text-left hover:border-base-content/30 hover:shadow-[0_20px_40px_-15px_rgba(0,0,0,0.4)] transition-[border-color,box-shadow] duration-300 relative overflow-hidden"
+      class="exp-card card bg-base-200 border border-base-content/10 p-6 w-full text-left hover:border-base-content/30 hover:shadow-[0_20px_40px_-15px_rgba(0,0,0,0.4)] transition-[border-color,box-shadow] duration-300 relative overflow-hidden"
     >
       <!-- Subtle Monochromatic Orbital Contour inside Timeline Card -->
       <svg
@@ -109,8 +108,7 @@ const t = useTranslations(lang);
           ) : (
             <span class="font-semibold text-secondary">{company}</span>
           )}
-          <span class="text-base-content/30">•</span>
-          <span class="font-mono text-xs text-base-content/80">{date}</span>
+          <span class="text-xs text-base-content/80">({date})</span>
         </div>
       </div>
 
@@ -138,7 +136,7 @@ const t = useTranslations(lang);
         </h4>
         <div class="flex flex-wrap gap-1.5">
           {tags.map((tag) => (
-            <span class="badge badge-xs font-mono bg-base-300/50 border border-base-content/10 text-base-content/80 hover:text-primary transition-colors py-2 px-2 h-auto">
+            <span class="badge badge-xs bg-base-300/50 border border-base-content/10 text-base-content/80 hover:text-primary transition-colors py-2 px-2 h-auto">
               {tag}
             </span>
           ))}
@@ -174,7 +172,7 @@ const t = useTranslations(lang);
         class="exp-pulsar-halo absolute inset-0 rounded-full border border-primary pointer-events-none"
         aria-hidden="true"
       ></span>
-      <span class="exp-pulsar-num font-mono font-bold text-xs text-primary relative z-10">
+      <span class="exp-pulsar-num font-bold text-xs text-primary relative z-10">
         {num}
       </span>
     </button>
@@ -182,24 +180,11 @@ const t = useTranslations(lang);
 </li>
 
 <style>
-  .exp-card {
-    will-change: transform, opacity, filter;
-    transform-origin: center center;
-  }
-
-  .exp-row:hover .exp-card,
-  .exp-row:focus-within .exp-card,
-  .exp-row:target .exp-card {
-    opacity: 1 !important;
-    filter: none !important;
-  }
-
   .exp-row:target .exp-card {
     border-color: var(--color-primary);
     background: var(--color-base-200);
     outline: 1px solid var(--color-primary);
     outline-offset: 4px;
-    transform: none !important;
   }
 
   [data-exp-item][data-active="true"] .exp-card {
@@ -240,7 +225,7 @@ const t = useTranslations(lang);
 
   [data-exp-item][data-active="true"] .exp-pulsar-halo,
   .exp-row:hover .exp-pulsar-halo {
-    animation: exp-pulsar-ripple 2.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    animation: exp-pulsar-ripple 0.6s ease-out;
   }
 
   [data-exp-item][data-active="true"] .exp-tether,
@@ -262,12 +247,6 @@ const t = useTranslations(lang);
     .exp-mobile-pulsar {
       animation: none !important;
       transition: none !important;
-    }
-
-    .exp-card {
-      opacity: 1 !important;
-      filter: none !important;
-      transform: none !important;
     }
 
     [data-exp-item][data-active="true"] .exp-pulsar-halo,

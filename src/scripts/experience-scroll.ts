@@ -4,20 +4,10 @@ interface ExperienceEntry {
   item: HTMLElement;
   card: HTMLElement;
   node: HTMLButtonElement | null;
-  side: "left" | "right";
   year: string;
 }
 
 const FOCAL_ANCHOR_RATIO = 0.48;
-const FOCUS_RANGE_RATIO = 0.62;
-const FOCAL_DEADZONE = 0.14;
-const FOCUS_EXPONENT = 1.35;
-const MAX_PARALLAX_PX = 6;
-const MAX_SCALE_DROP = 0.024;
-// The company name uses the secondary palette. Let blur and scale carry
-// the depth effect without washing out that text on an unfocused card.
-const MAX_OPACITY_DROP = 0.06;
-const MAX_BLUR_PX = 1.1;
 const RETICLE_OFFSET_PX = 30;
 const MIN_BEAM_PCT = 4;
 
@@ -40,7 +30,6 @@ function collectEntries(root: HTMLElement): ExperienceEntry[] {
       item,
       card,
       node: item.querySelector<HTMLButtonElement>("[data-exp-node]"),
-      side: item.dataset.expSide === "left" ? "left" : "right",
       year: item.dataset.expYear || "",
     });
   }
@@ -83,33 +72,6 @@ function applyReticlePosition(
   reticle.style.transform = `translate3d(-50%, ${y.toFixed(1)}px, 0)`;
 }
 
-function applyCardFocus(
-  entry: ExperienceEntry,
-  cardCenter: number,
-  vpCenter: number,
-  vpHeight: number,
-  isFinePointer: boolean,
-): void {
-  const signedNorm = clamp(
-    (cardCenter - vpCenter) / (vpHeight * FOCUS_RANGE_RATIO),
-    -1,
-    1,
-  );
-  const norm = Math.abs(signedNorm);
-  const raw =
-    norm <= FOCAL_DEADZONE ? 0 : (norm - FOCAL_DEADZONE) / (1 - FOCAL_DEADZONE);
-  const eased = Math.pow(raw, FOCUS_EXPONENT);
-  const dir = entry.side === "left" ? -1 : 1;
-  const shiftY = isFinePointer ? signedNorm * MAX_PARALLAX_PX * dir : 0;
-  const scale = 1 - eased * MAX_SCALE_DROP;
-  const opacity = 1 - eased * MAX_OPACITY_DROP;
-  const blur = eased * MAX_BLUR_PX;
-
-  entry.card.style.transform = `translate3d(0, ${shiftY.toFixed(1)}px, 0) scale(${scale.toFixed(4)})`;
-  entry.card.style.opacity = opacity.toFixed(3);
-  entry.card.style.filter = blur > 0.05 ? `blur(${blur.toFixed(2)}px)` : "none";
-}
-
 /** Format a compact, locale-independent year label for the orbital reticle (e.g. "2025+", "2023–25", "2024"). */
 export function extractExperienceYear(date: string): string {
   const years = date.match(/(?:19|20)\d{2}/g);
@@ -131,7 +93,6 @@ export function extractExperienceYear(date: string): string {
  * Drive the V2.A staggered orbital scroll choreography on the Experience section:
  * - Continuous luminous spine beam tracking scroll progress between nodes
  * - Traveling orbital year reticle pinned to the active node on desktop
- * - Subtle asymmetric micro-parallax, depth scale, and soft lens blur outside focal band
  */
 export function setupExperienceScroll(
   root: HTMLElement,
@@ -158,14 +119,6 @@ export function setupExperienceScroll(
     );
   }
 
-  const clearCardTransforms = () => {
-    for (const entry of entries) {
-      entry.card.style.transform = "";
-      entry.card.style.opacity = "";
-      entry.card.style.filter = "";
-    }
-  };
-
   const setActiveState = (activeIdx: number) => {
     entries.forEach((entry, index) => {
       const active = index === activeIdx;
@@ -190,7 +143,6 @@ export function setupExperienceScroll(
   };
 
   if (matchesMedia("(prefers-reduced-motion: reduce)")) {
-    clearCardTransforms();
     if (beam) beam.style.height = "100%";
     setActiveState(hashTargetIndex());
     window.addEventListener(
@@ -203,7 +155,6 @@ export function setupExperienceScroll(
 
   const update = () => {
     const isDesktop = matchesMedia("(min-width: 768px)", true);
-    const isFinePointer = matchesMedia("(pointer: fine)");
     const vpHeight = window.innerHeight || 900;
     const vpCenter = vpHeight * FOCAL_ANCHOR_RATIO;
 
@@ -240,25 +191,13 @@ export function setupExperienceScroll(
 
     setActiveState(activeIdx);
 
-    if (!isDesktop) {
-      clearCardTransforms();
-      return;
-    }
+    if (!isDesktop) return;
 
     if (beam && spineRect) {
       applyBeamHeight(beam, spineRect, firstNodeRect, lastNodeRect, vpCenter);
     }
     if (reticle && timelineRect) {
       applyReticlePosition(reticle, timelineRect, activeNodeRect);
-    }
-    for (let i = 0; i < entries.length; i++) {
-      applyCardFocus(
-        entries[i],
-        cardCenters[i],
-        vpCenter,
-        vpHeight,
-        isFinePointer,
-      );
     }
   };
 

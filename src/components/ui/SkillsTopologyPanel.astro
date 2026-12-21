@@ -26,7 +26,7 @@ const initialConnections = new Set(initialNode.connections);
 >
   <div class="grid grid-cols-1 min-[560px]:grid-cols-[1fr_1.04fr] lg:grid-cols-[1.06fr_1fr] gap-3 md:gap-4 lg:gap-5 items-stretch min-[560px]:h-[520px] md:h-[540px] lg:h-[580px]">
     <!-- Left: Orbital Systems Graph (SVG) + Mobile Quick Pills -->
-    <div class="rounded-2xl border border-base-content/12 bg-base-200/60 min-[560px]:bg-base-200/45 min-[560px]:backdrop-blur-md p-2.5 md:p-3 lg:p-4 flex flex-col justify-between gap-2.5 lg:gap-3 min-[560px]:h-full min-h-0 overflow-hidden">
+    <div class="rounded-2xl border border-base-content/12 bg-base-200 p-2.5 md:p-3 lg:p-4 flex flex-col justify-between gap-2.5 lg:gap-3 min-[560px]:h-full min-h-0 overflow-hidden">
       <div class="relative flex-1 min-h-0 w-full max-h-[340px] min-[560px]:max-h-none flex items-center justify-center overflow-hidden rounded-xl border border-base-content/10 bg-base-100/40 p-1.5 lg:p-2">
         <svg
           class="w-full h-full max-h-full block select-none"
@@ -128,7 +128,7 @@ const initialConnections = new Set(initialNode.connections);
                     x={node.x}
                     y={node.y - 4}
                     text-anchor="middle"
-                    class="topo-node-count font-mono text-[20px] font-extrabold"
+                    class="topo-node-count text-[20px] font-extrabold"
                   >
                     {node.items.length}
                   </text>
@@ -136,7 +136,7 @@ const initialConnections = new Set(initialNode.connections);
                     x={node.x}
                     y={node.y + 14}
                     text-anchor="middle"
-                    class="topo-node-constellation font-mono text-[10px] font-semibold tracking-wider uppercase"
+                    class="topo-node-constellation text-[10px] font-semibold tracking-wider uppercase"
                   >
                     {node.constellation}
                   </text>
@@ -177,7 +177,7 @@ const initialConnections = new Set(initialNode.connections);
               }
               aria-pressed={isActive ? "true" : "false"}
               class:list={[
-                "px-2.5 py-1 rounded-full text-[11px] font-mono border transition-colors cursor-pointer",
+                "px-2.5 py-1 rounded-full text-[11px] border transition-colors cursor-pointer",
                 isActive
                   ? "bg-primary text-primary-content border-primary"
                   : isConnected
@@ -197,18 +197,18 @@ const initialConnections = new Set(initialNode.connections);
       data-topo-inspector
       role="region"
       aria-live="polite"
-      class="rounded-2xl border border-base-content/15 bg-base-200/75 min-[560px]:bg-base-200/55 min-[560px]:backdrop-blur-md p-3 md:p-4 lg:p-5 flex flex-col gap-2 md:gap-2.5 lg:gap-3 min-[560px]:h-full min-h-0 overflow-hidden"
+      class="rounded-2xl border border-base-content/15 bg-base-200 p-3 md:p-4 lg:p-5 flex flex-col gap-2 md:gap-2.5 lg:gap-3 min-[560px]:h-full min-h-0 overflow-hidden"
     >
       <div class="shrink-0 space-y-1 lg:space-y-1.5 border-b border-base-content/10 pb-2 lg:pb-2.5">
         <div class="flex items-center justify-between gap-2">
-          <span class="text-[11px] font-mono uppercase tracking-wider text-primary font-semibold">
+          <span class="text-[11px] uppercase tracking-wider text-primary font-semibold">
             {c.topoActiveDomain}
           </span>
           <span
             data-topo-constellation
-            class="badge badge-sm badge-outline font-mono text-[10px] border-primary/40"
+            class="badge badge-sm badge-outline text-[10px] border-primary/40"
           >
-            {initialNode.constellation} · ★ {initialNode.alpha}
+            {initialNode.constellation} ★ {initialNode.alpha}
           </span>
         </div>
         <h3
@@ -234,14 +234,14 @@ const initialConnections = new Set(initialNode.connections);
       <!-- Skills Chips & Search Evidence Action -->
       <div class="shrink-0 space-y-1.5">
         <div class="flex items-center justify-between gap-2">
-          <span class="text-[10px] font-mono uppercase tracking-wider text-base-content/60">
+          <span class="text-[10px] uppercase tracking-wider text-base-content/60">
             {t("experience.technologies")}
           </span>
           <a
             data-topo-evidence-link
             href={`/${lang}/search/?q=${encodeURIComponent(initialNode.name)}&evidence=1`}
             rel="nofollow"
-            class="text-[11px] font-mono text-primary hover:underline"
+            class="text-[11px] text-primary hover:underline"
           >
             {c.topoExploreEvidence} ↗
           </a>
@@ -251,7 +251,7 @@ const initialConnections = new Set(initialNode.connections);
             type="button"
             data-skill-filter=""
             aria-pressed="true"
-            class="px-2.5 py-0.5 rounded-full text-[11px] font-mono border border-primary bg-primary text-primary-content font-semibold cursor-pointer"
+            class="px-2.5 py-0.5 rounded-full text-[11px] border border-primary bg-primary text-primary-content font-semibold cursor-pointer"
           >
             {c.topoAllDomainSkills}
           </button>
@@ -260,7 +260,7 @@ const initialConnections = new Set(initialNode.connections);
               type="button"
               data-skill-filter={item}
               aria-pressed="false"
-              class="px-2.5 py-0.5 rounded-full text-[11px] font-mono border border-base-content/15 bg-base-200/70 text-base-content/85 hover:border-primary/45 cursor-pointer"
+              class="px-2.5 py-0.5 rounded-full text-[11px] border border-base-content/15 bg-base-200/70 text-base-content/85 hover:border-primary/45 cursor-pointer"
             >
               {item}
             </button>
@@ -270,7 +270,7 @@ const initialConnections = new Set(initialNode.connections);
 
       <!-- Coupled Domains Navigation -->
       <div class="shrink-0 space-y-1.5">
-        <span class="block text-[10px] font-mono uppercase tracking-wider text-base-content/60">
+        <span class="block text-[10px] uppercase tracking-wider text-base-content/60">
           {c.topoConnections}
         </span>
         <div data-topo-connections class="flex flex-wrap gap-1 lg:gap-1.5">
@@ -281,7 +281,7 @@ const initialConnections = new Set(initialNode.connections);
               <button
                 type="button"
                 data-topo-jump={neighbor.id}
-                class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-mono border border-base-content/15 bg-base-200/70 text-base-content/85 hover:border-primary/50 hover:text-primary cursor-pointer"
+                class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] border border-base-content/15 bg-base-200/70 text-base-content/85 hover:border-primary/50 hover:text-primary cursor-pointer"
               >
                 <span class="text-primary text-[10px]" aria-hidden="true">
                   ✦
@@ -296,13 +296,10 @@ const initialConnections = new Set(initialNode.connections);
       <!-- Verified Portfolio Projects (Compact 2-Col Scrollable Grid) -->
       <div class="flex-1 min-h-0 flex flex-col pt-2 border-t border-base-content/10">
         <div class="flex items-center justify-between gap-2 shrink-0 mb-2">
-          <span class="text-[10px] font-mono uppercase tracking-wider text-base-content/60">
+          <span class="text-[10px] uppercase tracking-wider text-base-content/60">
             {c.topoVerifiedProjects}
           </span>
-          <span
-            data-topo-project-count
-            class="badge badge-xs font-mono opacity-75"
-          >
+          <span data-topo-project-count class="badge badge-xs opacity-75">
             {initialNode.projects.length}
           </span>
         </div>
@@ -319,14 +316,8 @@ const initialConnections = new Set(initialNode.connections);
               >
                 <div>
                   <div class="flex items-center justify-between gap-2 mb-1">
-                    <span class="badge badge-xs badge-outline border-primary/40 text-primary font-mono text-[9.5px]">
+                    <span class="badge badge-xs badge-outline border-primary/40 text-primary text-[9.5px]">
                       {categoryLabels[project.category] || project.category}
-                    </span>
-                    <span
-                      aria-hidden="true"
-                      class="text-xs font-mono opacity-55 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all"
-                    >
-                      →
                     </span>
                   </div>
                   <div class="text-xs font-semibold text-base-content group-hover:text-primary transition-colors leading-snug line-clamp-1 mb-1.5">
@@ -335,7 +326,7 @@ const initialConnections = new Set(initialNode.connections);
                 </div>
                 <div class="flex flex-wrap gap-1">
                   {project.matchedSkills.slice(0, 3).map((matched) => (
-                    <span class="px-1.5 py-0.5 rounded text-[9.5px] font-mono bg-base-300/75 text-base-content/75">
+                    <span class="px-1.5 py-0.5 rounded text-[9.5px] bg-base-300/75 text-base-content/75">
                       {matched}
                     </span>
                   ))}
@@ -343,11 +334,7 @@ const initialConnections = new Set(initialNode.connections);
               </a>
             ))}
           </div>
-          <p
-            data-topo-empty
-            hidden
-            class="text-xs font-mono text-base-content/65"
-          >
+          <p data-topo-empty hidden class="text-xs text-base-content/65">
             {c.empty}
           </p>
         </div>

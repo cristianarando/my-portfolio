@@ -232,7 +232,7 @@ onPageLoad((signal) => {
             const startTime = performance.now();
             const step = (now: number) => {
               if (signal.aborted) return;
-              const elapsed = now - startTime;
+              const elapsed = Math.max(0, now - startTime);
               const progress = Math.min(1, elapsed / duration);
               const ease = 1 - Math.pow(1 - progress, 3);
               const current = Math.floor(ease * target);

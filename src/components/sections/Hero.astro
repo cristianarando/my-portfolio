@@ -14,30 +14,22 @@ const cvPath = SITE.cv[lang] || SITE.cv.en;
 
 <section
   id="home"
-  class="hero min-h-[calc(100vh-4rem)] bg-transparent relative overflow-hidden group/hero"
+  class="hero min-h-[calc(100vh-4rem)] bg-transparent relative overflow-hidden"
   style="--mouse-x: 50%; --mouse-y: 50%;"
 >
   <HeroCosmicSky />
 
   <div class="hero-content flex-col lg:flex-row gap-12 lg:gap-16 max-w-6xl w-full justify-between px-4 md:px-8 mx-auto z-10">
     <!-- Left Column: Text & CTAs -->
-    <div class="hero-intro flex flex-col gap-6 text-center lg:text-left max-w-xl w-full">
-      <div>
-        <div class="greeting inline-flex items-center gap-2 mb-3 justify-center lg:justify-start">
-          <span class="w-1.5 h-1.5 rounded-full bg-primary/80 animate-pulse"></span>
-          <span class="font-mono text-xs tracking-widest uppercase text-primary font-semibold block">
-            {t("home.hello")}
-          </span>
-        </div>
-        <h1 class="text-4xl sm:text-5xl lg:text-7xl font-extrabold tracking-tight drop-shadow-sm">
-          <span class="inline-block bg-linear-to-r from-primary via-neutral-content to-secondary bg-clip-text text-transparent drop-shadow-[0_0_10px_color-mix(in_oklch,var(--color-primary)_20%,transparent)]">
-            {t("home.name")}
-          </span>
+    <div class="hero-intro flex flex-col gap-4 text-center lg:text-left max-w-xl w-full">
+      <div class="space-y-2 lg:space-y-3">
+        <h1 class="text-4xl sm:text-5xl lg:text-[clamp(3.25rem,calc(12vw-4.25rem),4.5rem)] lg:leading-none font-bold text-primary">
+          {t("home.name")}
         </h1>
+        <p class="hero-role text-base sm:text-lg lg:text-2xl font-semibold opacity-90">
+          {t("home.subtitle")}
+        </p>
       </div>
-      <h2 class="text-base sm:text-lg lg:text-2xl font-semibold opacity-90">
-        {t("home.subtitle")}
-      </h2>
       <p class="text-xs md:text-sm opacity-75 leading-relaxed lg:border-l-2 lg:border-primary/20 lg:pl-4 lg:py-1">
         {t("home.tagline")}
       </p>
@@ -99,16 +91,12 @@ const cvPath = SITE.cv[lang] || SITE.cv.en;
       gap: var(--intro-gap);
       min-width: 0;
     }
-    .greeting {
-      display: flex;
-      margin-bottom: 2px;
-    }
     h1 {
       font-size: clamp(2.125rem, 9.25vw, 2.75rem);
       line-height: 1.12;
       overflow-wrap: anywhere;
     }
-    h2 {
+    .hero-role {
       font-size: 1rem;
       line-height: 1.35;
     }
@@ -140,7 +128,7 @@ const cvPath = SITE.cv[lang] || SITE.cv.en;
 
   /* The localized subtitle takes two lines on the smallest portrait phones. */
   @media (width < 24rem) and (height <= 48rem) {
-    .hero-intro h2:lang(ru) {
+    .hero-intro .hero-role:lang(ru) {
       font-size: 0.9375rem;
       line-height: 1.2;
     }
@@ -164,8 +152,10 @@ const cvPath = SITE.cv[lang] || SITE.cv.en;
     grid-template-columns: minmax(0, 1fr);
   }
 
-  h1:lang(ja) {
-    text-wrap: balance;
+  @media (width >= 64rem) {
+    h1:lang(ru) {
+      font-size: clamp(2.875rem, 5vw, 3.75rem);
+    }
   }
 
   @container landing (width < 24rem) {
@@ -203,7 +193,6 @@ const cvPath = SITE.cv[lang] || SITE.cv.en;
       .hero-intro h1 {
         font-size: 7cqi;
       }
-      .greeting,
       .hero-actions,
       .hero-intro :global(.hero-socials) {
         justify-content: center;

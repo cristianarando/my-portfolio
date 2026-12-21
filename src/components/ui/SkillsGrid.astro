@@ -35,7 +35,7 @@ const CARDINAL_TICKS = [
       class="sticky top-[92px] min-[560px]:top-20 md:top-24 space-y-3 md:space-y-4 lg:space-y-5"
     >
       <div class="flex flex-col items-center gap-2 lg:gap-2.5">
-        <div class="relative size-[84px] min-[560px]:size-24 md:size-28 lg:size-36 rounded-full border border-dashed border-base-content/20 bg-base-200/45 min-[560px]:backdrop-blur-md flex items-center justify-center">
+        <div class="relative size-[84px] min-[560px]:size-24 md:size-28 lg:size-36 rounded-full border border-dashed border-base-content/20 bg-base-200 flex items-center justify-center">
           <span
             class="absolute inset-2.5 md:inset-3 lg:inset-3.5 rounded-full border border-base-content/12 pointer-events-none"
             aria-hidden="true"
@@ -110,15 +110,12 @@ const CARDINAL_TICKS = [
           </div>
         </div>
 
-        <div class="font-mono text-[10px] md:text-[11px] lg:text-xs text-center flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 lg:gap-2">
+        <div class="text-[10px] md:text-[11px] lg:text-xs text-center flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 lg:gap-2">
           <span
             data-skills-radar-latin
             class="font-bold text-primary whitespace-nowrap"
           >
             ✦ {initialConst.latin}
-          </span>
-          <span class="text-base-content/40" aria-hidden="true">
-            ·
           </span>
           <span
             data-skills-radar-alpha
@@ -183,10 +180,10 @@ const CARDINAL_TICKS = [
             class="skills-sector scroll-mt-28 py-3 md:py-3.5 lg:py-6 first:pt-0.5 lg:first:pt-1 space-y-1.5 md:space-y-2 lg:space-y-3"
           >
             <div class="flex flex-wrap items-baseline justify-between gap-2">
-              <h3 class="font-mono text-[10px] md:text-[11px] lg:text-xs uppercase tracking-widest font-bold text-primary">
+              <h3 class="text-[10px] md:text-[11px] lg:text-xs uppercase tracking-widest font-bold text-primary">
                 {category.name}
               </h3>
-              <span class="hidden min-[560px]:inline font-mono text-[10px] md:text-[11px] lg:text-xs text-base-content/80">
+              <span class="hidden min-[560px]:inline text-[10px] md:text-[11px] lg:text-xs text-base-content/80">
                 ✦ {constellation.latin}
               </span>
             </div>
@@ -196,7 +193,7 @@ const CARDINAL_TICKS = [
                 <a
                   href={`/${lang}/search/?q=${encodeURIComponent(item)}&evidence=1`}
                   rel="nofollow"
-                  class="py-1 md:py-0.5 text-xs md:text-[13.5px] lg:text-base xl:text-lg font-semibold lg:font-bold tracking-tight text-base-content hover:text-primary hover:underline underline-offset-4 transition-colors"
+                  class="py-1 md:py-0.5 text-xs md:text-[13.5px] lg:text-sm xl:text-base font-normal text-base-content hover:text-primary hover:underline underline-offset-4 transition-colors"
                 >
                   {item}
                 </a>
@@ -214,23 +211,10 @@ const CARDINAL_TICKS = [
     display: none !important;
   }
 
-  .skills-sector {
-    will-change: transform, opacity, filter;
-    transform-origin: left center;
-  }
-
-  .skills-sector:hover,
-  .skills-sector:focus-within,
-  .skills-sector:target {
-    opacity: 1 !important;
-    filter: none !important;
-  }
-
   .skills-sector:target {
     outline: 1px solid var(--color-primary);
     outline-offset: 8px;
     border-radius: 0.75rem;
-    transform: none !important;
   }
 
   .skills-rail-beam {
@@ -266,7 +250,7 @@ const CARDINAL_TICKS = [
   }
 
   .skills-const-ripple {
-    animation: skills-const-ripple 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    animation: skills-const-ripple 0.6s ease-out;
   }
 
   @keyframes skills-chart-slew {
@@ -285,19 +269,12 @@ const CARDINAL_TICKS = [
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .skills-sector,
     .skills-radar-svg,
     .skills-const-ripple,
     .skills-rail-beam,
     .skills-rail-dot {
       animation: none !important;
       transition: none !important;
-    }
-
-    .skills-sector {
-      opacity: 1 !important;
-      filter: none !important;
-      transform: none !important;
     }
   }
 </style>

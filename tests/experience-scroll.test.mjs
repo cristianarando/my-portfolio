@@ -106,7 +106,7 @@ test("extractExperienceYear formats compact locale-independent year ranges acros
   assert.equal(extractExperienceYear("No year"), "");
 });
 
-test("setupExperienceScroll tracks active role, spine beam, year reticle, focus lens blur, and mobile reset", () => {
+test("setupExperienceScroll tracks active role, spine beam, and year reticle without fading or blurring text", () => {
   const dom = buildExperienceDom();
   let desktopMatches = true;
   const matchMediaFn = (query) => {
@@ -159,9 +159,14 @@ test("setupExperienceScroll tracks active role, spine beam, year reticle, focus 
     assert.equal(nodes[0].getAttribute("aria-current"), "step");
     assert.equal(nodes[1].getAttribute("aria-current"), "false");
     assert.equal(reticle.textContent, "2025+");
-    assert.equal(cards[0].style.filter, "none");
-    assert.match(cards[1].style.filter, /^blur\(/);
-    assert.ok(Number(cards[1].style.opacity) >= 0.94);
+    const assertStableText = () => {
+      for (const card of cards) {
+        assert.equal(card.style.filter, "");
+        assert.equal(card.style.opacity, "");
+        assert.equal(card.style.transform, "");
+      }
+    };
+    assertStableText();
 
     // Scroll down so Card 1 moves into center focus (~480px offset)
     scrollOffset = 480;
@@ -175,15 +180,11 @@ test("setupExperienceScroll tracks active role, spine beam, year reticle, focus 
     assert.equal(reticle.textContent, "2024");
     assert.match(reticle.style.transform, /translate3d\(-50%, /);
     assert.ok(parseFloat(beam.style.height) > 50);
-    assert.equal(cards[1].style.filter, "none");
-    assert.match(cards[0].style.filter, /^blur\(/);
+    assertStableText();
 
-    // Switching to mobile viewport clears inline transform/opacity/filter
     desktopMatches = false;
     dom.window.dispatchEvent(new dom.window.Event("resize"));
-    assert.equal(cards[0].style.transform, "");
-    assert.equal(cards[0].style.filter, "");
-    assert.equal(cards[1].style.opacity, "");
+    assertStableText();
 
     cleanup();
     controller.abort();

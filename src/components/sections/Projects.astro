@@ -15,27 +15,19 @@ const featuredProjects = PROJECTS.filter((p) => p.featured).slice(0, 3);
   id="projects"
   class="py-16 md:py-24 max-w-6xl mx-auto px-4 md:px-8 relative"
 >
-  <SectionHeading
-    subtitle={t("projects.subtitle")}
-    title={t("projects.title")}
-  />
+  <div class="flex flex-wrap items-baseline justify-between gap-3 mb-6">
+    <SectionHeading title={t("projects.title")} centered={false} class="mb-0" />
+    <a
+      href={getRelativeLocaleUrl(lang, "projects")}
+      class="link text-sm underline-offset-4"
+    >
+      {t("projects.viewAll")}
+    </a>
+  </div>
 
-  <!-- Grid de Tarjetas -->
   <div class="grid grid-cols-1 gap-3.5 catalog:grid-cols-3 catalog:gap-6">
     {featuredProjects.map((project) => (
       <ProjectCard project={project} tabletRow />
     ))}
-  </div>
-
-  <div class="text-center mt-10">
-    <a
-      href={getRelativeLocaleUrl(lang, "projects")}
-      class="btn btn-ghost border border-base-content/10 hover:border-primary/30 group"
-    >
-      {t("projects.viewAll")}{" "}
-      <span class="group-hover:translate-x-1 transition-transform inline-block ml-1">
-        &rarr;
-      </span>
-    </a>
   </div>
 </section>

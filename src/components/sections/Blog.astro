@@ -1,5 +1,5 @@
 ---
-import { isPublished } from "@utils/blog";
+import { getReadTime, isPublished } from "@utils/blog";
 import { getCollection } from "astro:content";
 import { getRelativeLocaleUrl } from "astro:i18n";
 import { useTranslations } from "../../i18n/utils";
@@ -28,7 +28,7 @@ if (featuredBlogPosts.length === 0 && sortedPosts.length > 0) {
   featuredBlogPosts.push(sortedPosts[0]);
 }
 
-// Recent posts excluding the featured ones, up to 3 cards
+// Recent posts excluding the featured ones, up to 3 entries
 const featuredIds = new Set(featuredBlogPosts.map((p) => p.id));
 const recentBlogPosts = sortedPosts
   .filter((p) => !featuredIds.has(p.id))
@@ -36,7 +36,7 @@ const recentBlogPosts = sortedPosts
 ---
 
 <section id="blog" class="py-16 md:py-24 max-w-6xl mx-auto px-4 md:px-8">
-  <SectionHeading subtitle={t("blog.subtitle")} title={t("blog.title")} />
+  <SectionHeading title={t("blog.title")} centered={false} />
 
   <div class="space-y-3.5 catalog:space-y-8">
     {featuredBlogPosts.length > 0 && (
@@ -44,18 +44,14 @@ const recentBlogPosts = sortedPosts
         {featuredBlogPosts.length > 1 && (
           <div class="flex items-center justify-between pb-3 text-xs border-b border-base-300/40 mb-1">
             <div class="flex items-center gap-2">
-              <span class="relative flex h-2 w-2">
-                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
-                <span class="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
-              </span>
-              <span class="font-mono text-xs uppercase tracking-wider text-base-content font-semibold">
+              <span class="text-xs uppercase tracking-wider text-base-content font-semibold">
                 {t("blog.featured")}
               </span>
-              <span class="text-base-content font-mono" aria-hidden="true">
+              <span class="text-base-content" aria-hidden="true">
                 /
               </span>
               <span
-                class="font-mono text-xs text-base-content"
+                class="text-xs text-base-content"
                 id="carousel-counter"
                 aria-live="polite"
               >
@@ -140,30 +136,50 @@ const recentBlogPosts = sortedPosts
     )}
 
     {recentBlogPosts.length > 0 && (
-      <div
-        class:list={[
-          "grid grid-cols-1 gap-3 catalog:gap-6",
-          recentBlogPosts.length === 1 && "max-w-xl mx-auto",
-          recentBlogPosts.length === 2 && "catalog:grid-cols-2",
-          recentBlogPosts.length >= 3 && "catalog:grid-cols-3",
-        ]}
-      >
-        {recentBlogPosts.map((post) => (
-          <BlogCard post={post} />
+      <ul class="divide-y divide-base-content/15 border-y border-base-content/15">
+        {recentBlogPosts.map(({ data, body }) => (
+          <li class="py-5 md:py-6 grid md:grid-cols-[12rem_1fr] gap-2 md:gap-6">
+            <div class="flex flex-wrap md:flex-col gap-x-4 gap-y-1 text-xs text-base-content/75 md:pt-1">
+              <time datetime={data.date.toISOString()}>
+                {new Intl.DateTimeFormat(lang, {
+                  dateStyle: "medium",
+                  timeZone: "UTC",
+                }).format(data.date)}
+              </time>
+              <span>
+                {getReadTime(body, data.lang)} {t("blog.readTime")}
+              </span>
+            </div>
+            <div>
+              <h3 class="text-lg md:text-xl font-bold leading-snug">
+                <a
+                  href={getRelativeLocaleUrl(lang, `blog/${data.slug}`)}
+                  class="hover:underline underline-offset-4"
+                >
+                  {data.title}
+                </a>
+              </h3>
+              <p class="mt-1.5 text-sm leading-relaxed opacity-80">
+                {data.description}
+              </p>
+              <ul class="flex flex-wrap gap-x-3 gap-y-1 mt-2 text-xs text-base-content/70">
+                {data.tags.map((tag) => (
+                  <li>{tag}</li>
+                ))}
+              </ul>
+            </div>
+          </li>
         ))}
-      </div>
+      </ul>
     )}
   </div>
 
-  <div class="text-center mt-10">
+  <div class="mt-6">
     <a
       href={getRelativeLocaleUrl(lang, "blog")}
-      class="btn btn-ghost border border-base-content/10 hover:border-primary/30 group"
+      class="link text-sm underline-offset-4"
     >
-      {t("blog.viewAll")}{" "}
-      <span class="group-hover:translate-x-1 transition-transform inline-block ml-1">
-        &rarr;
-      </span>
+      {t("blog.viewAll")}
     </a>
   </div>
 </section>

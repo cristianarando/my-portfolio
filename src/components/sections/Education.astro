@@ -22,10 +22,7 @@ const localizedLanguages = getLanguagesForLang(lang);
   id="education"
   class="py-16 md:py-24 max-w-6xl mx-auto px-4 md:px-8 relative"
 >
-  <SectionHeading
-    subtitle={t("education.subtitle")}
-    title={t("education.title")}
-  />
+  <SectionHeading title={t("education.title")} />
 
   <!-- Main Radio-based CSS Tabs -->
   <div class="tabs tabs-bordered justify-center w-full">
@@ -33,11 +30,11 @@ const localizedLanguages = getLanguagesForLang(lang);
     <input
       type="radio"
       name="edu_tabs"
-      class="tab text-sm font-semibold text-nowrap"
+      class="tab text-xs sm:text-sm font-semibold text-center checked:shadow-[inset_0_-2px_currentColor]"
       aria-label={t("education.tabAcademic")}
       checked="checked"
     />
-    <div class="tab-content bg-base-200/85 md:bg-base-200/35 md:backdrop-blur-md border border-base-content/10 rounded-b-2xl p-6 space-y-6 mt-4 relative overflow-hidden">
+    <div class="tab-content border-x-0 border-b-0 border-t border-base-content/15 divide-y divide-base-content/15 mt-4">
       {academicEducation.map((item) => (
         <AcademicCard item={item} />
       ))}
@@ -47,10 +44,10 @@ const localizedLanguages = getLanguagesForLang(lang);
     <input
       type="radio"
       name="edu_tabs"
-      class="tab text-sm font-semibold text-nowrap"
+      class="tab text-xs sm:text-sm font-semibold text-center checked:shadow-[inset_0_-2px_currentColor]"
       aria-label={t("education.tabCerts")}
     />
-    <div class="tab-content bg-base-200/85 md:bg-base-200/35 md:backdrop-blur-md border border-base-content/10 rounded-b-2xl p-6 space-y-6 mt-4 relative overflow-hidden">
+    <div class="tab-content border-x-0 border-b-0 border-t border-base-content/15 pt-6 space-y-6 mt-4 relative overflow-hidden">
       <!-- Category Filter Pills -->
       <div
         id="credentials"
@@ -101,10 +98,10 @@ const localizedLanguages = getLanguagesForLang(lang);
     <input
       type="radio"
       name="edu_tabs"
-      class="tab text-sm font-semibold text-nowrap"
+      class="tab text-xs sm:text-sm font-semibold text-center checked:shadow-[inset_0_-2px_currentColor]"
       aria-label={t("education.tabLanguages")}
     />
-    <div class="tab-content bg-base-200/85 md:bg-base-200/35 md:backdrop-blur-md border border-base-content/10 rounded-b-2xl p-6 mt-4 relative overflow-hidden">
+    <div class="tab-content border-x-0 border-b-0 border-t border-base-content/15 pt-6 mt-4 relative overflow-hidden">
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-2xl mx-auto">
         {localizedLanguages.map((item) => (
           <LanguageCard item={item} />
@@ -113,6 +110,20 @@ const localizedLanguages = getLanguagesForLang(lang);
     </div>
   </div>
 </section>
+
+<style>
+  /* Allow multi-word tab names to wrap before the entire tab changes rows. */
+  @media (width < 40rem) {
+    .tabs > .tab {
+      flex: 1 1 min-content;
+      min-width: min-content;
+      height: auto;
+      min-height: 2.75rem;
+      padding: 0.5rem 0.25rem;
+      white-space: normal;
+    }
+  }
+</style>
 
 <script>
   import { onPageLoad } from "../../scripts/page-lifecycle";
