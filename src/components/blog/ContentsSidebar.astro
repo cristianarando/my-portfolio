@@ -1,0 +1,25 @@
+---
+import type { ComponentProps } from "astro/types";
+import ContentsList from "./ContentsList.astro";
+interface Props {
+  headings: ComponentProps<typeof ContentsList>["headings"];
+  title: string;
+  label: string;
+}
+const { headings, title, label } = Astro.props;
+---
+
+{headings.length > 0 && (
+  <aside id="article-toc" class="hidden lg:block sticky top-24">
+    <div class="border-t border-base-content/20 pt-5">
+      <h2 class="text-xs uppercase tracking-[.16em] opacity-60 mb-5">
+        {title}
+      </h2>
+      <ContentsList id="desktop-toc" headings={headings} label={label} />
+    </div>
+  </aside>
+)}
+<script>
+  import { initTableOfContents } from "../../scripts/toc";
+  initTableOfContents();
+</script>

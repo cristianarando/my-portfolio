@@ -1,11 +1,12 @@
 ---
-import { isPublished } from "@utils/blog";
+import { isPublished, getReadTime } from "@utils/blog";
 import type { CollectionEntry } from "astro:content";
 import { render, getCollection } from "astro:content";
 import { getRelativeLocaleUrl } from "astro:i18n";
 import { useTranslations } from "@i18n/utils";
-import { getReadTime } from "@utils/blog";
+
 import { Image } from "astro:assets";
+import ContentsSidebar from "@components/blog/ContentsSidebar.astro";
 import ContentsList from "./ContentsList.astro";
 import ReaderTools from "./ReaderTools.astro";
 import SeriesNavigation from "./SeriesNavigation.astro";
@@ -17,7 +18,6 @@ import BlogCard from "@components/ui/cards/BlogCard.astro";
 // SVGs
 import CalendarIcon from "@assets/icons/calendar.svg";
 import ClockIcon from "@assets/icons/clock.svg";
-import ListIcon from "@assets/icons/list.svg";
 
 interface Props {
   post: CollectionEntry<"blog">;
@@ -25,8 +25,8 @@ interface Props {
 
 const { post } = Astro.props;
 const { lang } = Astro.locals;
-const langCode = lang;
-const t = useTranslations(langCode);
+const readTime = getReadTime(post.body, post.data.lang);
+const t = useTranslations(lang);
 const c = featureCopy(lang);
 
 // Render markdown content and retrieve headings
@@ -138,7 +138,7 @@ const formattedDate = new Intl.DateTimeFormat(lang, {
         <span class="flex items-center gap-1.5">
           <ClockIcon class="w-4 h-4 opacity-75" />
           <span>
-            {getReadTime(post.body, post.data.lang)} {t("blog.readTime")}
+            {readTime} {t("blog.readTime")}
           </span>
         </span>
       </div>
@@ -225,71 +225,39 @@ const formattedDate = new Intl.DateTimeFormat(lang, {
       <Giscus />
     </div>
 
-    <!-- Right Column: Sidebar Table of Contents (Desktop only) -->
-    {tocHeadings.length > 0 && (
-      <aside id="article-toc" class="hidden lg:block sticky top-24">
-        <div class="border-t border-base-content/20 pt-5">
-          <h2 class="text-xs uppercase tracking-[.16em] opacity-60 mb-5">
-            {c.contents}
-          </h2>
-          <ContentsList
-            id="desktop-toc"
-            headings={tocHeadings}
-            label={t("blog.toc")}
-          />
-        </div>
-      </aside>
-    )}
+    <ContentsSidebar
+      headings={tocHeadings}
+      title={c.contents}
+      label={t("blog.toc")}
+    />
   </div>
 
-  <!-- Mobile TOC Floating Action Button (FAB) and Dialog Modal -->
   {tocHeadings.length > 0 && (
-    <>
-      <button
-        id="toc-fab"
-        class="btn btn-circle btn-primary fixed bottom-6 right-6 lg:hidden shadow-lg z-40"
-        aria-controls="toc_modal"
-        aria-haspopup="dialog"
-        aria-label={t("blog.toc")}
-      >
-        <ListIcon class="w-5 h-5" />
-      </button>
-
-      <dialog
-        aria-labelledby="toc-title"
-        id="toc_modal"
-        class="modal toc-modal"
-      >
-        <div class="modal-box toc-paper bg-base-100 text-base-content">
-          <div class="flex justify-between items-center gap-4 mb-8">
-            <span class="text-[10px] uppercase tracking-[.2em] opacity-50">
-              {getReadTime(post.body, post.data.lang)} {t("blog.readTime")}
-            </span>
-            <form method="dialog">
-              <button
-                class="btn btn-ghost btn-circle btn-sm"
-                aria-label={t("blog.close")}
-              >
-                <span aria-hidden="true">✕</span>
-              </button>
-            </form>
-          </div>
-          <h2
-            id="toc-title"
-            class="font-serif text-lg md:text-xl font-bold mb-3"
-          >
-            {c.contents}
-          </h2>
-          <p class="text-xs leading-relaxed opacity-55 mb-8">
-            {post.data.title}
-          </p>
-          <ContentsList headings={tocHeadings} label={t("blog.toc")} />
+    <dialog aria-labelledby="toc-title" id="toc_modal" class="modal toc-modal">
+      <div class="modal-box toc-paper bg-base-100 text-base-content">
+        <div class="flex justify-between items-center gap-4 mb-8">
+          <span class="text-[10px] uppercase tracking-[.2em] opacity-50">
+            {readTime} {t("blog.readTime")}
+          </span>
+          <form method="dialog">
+            <button
+              class="btn btn-ghost btn-circle btn-sm"
+              aria-label={t("blog.close")}
+            >
+              <span aria-hidden="true">✕</span>
+            </button>
+          </form>
         </div>
-        <form method="dialog" class="modal-backdrop">
-          <button>{t("blog.close")}</button>
-        </form>
-      </dialog>
-    </>
+        <h2 id="toc-title" class="font-serif text-lg md:text-xl font-bold mb-3">
+          {c.contents}
+        </h2>
+        <p class="text-xs leading-relaxed opacity-55 mb-8">{post.data.title}</p>
+        <ContentsList headings={tocHeadings} label={t("blog.toc")} />
+      </div>
+      <form method="dialog" class="modal-backdrop">
+        <button>{t("blog.close")}</button>
+      </form>
+    </dialog>
   )}
 
   <!-- Related Posts Section -->
@@ -332,17 +300,3 @@ const formattedDate = new Intl.DateTimeFormat(lang, {
     }
   }
 </style>
-
-<script>
-  import { onPageLoad } from "../../scripts/page-lifecycle";
-  import { initTableOfContents } from "../../scripts/toc";
-
-  initTableOfContents();
-
-  onPageLoad((signal) => {
-    const dialog = document.querySelector<HTMLDialogElement>("#toc_modal");
-    document
-      .getElementById("toc-fab")
-      ?.addEventListener("click", () => dialog?.showModal(), { signal });
-  });
-</script>

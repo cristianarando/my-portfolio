@@ -11,6 +11,7 @@ import { getArchitectureFlow } from "../../data/architecture-flows";
 import { getProjectTelemetry } from "../../data/project-telemetry";
 import type { Project } from "../../types";
 import { Image } from "astro:assets";
+import ContentsSidebar from "@components/blog/ContentsSidebar.astro";
 import ContentsList from "../blog/ContentsList.astro";
 import ReaderTools from "../blog/ReaderTools.astro";
 import ShareButtons from "../blog/ShareButtons.astro";
@@ -309,25 +310,23 @@ const tocHeadings = [
       </div>
     </div>
 
-    <!-- Right Column: Sidebar Table of Contents (Desktop only) -->
-    <aside id="article-toc" class="hidden lg:block sticky top-24">
-      <div class="border-t border-base-content/20 pt-5">
-        <h2 class="text-xs uppercase tracking-[.16em] opacity-60 mb-5">
-          {c.contents}
-        </h2>
-        <ContentsList
-          id="desktop-toc"
-          headings={tocHeadings}
-          label={t("blog.toc")}
-        />
-      </div>
-    </aside>
+    <ContentsSidebar
+      headings={tocHeadings}
+      title={c.contents}
+      label={t("blog.toc")}
+    />
   </div>
 
   <!-- Mobile TOC Dialog Modal -->
-  <dialog id="toc_modal" class="modal modal-bottom sm:modal-middle">
+  <dialog
+    aria-labelledby="toc-title"
+    id="toc_modal"
+    class="modal modal-bottom sm:modal-middle"
+  >
     <div class="modal-box">
-      <h3 class="font-bold text-lg mb-4">{t("blog.toc")}</h3>
+      <h3 id="toc-title" class="font-bold text-lg mb-4">
+        {t("blog.toc")}
+      </h3>
       <ContentsList
         id="mobile-toc"
         headings={tocHeadings}
@@ -335,7 +334,9 @@ const tocHeadings = [
       />
       <div class="modal-action">
         <form method="dialog">
-          <button class="btn btn-sm btn-ghost">✕</button>
+          <button aria-label={c.close} class="btn btn-sm btn-ghost">
+            ✕
+          </button>
         </form>
       </div>
     </div>
@@ -344,9 +345,3 @@ const tocHeadings = [
     </form>
   </dialog>
 </main>
-
-<script>
-  import { initTableOfContents } from "../../scripts/toc";
-
-  initTableOfContents();
-</script>

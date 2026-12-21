@@ -82,6 +82,7 @@ const { title } = Astro.props;
         id="reader-contents"
         class="reader-action"
         aria-controls="toc_modal"
+        aria-haspopup="dialog"
       >
         <ListIcon aria-hidden="true" />
         <span>{c.contents}</span>
@@ -346,9 +347,6 @@ const { title } = Astro.props;
   }
   #article-grid > div {
     min-width: 0;
-  }
-  body:has(#reader-tools) #toc-fab {
-    display: none;
   }
   body:has(#reader-tools) #main-content {
     padding-bottom: 7rem;

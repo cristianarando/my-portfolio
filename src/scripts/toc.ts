@@ -48,41 +48,16 @@ export function initTableOfContents() {
           headingStates.set(entry.target.id, entry.isIntersecting);
         });
 
-        // Determine which heading is active
-        // 1. Get all currently intersecting headings
-        const intersectingHeadings = headings.filter((h) =>
-          headingStates.get(h.id),
-        );
-
-        let activeId: string | null = null;
-
-        if (intersectingHeadings.length > 0) {
-          // If there are intersecting headings, the first one in document order is active
-          activeId = intersectingHeadings[0].id;
-        } else {
-          // If none are intersecting, find the last one that is above the viewport
-          const scrolledPast = headings.filter((h) => {
-            const rect = h.getBoundingClientRect();
-            return rect.top < 100; // Matches the top margin offset
-          });
-          if (scrolledPast.length > 0) {
-            activeId = scrolledPast[scrolledPast.length - 1].id;
-          }
-        }
-
-        // Update the active classes
-        if (activeId) {
-          allTocLinks.forEach((link) => {
-            const href = link.getAttribute("href");
-            if (href === `#${activeId}`) {
-              link.classList.add("toc-active");
-              link.setAttribute("aria-current", "location");
-            } else {
-              link.classList.remove("toc-active");
-              link.removeAttribute("aria-current");
-            }
-          });
-        }
+        // Prefer the first visible heading, otherwise keep the last one above the viewport.
+        const active =
+          headings.find((h) => headingStates.get(h.id)) ??
+          headings.findLast((h) => h.getBoundingClientRect().top < 100);
+        allTocLinks.forEach((link) => {
+          const selected = !!active && fragmentId(link.hash) === active.id;
+          link.classList.toggle("toc-active", selected);
+          if (selected) link.setAttribute("aria-current", "location");
+          else link.removeAttribute("aria-current");
+        });
       },
       { rootMargin: "-95px 0px -70% 0px", threshold: 0 },
     );
