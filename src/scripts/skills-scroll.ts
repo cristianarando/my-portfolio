@@ -1,4 +1,10 @@
-import { scrollBehavior } from "./page-lifecycle.ts";
+import {
+  clamp,
+  closestToAnchor,
+  trackViewport,
+  viewportAnchor,
+} from "./scroll-tracking.ts";
+import { fragmentId, scrollBehavior } from "./page-lifecycle.ts";
 
 interface SkillsSectorEntry {
   element: HTMLElement;
@@ -8,12 +14,7 @@ interface SkillsSectorEntry {
   radarSvg: SVGElement | null;
 }
 
-const FOCAL_ANCHOR_RATIO = 0.48;
 const MIN_BEAM_PCT = 8;
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.max(min, Math.min(max, value));
-}
 
 function collectSectors(panel: HTMLElement): SkillsSectorEntry[] {
   const railBtns = new Map<string, HTMLButtonElement>();
@@ -121,9 +122,7 @@ export function setupSkillsScroll(
         setActiveState(index);
         scrollingToIndex = null;
         if (rect.height > 0 && typeof window.scrollTo === "function") {
-          const vpHeight = window.innerHeight || 900;
-          const delta =
-            rect.top + rect.height * 0.5 - vpHeight * FOCAL_ANCHOR_RATIO;
+          const delta = rect.top + rect.height * 0.5 - viewportAnchor();
           // Keep the chosen constellation visible throughout a smooth jump.
           if (
             behavior === "smooth" &&
@@ -144,48 +143,16 @@ export function setupSkillsScroll(
     );
   });
 
-  const update = () => {
-    if (panel.hidden) return;
-
-    const vpHeight = window.innerHeight || 900;
-    const vpCenter = vpHeight * FOCAL_ANCHOR_RATIO;
-
-    // Batch all layout reads before any DOM writes to avoid layout thrashing.
-    const distances = sectors.map((sector) => {
-      const rect = sector.element.getBoundingClientRect();
-      return Math.abs(rect.top + rect.height * 0.5 - vpCenter);
-    });
-
-    let activeIdx = 0;
-    for (let i = 1; i < distances.length; i++) {
-      if (distances[i] < distances[activeIdx]) activeIdx = i;
-    }
-
-    setActiveState(scrollingToIndex ?? activeIdx);
-  };
-
-  let rafId = 0;
-  const cancelPending = () => {
-    if (rafId && typeof cancelAnimationFrame === "function") {
-      cancelAnimationFrame(rafId);
-      rafId = 0;
-    }
-  };
-
-  const scheduleUpdate = () => {
-    if (rafId || signal.aborted || panel.hidden) return;
-    if (typeof requestAnimationFrame === "function") {
-      let ranSynchronously = false;
-      const handle = requestAnimationFrame(() => {
-        ranSynchronously = true;
-        rafId = 0;
-        if (!signal.aborted && !panel.hidden) update();
-      });
-      if (!ranSynchronously) rafId = handle;
-    } else {
-      update();
-    }
-  };
+  const elements = sectors.map((sector) => sector.element);
+  const { schedule: scheduleUpdate, cancel: cancelPending } = trackViewport(
+    signal,
+    () => {
+      if (!panel.hidden)
+        setActiveState(
+          scrollingToIndex ?? closestToAnchor(elements, viewportAnchor()),
+        );
+    },
+  );
 
   let observer: MutationObserver | null = null;
   if (typeof MutationObserver === "function") {
@@ -206,8 +173,6 @@ export function setupSkillsScroll(
     observer = null;
   };
 
-  window.addEventListener("scroll", scheduleUpdate, { passive: true, signal });
-  window.addEventListener("resize", scheduleUpdate, { passive: true, signal });
   document.addEventListener(
     "scrollend",
     () => {
@@ -220,7 +185,7 @@ export function setupSkillsScroll(
 
   const syncFromHash = () => {
     scrollingToIndex = null;
-    const id = window.location.hash.slice(1);
+    const id = fragmentId(window.location.hash);
     const index = sectors.findIndex((sector) => sector.element.id === id);
     if (index >= 0) setActiveState(index);
     else scheduleUpdate();

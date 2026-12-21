@@ -22,3 +22,13 @@ export function scrollBehavior(): ScrollBehavior {
     ? "instant"
     : "smooth";
 }
+
+/** Malformed percent escapes in external fragments should not break page setup. */
+export function fragmentId(hash: string) {
+  const id = hash.slice(1);
+  try {
+    return decodeURIComponent(id);
+  } catch {
+    return id;
+  }
+}

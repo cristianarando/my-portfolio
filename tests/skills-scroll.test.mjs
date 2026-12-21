@@ -3,67 +3,7 @@ import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
 import { setupSkillsScroll } from "../src/scripts/skills-scroll.ts";
 
-async function withDomGlobals(dom, matchMediaFn, fn) {
-  const originalGlobals = new Map();
-  for (const key of [
-    "window",
-    "document",
-    "location",
-    "matchMedia",
-    "requestAnimationFrame",
-    "cancelAnimationFrame",
-    "MutationObserver",
-  ]) {
-    originalGlobals.set(key, Object.getOwnPropertyDescriptor(globalThis, key));
-  }
-
-  Object.defineProperty(dom.window, "matchMedia", {
-    configurable: true,
-    value: matchMediaFn,
-  });
-
-  Object.defineProperty(globalThis, "window", {
-    configurable: true,
-    value: dom.window,
-  });
-  Object.defineProperty(globalThis, "document", {
-    configurable: true,
-    value: dom.window.document,
-  });
-  Object.defineProperty(globalThis, "location", {
-    configurable: true,
-    value: dom.window.location,
-  });
-  Object.defineProperty(globalThis, "matchMedia", {
-    configurable: true,
-    value: matchMediaFn,
-  });
-  Object.defineProperty(globalThis, "MutationObserver", {
-    configurable: true,
-    value: dom.window.MutationObserver,
-  });
-  Object.defineProperty(globalThis, "requestAnimationFrame", {
-    configurable: true,
-    value: (cb) => {
-      cb(0);
-      return 1;
-    },
-  });
-  Object.defineProperty(globalThis, "cancelAnimationFrame", {
-    configurable: true,
-    value: () => {},
-  });
-
-  try {
-    return await fn();
-  } finally {
-    dom.window.close();
-    for (const [key, descriptor] of originalGlobals) {
-      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
-      else delete globalThis[key];
-    }
-  }
-}
+import { withDomGlobals } from "./scroll-dom.mjs";
 
 function buildSkillsDom(url = "https://example.test/en/") {
   return new JSDOM(

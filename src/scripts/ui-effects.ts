@@ -30,7 +30,7 @@ function getStorage(): Storage | null {
   return null;
 }
 
-function prefersReducedMotion(): boolean {
+export function prefersReducedMotion(): boolean {
   try {
     return (
       typeof window !== "undefined" &&

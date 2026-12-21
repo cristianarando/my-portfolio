@@ -1,4 +1,4 @@
-import { onPageLoad, scrollBehavior } from "./page-lifecycle";
+import { fragmentId, onPageLoad, scrollBehavior } from "./page-lifecycle";
 
 /**
  * Initializes table of contents interactions:
@@ -14,9 +14,7 @@ export function initTableOfContents() {
         link.addEventListener(
           "click",
           (event) => {
-            const target = document.getElementById(
-              decodeURIComponent(link.hash.slice(1)),
-            );
+            const target = document.getElementById(fragmentId(link.hash));
             if (!target) return;
             event.preventDefault();
             dialog.close();

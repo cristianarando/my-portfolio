@@ -1,4 +1,10 @@
-import { scrollBehavior } from "./page-lifecycle.ts";
+import {
+  clamp,
+  closestToAnchor,
+  trackViewport,
+  viewportAnchor,
+} from "./scroll-tracking.ts";
+import { fragmentId, scrollBehavior } from "./page-lifecycle.ts";
 
 interface ExperienceEntry {
   item: HTMLElement;
@@ -7,13 +13,8 @@ interface ExperienceEntry {
   year: string;
 }
 
-const FOCAL_ANCHOR_RATIO = 0.48;
 const RETICLE_OFFSET_PX = 30;
 const MIN_BEAM_PCT = 4;
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.max(min, Math.min(max, value));
-}
 
 function matchesMedia(query: string, fallback = false): boolean {
   return typeof window.matchMedia === "function"
@@ -119,7 +120,11 @@ export function setupExperienceScroll(
     );
   }
 
+  let lastActive = -1;
+  const cards = entries.map((entry) => entry.card);
   const setActiveState = (activeIdx: number) => {
+    if (activeIdx === lastActive) return;
+    lastActive = activeIdx;
     entries.forEach((entry, index) => {
       const active = index === activeIdx;
       entry.item.dataset.active = String(active);
@@ -133,10 +138,7 @@ export function setupExperienceScroll(
   };
 
   const hashTargetIndex = (): number => {
-    const hashId =
-      typeof location !== "undefined" && location.hash
-        ? decodeURIComponent(location.hash.slice(1))
-        : "";
+    const hashId = fragmentId(window.location.hash);
     if (!hashId) return 0;
     const matched = entries.findIndex((entry) => entry.item.id === hashId);
     return matched >= 0 ? matched : 0;
@@ -155,25 +157,8 @@ export function setupExperienceScroll(
 
   const update = () => {
     const isDesktop = matchesMedia("(min-width: 768px)", true);
-    const vpHeight = window.innerHeight || 900;
-    const vpCenter = vpHeight * FOCAL_ANCHOR_RATIO;
-
-    // Batch all layout reads before performing any DOM writes to avoid thrashing.
-    const cardCenters = entries.map((entry) => {
-      const rect = entry.card.getBoundingClientRect();
-      return rect.top + rect.height * 0.5;
-    });
-
-    let activeIdx = 0;
-    let bestDist = Infinity;
-    for (let i = 0; i < cardCenters.length; i++) {
-      const dist = Math.abs(cardCenters[i] - vpCenter);
-      if (dist < bestDist) {
-        bestDist = dist;
-        activeIdx = i;
-      }
-    }
-
+    const vpCenter = viewportAnchor();
+    const activeIdx = closestToAnchor(cards, vpCenter);
     const spineRect =
       isDesktop && spine && beam ? spine.getBoundingClientRect() : null;
     const firstNodeRect = isDesktop
@@ -201,34 +186,11 @@ export function setupExperienceScroll(
     }
   };
 
-  let rafId = 0;
-  const cancelPending = () => {
-    if (rafId && typeof cancelAnimationFrame === "function") {
-      cancelAnimationFrame(rafId);
-      rafId = 0;
-    }
-  };
-
-  const scheduleUpdate = () => {
-    if (rafId || signal.aborted) return;
-    if (typeof requestAnimationFrame === "function") {
-      let ranSynchronously = false;
-      const handle = requestAnimationFrame(() => {
-        ranSynchronously = true;
-        rafId = 0;
-        if (!signal.aborted) update();
-      });
-      if (!ranSynchronously) rafId = handle;
-    } else {
-      update();
-    }
-  };
-
-  window.addEventListener("scroll", scheduleUpdate, { passive: true, signal });
-  window.addEventListener("resize", scheduleUpdate, { passive: true, signal });
+  const { schedule: scheduleUpdate, cancel: cancelPending } = trackViewport(
+    signal,
+    update,
+  );
   window.addEventListener("hashchange", scheduleUpdate, { signal });
-  signal.addEventListener("abort", cancelPending, { once: true });
-
   update();
   scheduleUpdate();
 

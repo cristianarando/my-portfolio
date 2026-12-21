@@ -1,15 +1,11 @@
 import type { ArchitectureScenario } from "../data/architecture-flows";
-import { playUiTick, scrambleElement } from "./ui-effects.ts";
+import {
+  prefersReducedMotion,
+  playUiTick,
+  scrambleElement,
+} from "./ui-effects.ts";
 
 const TRACE_INTERVAL_MS = 3200;
-
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== "undefined" &&
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
-}
 
 function animatePanelRefresh(panel: HTMLElement | null): void {
   if (!panel || prefersReducedMotion() || typeof panel.animate !== "function") {

@@ -3,15 +3,11 @@ import type {
   SkillsTopology,
   TopologyNode,
 } from "../data/skills-topology";
-import { playUiTick, scrambleElement } from "./ui-effects.ts";
-
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== "undefined" &&
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
-}
+import {
+  prefersReducedMotion,
+  playUiTick,
+  scrambleElement,
+} from "./ui-effects.ts";
 
 function isFineHoverPointer(): boolean {
   return (
