@@ -2,16 +2,9 @@
 import { useTranslations } from "../../i18n/utils";
 import { extractExperienceYear } from "../../scripts/experience-scroll";
 
-interface Props {
-  id?: string;
+import type { ExperienceItem } from "@types";
+interface Props extends ExperienceItem {
   index: number;
-  title: string;
-  company: string;
-  companyUrl?: string;
-  date: string;
-  description: string;
-  responsibilities: string[];
-  tags: string[];
 }
 
 const {
@@ -64,7 +57,7 @@ const t = useTranslations(lang);
     <div
       data-exp-card="true"
       data-spotlight="true"
-      class="exp-card card bg-base-200 border border-base-content/10 p-6 w-full text-left hover:border-base-content/30 hover:shadow-[0_20px_40px_-15px_rgba(0,0,0,0.4)] transition-[border-color,box-shadow] duration-300 relative overflow-hidden"
+      class="exp-card card bg-base-200 border border-base-content/10 p-3.5 md:p-6 w-full text-left hover:border-base-content/30 hover:shadow-[0_20px_40px_-15px_rgba(0,0,0,0.4)] transition-[border-color,box-shadow] duration-300 relative overflow-hidden"
     >
       <!-- Subtle Monochromatic Orbital Contour inside Timeline Card -->
       <svg
@@ -91,7 +84,7 @@ const t = useTranslations(lang);
       </svg>
 
       <!-- Header: Position, Company, Date -->
-      <div class="flex flex-col gap-1 mb-4 relative z-10">
+      <div class="flex flex-col gap-1 mb-3 md:mb-4 relative z-10">
         <h3 class="text-base md:text-lg font-bold text-primary leading-tight">
           {title}
         </h3>
@@ -118,7 +111,7 @@ const t = useTranslations(lang);
       </p>
 
       <!-- Key Responsibilities -->
-      <div class="mb-4 relative z-10">
+      <div class="mb-3 md:mb-4 relative z-10">
         <h4 class="text-xs font-bold tracking-wider uppercase text-base-content/80 mb-2">
           {t("experience.responsibilities")}
         </h4>
@@ -136,7 +129,7 @@ const t = useTranslations(lang);
         </h4>
         <div class="flex flex-wrap gap-1.5">
           {tags.map((tag) => (
-            <span class="badge badge-xs bg-base-300/50 border border-base-content/10 text-base-content/80 hover:text-primary transition-colors py-2 px-2 h-auto">
+            <span class="badge badge-xs bg-base-300/50 border border-base-content/10 text-base-content/80 hover:text-primary transition-colors py-1 md:py-2 px-2 h-auto">
               {tag}
             </span>
           ))}

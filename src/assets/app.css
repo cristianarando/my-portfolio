@@ -25,6 +25,12 @@ html {
   scroll-padding-top: 5rem;
 }
 
+@layer components {
+  .home-section {
+    @apply mx-auto max-w-6xl px-4 py-7 md:px-8 md:py-24;
+  }
+}
+
 @plugin "@tailwindcss/typography";
 @plugin "daisyui" {
   themes:

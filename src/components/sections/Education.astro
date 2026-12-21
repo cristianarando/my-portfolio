@@ -18,10 +18,7 @@ const certifications = getCertificationsForLang(lang);
 const localizedLanguages = getLanguagesForLang(lang);
 ---
 
-<section
-  id="education"
-  class="py-16 md:py-24 max-w-6xl mx-auto px-4 md:px-8 relative"
->
+<section id="education" class="home-section relative">
   <SectionHeading title={t("education.title")} />
 
   <!-- Main Radio-based CSS Tabs -->
@@ -34,7 +31,7 @@ const localizedLanguages = getLanguagesForLang(lang);
       aria-label={t("education.tabAcademic")}
       checked="checked"
     />
-    <div class="tab-content border-x-0 border-b-0 border-t border-base-content/15 divide-y divide-base-content/15 mt-4">
+    <div class="tab-content border-x-0 border-b-0 border-t border-base-content/15 divide-y divide-base-content/15 mt-2 md:mt-4">
       {academicEducation.map((item) => (
         <AcademicCard item={item} />
       ))}
@@ -47,7 +44,7 @@ const localizedLanguages = getLanguagesForLang(lang);
       class="tab text-xs sm:text-sm font-semibold text-center checked:shadow-[inset_0_-2px_currentColor]"
       aria-label={t("education.tabCerts")}
     />
-    <div class="tab-content border-x-0 border-b-0 border-t border-base-content/15 pt-6 space-y-6 mt-4 relative overflow-hidden">
+    <div class="tab-content border-x-0 border-b-0 border-t border-base-content/15 pt-3 md:pt-6 space-y-4 md:space-y-6 mt-2 md:mt-4 relative overflow-hidden">
       <!-- Category Filter Pills -->
       <div
         id="credentials"
@@ -85,7 +82,7 @@ const localizedLanguages = getLanguagesForLang(lang);
             <span class="w-1.5 h-1.5 rounded-full bg-base-content/70"></span>
             <span>{category.name}</span>
           </h3>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-4">
             {category.items.map((item) => (
               <CertificationCard item={item} />
             ))}
@@ -101,8 +98,8 @@ const localizedLanguages = getLanguagesForLang(lang);
       class="tab text-xs sm:text-sm font-semibold text-center checked:shadow-[inset_0_-2px_currentColor]"
       aria-label={t("education.tabLanguages")}
     />
-    <div class="tab-content border-x-0 border-b-0 border-t border-base-content/15 pt-6 mt-4 relative overflow-hidden">
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-2xl mx-auto">
+    <div class="tab-content border-x-0 border-b-0 border-t border-base-content/15 pt-3 md:pt-6 mt-2 md:mt-4 relative overflow-hidden">
+      <div class="grid grid-cols-2 gap-2 md:gap-6 max-w-2xl mx-auto">
         {localizedLanguages.map((item) => (
           <LanguageCard item={item} />
         ))}
@@ -126,10 +123,10 @@ const localizedLanguages = getLanguagesForLang(lang);
 </style>
 
 <script>
-  import { onPageLoad } from "../../scripts/page-lifecycle";
+  import { fragmentId, onPageLoad } from "../../scripts/page-lifecycle";
   onPageLoad((signal) => {
     const revealCitation = () => {
-      const target = document.getElementById(location.hash.slice(1));
+      const target = document.getElementById(fragmentId(location.hash));
       if (!target || !target.closest("#education")) return;
       const slot = /^credentials?(?:-|$)/.test(target.id)
         ? 1

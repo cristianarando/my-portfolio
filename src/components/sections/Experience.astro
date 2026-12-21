@@ -12,11 +12,7 @@ const initialYear = experienceItems[0]
   : "";
 ---
 
-<section
-  id="experience"
-  data-experience-root
-  class="py-16 md:py-24 max-w-6xl mx-auto px-4 md:px-8 relative"
->
+<section id="experience" data-experience-root class="home-section relative">
   <SectionHeading title={t("experience.title")} />
 
   <div data-exp-timeline class="relative pt-2">
@@ -53,17 +49,7 @@ const initialYear = experienceItems[0]
 
     <ol class="relative">
       {experienceItems.map((item, index) => (
-        <TimelineItem
-          id={`experience-${item.id}`}
-          index={index}
-          title={item.title}
-          company={item.company}
-          companyUrl={item.companyUrl}
-          date={item.date}
-          description={item.description}
-          responsibilities={item.responsibilities}
-          tags={item.tags}
-        />
+        <TimelineItem {...item} id={`experience-${item.id}`} index={index} />
       ))}
     </ol>
   </div>

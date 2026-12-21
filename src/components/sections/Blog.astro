@@ -10,6 +10,10 @@ import SectionHeading from "../ui/SectionHeading.astro";
 
 const { lang } = Astro.locals;
 const t = useTranslations(lang);
+const recentDate = new Intl.DateTimeFormat(lang, {
+  dateStyle: "medium",
+  timeZone: "UTC",
+});
 
 // Fetch Blog Posts from Content Collection
 const blogPosts = await getCollection("blog", ({ data }) => {
@@ -35,7 +39,7 @@ const recentBlogPosts = sortedPosts
   .slice(0, 3);
 ---
 
-<section id="blog" class="py-16 md:py-24 max-w-6xl mx-auto px-4 md:px-8">
+<section id="blog" class="home-section">
   <SectionHeading title={t("blog.title")} centered={false} />
 
   <div class="space-y-3.5 catalog:space-y-8">
@@ -138,31 +142,28 @@ const recentBlogPosts = sortedPosts
     {recentBlogPosts.length > 0 && (
       <ul class="divide-y divide-base-content/15 border-y border-base-content/15">
         {recentBlogPosts.map(({ data, body }) => (
-          <li class="py-5 md:py-6 grid md:grid-cols-[12rem_1fr] gap-2 md:gap-6">
+          <li class="relative py-3 md:py-6 grid md:grid-cols-[12rem_1fr] gap-1 md:gap-6">
             <div class="flex flex-wrap md:flex-col gap-x-4 gap-y-1 text-xs text-base-content/75 md:pt-1">
               <time datetime={data.date.toISOString()}>
-                {new Intl.DateTimeFormat(lang, {
-                  dateStyle: "medium",
-                  timeZone: "UTC",
-                }).format(data.date)}
+                {recentDate.format(data.date)}
               </time>
               <span>
                 {getReadTime(body, data.lang)} {t("blog.readTime")}
               </span>
             </div>
             <div>
-              <h3 class="text-lg md:text-xl font-bold leading-snug">
+              <h3 class="text-base md:text-xl font-bold leading-snug wrap-anywhere">
                 <a
                   href={getRelativeLocaleUrl(lang, `blog/${data.slug}`)}
-                  class="hover:underline underline-offset-4"
+                  class="hover:underline underline-offset-4 max-md:after:absolute max-md:after:inset-0"
                 >
                   {data.title}
                 </a>
               </h3>
-              <p class="mt-1.5 text-sm leading-relaxed opacity-80">
+              <p class="hidden md:block mt-1.5 text-sm leading-relaxed opacity-80">
                 {data.description}
               </p>
-              <ul class="flex flex-wrap gap-x-3 gap-y-1 mt-2 text-xs text-base-content/70">
+              <ul class="hidden md:flex flex-wrap gap-x-3 gap-y-1 mt-2 text-xs text-base-content/70">
                 {data.tags.map((tag) => (
                   <li>{tag}</li>
                 ))}
@@ -174,7 +175,7 @@ const recentBlogPosts = sortedPosts
     )}
   </div>
 
-  <div class="mt-6">
+  <div class="mt-4 md:mt-6">
     <a
       href={getRelativeLocaleUrl(lang, "blog")}
       class="link text-sm underline-offset-4"

@@ -11,10 +11,7 @@ const PROJECTS = getProjectsForLang(lang);
 const featuredProjects = PROJECTS.filter((p) => p.featured).slice(0, 3);
 ---
 
-<section
-  id="projects"
-  class="py-16 md:py-24 max-w-6xl mx-auto px-4 md:px-8 relative"
->
+<section id="projects" class="home-section relative">
   <div class="flex flex-wrap items-baseline justify-between gap-3 mb-6">
     <SectionHeading title={t("projects.title")} centered={false} class="mb-0" />
     <a

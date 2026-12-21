@@ -9,13 +9,43 @@ import { projectCatalog } from "../../data/projects";
 const { lang } = Astro.locals;
 const t = useTranslations(lang);
 const deployedCount = projectCatalog.length;
+const metrics = [
+  {
+    title: t("about.expTitle"),
+    value: deployedCount + "+",
+    target: deployedCount,
+    suffix: "+",
+    color: "text-primary",
+    dash: "3 4",
+    x: 35,
+    y: 80,
+  },
+  {
+    title: t("about.passionTitle"),
+    value: t("about.passionValue"),
+    target: 100,
+    suffix: "%",
+    color: "text-secondary",
+    dash: "2 3",
+    x: 80,
+    y: 35,
+  },
+  {
+    title: t("about.stratTitle"),
+    value: t("about.stratValue"),
+    color: "text-accent",
+    dash: "3 3",
+    x: 48,
+    y: 48,
+  },
+];
 ---
 
 <section
   id="about"
-  class="py-10 md:py-20 lg:py-24 max-w-6xl mx-auto px-4 md:px-8 relative overflow-x-clip"
+  class="home-section md:py-20 lg:py-24 relative overflow-x-clip"
 >
-  <div class="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-12 lg:gap-16 items-center">
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-5 md:gap-12 lg:gap-16 items-center">
     <!-- Info Column -->
     <div class="md:col-span-2 space-y-5 md:space-y-6">
       <SectionHeading title={t("about.title")} centered={false} />
@@ -26,121 +56,58 @@ const deployedCount = projectCatalog.length;
         <p>{t("about.p3")}</p>
       </div>
 
-      <!-- Cosmic Metric Cards with Monochromatic Orbital Contour Backdrops -->
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 w-full pt-2">
-        <!-- Metric 1: Solar Orbit (Experience) -->
-        <div
-          data-spotlight="true"
-          class="relative overflow-hidden rounded-2xl border border-base-content/10 bg-base-200/85 md:bg-base-200/40 md:backdrop-blur-md p-4 sm:p-5 text-center transition-all duration-300 hover:border-base-content/30 group/stat"
-        >
-          <!-- Subtle Orbital Arc SVG -->
-          <svg
-            class="absolute -right-6 -bottom-6 w-28 h-28 text-base-content/10 group-hover/stat:text-base-content/25 transition-colors duration-500 pointer-events-none"
-            viewBox="0 0 100 100"
-            fill="none"
+      <div class="about-metrics grid grid-cols-3 gap-2 sm:gap-3.5 w-full pt-2">
+        {metrics.map((metric) => (
+          <div
+            data-spotlight="true"
+            class="relative overflow-hidden rounded-xl sm:rounded-2xl border border-base-content/10 bg-base-200/85 md:bg-base-200/40 md:backdrop-blur-md px-1 py-3 sm:p-5 text-center transition-all duration-300 hover:border-base-content/30 group/stat"
           >
-            <circle
-              cx="80"
-              cy="80"
-              r="45"
-              stroke="currentColor"
-              stroke-width="1"
-              stroke-dasharray="3 4"
-            />
-            <circle
-              cx="80"
-              cy="80"
-              r="65"
-              stroke="currentColor"
-              stroke-width="0.75"
-            />
-            <circle cx="35" cy="80" r="2" fill="currentColor" />
-          </svg>
-          <div class="stat-value text-primary text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight">
-            <span
-              class="stat-counter"
-              data-target={String(deployedCount)}
-              data-suffix="+"
+            <svg
+              aria-hidden="true"
+              class="absolute -right-6 -bottom-6 size-22 sm:size-28 text-base-content/10 group-hover/stat:text-base-content/25 transition-colors duration-500 pointer-events-none"
+              viewBox="0 0 100 100"
+              fill="none"
             >
-              {`${deployedCount}+`}
-            </span>
+              <circle
+                cx="80"
+                cy="80"
+                r="45"
+                stroke="currentColor"
+                stroke-width="1"
+                stroke-dasharray={metric.dash}
+              />
+              <circle
+                cx="80"
+                cy="80"
+                r="65"
+                stroke="currentColor"
+                stroke-width="0.75"
+              />
+              <circle cx={metric.x} cy={metric.y} r="2" fill="currentColor" />
+            </svg>
+            <div
+              class:list={[
+                "stat-value text-xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight",
+                metric.color,
+              ]}
+            >
+              {metric.target !== undefined ? (
+                <span
+                  class="stat-counter"
+                  data-target={metric.target}
+                  data-suffix={metric.suffix}
+                >
+                  {metric.value}
+                </span>
+              ) : (
+                metric.value
+              )}
+            </div>
+            <div class="stat-title text-base-content/80 text-xs md:text-sm mt-1 sm:mt-1.5 whitespace-normal leading-tight font-medium wrap-anywhere">
+              {metric.title}
+            </div>
           </div>
-          <div class="stat-title text-base-content/80 text-xs md:text-sm mt-1.5 whitespace-normal leading-tight font-medium">
-            {t("about.expTitle")}
-          </div>
-        </div>
-
-        <!-- Metric 2: Planetary Equilibrium (Analytical Focus) -->
-        <div
-          data-spotlight="true"
-          class="relative overflow-hidden rounded-2xl border border-base-content/10 bg-base-200/85 md:bg-base-200/40 md:backdrop-blur-md p-4 sm:p-5 text-center transition-all duration-300 hover:border-base-content/30 group/stat"
-        >
-          <svg
-            class="absolute -right-6 -bottom-6 w-28 h-28 text-base-content/10 group-hover/stat:text-base-content/25 transition-colors duration-500 pointer-events-none"
-            viewBox="0 0 100 100"
-            fill="none"
-          >
-            <circle
-              cx="80"
-              cy="80"
-              r="45"
-              stroke="currentColor"
-              stroke-width="1"
-              stroke-dasharray="2 3"
-            />
-            <circle
-              cx="80"
-              cy="80"
-              r="65"
-              stroke="currentColor"
-              stroke-width="0.75"
-            />
-            <circle cx="80" cy="35" r="2" fill="currentColor" />
-          </svg>
-          <div class="stat-value text-secondary text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight">
-            <span class="stat-counter" data-target="100" data-suffix="%">
-              {t("about.passionValue")}
-            </span>
-          </div>
-          <div class="stat-title text-base-content/80 text-xs md:text-sm mt-1.5 whitespace-normal leading-tight font-medium">
-            {t("about.passionTitle")}
-          </div>
-        </div>
-
-        <!-- Metric 3: Deep Space Horizon (Strategic Thinking) -->
-        <div
-          data-spotlight="true"
-          class="relative overflow-hidden rounded-2xl border border-base-content/10 bg-base-200/85 md:bg-base-200/40 md:backdrop-blur-md p-4 sm:p-5 text-center transition-all duration-300 hover:border-base-content/30 group/stat"
-        >
-          <svg
-            class="absolute -right-6 -bottom-6 w-28 h-28 text-base-content/10 group-hover/stat:text-base-content/25 transition-colors duration-500 pointer-events-none"
-            viewBox="0 0 100 100"
-            fill="none"
-          >
-            <circle
-              cx="80"
-              cy="80"
-              r="45"
-              stroke="currentColor"
-              stroke-width="1"
-              stroke-dasharray="3 3"
-            />
-            <circle
-              cx="80"
-              cy="80"
-              r="65"
-              stroke="currentColor"
-              stroke-width="0.75"
-            />
-            <circle cx="48" cy="48" r="2" fill="currentColor" />
-          </svg>
-          <div class="stat-value text-accent text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight">
-            {t("about.stratValue")}
-          </div>
-          <div class="stat-title text-base-content/80 text-xs md:text-sm mt-1.5 whitespace-normal leading-tight font-medium">
-            {t("about.stratTitle")}
-          </div>
-        </div>
+        ))}
       </div>
     </div>
 
@@ -148,7 +115,7 @@ const deployedCount = projectCatalog.length;
     <div class="flex justify-center mt-6 md:mt-0">
       <div
         data-tilt="true"
-        class="relative flex items-center justify-center group/avatar"
+        class="relative flex items-center justify-center group/avatar lg:max-w-[calc(100%-1rem)]"
       >
         <!-- Rotating Outer Orbital Ring SVG (Monochromatic) -->
         <svg
@@ -202,7 +169,7 @@ const deployedCount = projectCatalog.length;
         <!-- Decorative Inner Frames -->
         <div class="absolute -inset-2 sm:-inset-3.5 rounded-2xl border border-base-content/10 opacity-60 pointer-events-none"></div>
 
-        <div class="relative w-44 h-44 sm:w-52 sm:h-52 md:w-44 md:h-44 lg:w-68 lg:h-68 rounded-2xl overflow-hidden shadow-2xl border border-base-content/15 bg-base-300 z-10">
+        <div class="relative aspect-square w-36 sm:w-52 md:w-44 lg:w-68 max-w-full rounded-2xl overflow-hidden shadow-2xl border border-base-content/15 bg-base-300 z-10">
           <Image
             src={meImage}
             alt={SITE.name}
@@ -220,6 +187,35 @@ const deployedCount = projectCatalog.length;
 </section>
 
 <style>
+  @media (width < 40rem) {
+    .stat-title {
+      max-width: 14ch;
+      margin-inline: auto;
+    }
+    .stat-title:is(:lang(de), :lang(ru)) {
+      hyphens: auto;
+    }
+  }
+  @media (width < 24rem) {
+    .about-metrics:lang(ru) {
+      grid-template-columns: 1fr;
+    }
+    .about-metrics:lang(ru) > div {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.375rem 0.75rem;
+    }
+    .about-metrics:lang(ru) .stat-value {
+      min-width: 4rem;
+    }
+    .about-metrics:lang(ru) .stat-title {
+      max-width: none;
+      margin: 0;
+      text-align: left;
+    }
+  }
+
   @keyframes orbit-spin {
     from {
       transform: rotate(0deg);
