@@ -1,13 +1,11 @@
 (function () {
+  const themes = document.currentScript.dataset.themes.split(" ");
   function applyTheme() {
     let stored;
     try {
       stored = localStorage.getItem("theme");
     } catch {}
-    if (
-      !["light", "business", "sunset", "aurora", "cyberslate"].includes(stored)
-    )
-      stored = null;
+    if (!themes.includes(stored)) stored = null;
     const theme =
       stored ||
       (window.matchMedia("(prefers-color-scheme: dark)").matches

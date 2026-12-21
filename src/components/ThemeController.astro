@@ -1,18 +1,11 @@
 ---
+import { THEMES } from "../config/themes";
 import ChevronDown from "../assets/icons/chevron-down.svg";
 import Check from "../assets/icons/check.svg";
 import { useTranslations } from "../i18n/utils";
 
 const { lang } = Astro.locals;
 const t = useTranslations(lang);
-
-const THEMES = [
-  { key: "light", labelKey: "theme.light" },
-  { key: "business", labelKey: "theme.dark" },
-  { key: "sunset", labelKey: "theme.sunset" },
-  { key: "aurora", labelKey: "theme.aurora" },
-  { key: "cyberslate", labelKey: "theme.cyberslate" },
-] as const;
 ---
 
 <details title={t("theme.title")} class="dropdown dropdown-end">

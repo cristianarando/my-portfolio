@@ -1,5 +1,6 @@
 ---
 import "@assets/app.css";
+import { THEMES } from "../config/themes";
 import themeUrl from "../scripts/theme.js?url";
 import BrandHead from "@components/BrandHead.astro";
 import SEO from "@components/SEO.astro";
@@ -64,7 +65,11 @@ const t = useTranslations(lang);
     {!Astro.props.noindex && <StructuredData {...Astro.props} />}
     <ClientRouter />
 
-    <script is:inline src={themeUrl}></script>
+    <script
+      is:inline
+      src={themeUrl}
+      data-themes={THEMES.map(({ key }) => key).join(" ")}
+    ></script>
     <script>
       import "../scripts/site";
     </script>

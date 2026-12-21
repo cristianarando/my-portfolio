@@ -1,6 +1,8 @@
 import { navigate } from "astro:transitions/client";
 import { onPageLoad } from "./page-lifecycle";
-import { playUiTick, toggleUiSound } from "./ui-effects.ts";
+import { cycleTheme, toggleSound } from "./preferences";
+import { THEMES } from "../config/themes";
+import { playUiTick } from "./ui-effects.ts";
 import { normalizeText } from "../utils/list";
 import {
   loadSearchIndex,
@@ -16,8 +18,6 @@ interface PaletteItem {
   keywords?: string;
   run: () => void;
 }
-
-const THEMES = ["light", "business", "sunset", "aurora", "cyberslate"];
 
 export function initCommandPalette(): void {
   onPageLoad((signal) => {
@@ -50,22 +50,8 @@ export function initCommandPalette(): void {
       navigate(url);
     };
 
-    const cycleTheme = () => {
-      const current = document.documentElement.dataset.theme || "business";
-      const next = THEMES[(THEMES.indexOf(current) + 1) % THEMES.length];
-      document.documentElement.dataset.theme = next;
-      try {
-        localStorage.setItem("theme", next);
-      } catch {
-        /* Theme still applies without storage. */
-      }
-      document
-        .querySelectorAll<HTMLButtonElement>("[data-set-theme]")
-        .forEach((btn) => {
-          const active = btn.dataset.setTheme === next;
-          btn.setAttribute("aria-pressed", String(active));
-          btn.querySelector("svg")?.classList.toggle("visible", active);
-        });
+    const switchTheme = () => {
+      const next = cycleTheme();
       status.textContent = `${d.actTheme || "Theme"}: ${next}`;
     };
 
@@ -106,8 +92,10 @@ export function initCommandPalette(): void {
         id: "act-theme",
         title: d.actTheme || "Switch theme",
         badge: quickLabel,
-        subtitle: "Light · Business · Sunset · Aurora · Cyberslate",
-        run: cycleTheme,
+        subtitle: THEMES.map(
+          ({ key }) => key[0].toUpperCase() + key.slice(1),
+        ).join(" · "),
+        run: switchTheme,
       },
       {
         id: "act-sound",
@@ -116,11 +104,9 @@ export function initCommandPalette(): void {
         subtitle: `${d.soundOn || "On"} / ${d.soundOff || "Off"}`,
         keywords: "sound audio mute ui tick",
         run: () => {
-          const enabled = toggleUiSound();
+          const enabled = toggleSound();
           const stateLabel = enabled ? d.soundOn || "On" : d.soundOff || "Off";
           status.textContent = `${d.actSound || "UI Sound"}: ${stateLabel}`;
-          window.dispatchEvent(new CustomEvent("ui-sound-change"));
-          playUiTick(enabled ? "toggle-on" : "toggle-off", { force: true });
         },
       },
       {
