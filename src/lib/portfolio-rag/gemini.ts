@@ -1,5 +1,6 @@
 import type { Vector } from "./retrieve.ts";
 import {
+  claimResponseJsonSchema,
   evidencePayload,
   groundingInstruction,
   historyMessages,
@@ -132,42 +133,7 @@ export function geminiProvider(
             temperature: 0.35,
             maxOutputTokens: 1200,
             responseMimeType: "application/json",
-            responseJsonSchema: {
-              type: "object",
-              required: ["status", "reply"],
-              properties: {
-                status: {
-                  type: "string",
-                  enum: ["answered", "conversational", "insufficient_evidence"],
-                },
-                reply: { type: "string" },
-                quotes: {
-                  type: "array",
-                  maxItems: 3,
-                  items: {
-                    type: "object",
-                    required: ["sourceId", "quote"],
-                    properties: {
-                      sourceId: { type: "string" },
-                      quote: { type: "string" },
-                    },
-                  },
-                },
-                claims: {
-                  type: "array",
-                  maxItems: 3,
-                  items: {
-                    type: "object",
-                    required: ["text", "sourceId", "quote"],
-                    properties: {
-                      text: { type: "string" },
-                      sourceId: { type: "string" },
-                      quote: { type: "string" },
-                    },
-                  },
-                },
-              },
-            },
+            responseJsonSchema: claimResponseJsonSchema,
           },
         },
         signal,

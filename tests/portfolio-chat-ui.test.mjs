@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
 import { readFileSync } from "node:fs";
 import ts from "typescript";
+import { canonicalCorpus } from "../src/lib/portfolio-rag/corpus.ts";
+import * as chatState from "../src/scripts/chat-state.ts";
 import { chat as enChat } from "../src/i18n/locales/en/chat.ts";
 
 const CHAT_SCRIPT_SOURCE = ts
@@ -127,7 +129,7 @@ function mountChat({
     signals[0] ??
     new w.AbortController().signal;
   w.AbortSignal.timeout = () => new w.AbortController().signal;
-  Object.assign(w, {
+  Object.assign(w, chatState, {
     fetch: (url, init) => fetchImpl(url, { ...init, signal: undefined }),
     onPageLoad(setup) {
       const controller = new w.AbortController();
@@ -1090,4 +1092,76 @@ test("chat UI renders inline skeleton bubble without footer wait text and anchor
   assert.equal(sendBtn.dataset.busy, undefined);
 
   view.cleanup();
+});
+
+test("stopping a request allows immediate resubmission and late failures cannot remove the new loader", async () => {
+  const pending = [];
+  const view = mountChat({
+    fetchImpl: () =>
+      new Promise((resolve, reject) => pending.push({ resolve, reject })),
+  });
+  const send = view.doc.querySelector("[data-chat-send]");
+  const submit = (question) => {
+    view.input.value = question;
+    view.form.dispatchEvent(
+      new view.w.Event("submit", { bubbles: true, cancelable: true }),
+    );
+  };
+  view.openButton.click();
+  submit("first");
+  send.click();
+  submit("second");
+  assert.equal(pending.length, 2);
+  pending[0].reject(new Error("cancelled"));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.ok(view.messages.querySelector(".portfolio-chat__skeleton-row"));
+  assert.equal(send.dataset.busy, "true");
+  pending[1].resolve(
+    Response.json({
+      mode: "evidence",
+      status: "conversational",
+      corpus: "en:v1",
+      claims: [],
+      sources: [],
+      reply: "Current reply",
+    }),
+  );
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.match(view.messages.textContent, /Current reply/);
+  view.cleanup();
+});
+
+test("malformed network responses are rejected before modifying the answer history", async () => {
+  const view = mountChat({
+    fetchImpl: async () => Response.json({ reply: "Missing fields" }),
+  });
+  view.openButton.click();
+  view.input.value = "retry this";
+  view.form.dispatchEvent(
+    new view.w.Event("submit", { bubbles: true, cancelable: true }),
+  );
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.doesNotMatch(view.messages.textContent, /Missing fields/);
+  assert.equal(view.input.value, "retry this");
+  assert.equal(
+    view.doc.querySelector("[data-chat-status]").textContent,
+    enChat.error,
+  );
+  view.cleanup();
+});
+
+test("the chat accepts evidence for every canonical portfolio source", () => {
+  const profile = readFileSync("src/data/digital-twin-profile.md", "utf8");
+  for (const passage of canonicalCorpus(profile)) {
+    assert.ok(
+      chatState.isValidResult({
+        mode: "evidence",
+        status: "matches",
+        claims: [],
+        corpus: "v1",
+        sources: [{ ...passage, quote: passage.text }],
+      }),
+      passage.id,
+    );
+  }
 });

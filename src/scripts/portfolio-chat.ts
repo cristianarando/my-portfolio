@@ -2,23 +2,20 @@ import type { RagResult } from "../lib/portfolio-rag/service";
 import { onPageLoad } from "./page-lifecycle";
 import { playUiTick } from "./ui-effects.ts";
 
-type EvidenceItem = RagResult["sources"][number];
-type StoredEntry =
-  | { role: "user"; text: string }
-  | { role: "assistant"; result: RagResult };
-type StoredTurn = { question: string; answer?: string; entities?: string[] };
-type StoredChatState = {
-  entries: StoredEntry[];
-  turns: StoredTurn[];
-  open?: boolean;
-};
-
-const STORAGE_KEY = "portfolio-chat-state-v2";
-const MAX_ENTRIES = 24;
-const MAX_TURNS = 6;
-const MAX_REPLY_LENGTH = 2800;
-const MAX_TURN_ANSWER_LENGTH = 2800;
-
+import {
+  type EvidenceItem,
+  type StoredEntry,
+  type StoredTurn,
+  MAX_ENTRIES,
+  MAX_TURNS,
+  MAX_TURN_ANSWER_LENGTH,
+  ownHref,
+  safeExternalHref,
+  safeEmailHref,
+  safeCvHref,
+  isValidResult,
+  createChatStorage,
+} from "./chat-state.ts";
 type Copy = Record<
   | "empty"
   | "matches"
@@ -51,248 +48,6 @@ type Copy = Record<
   | "twitterLink",
   string
 >;
-
-function ownHref(href: string) {
-  return /^\/(en|es|de|ru|ja)\/(?:(?:projects|blog)\/[a-z0-9-]+\/|projects\/|uses\/|bookshelf\/|#(?:about|credentials|experience|skills)|#(?:experience|skills|academic|credentials?|language)-[a-z0-9-]+)$/.test(
-    href,
-  );
-}
-
-function safeExternalHref(raw?: string): boolean {
-  if (!raw) return false;
-  try {
-    const parsed = new URL(raw);
-    if (parsed.protocol !== "https:") return false;
-    const host = parsed.hostname.toLowerCase();
-    return (
-      host === "github.com" ||
-      host === "gitlab.com" ||
-      host === "linkedin.com" ||
-      host === "www.linkedin.com" ||
-      host === "x.com" ||
-      host === "twitter.com" ||
-      host === "cristianarando.github.io" ||
-      host === "onelink-saas.vercel.app" ||
-      host === "cristianarando.dev" ||
-      host.endsWith(".cristianarando.dev")
-    );
-  } catch {
-    return false;
-  }
-}
-
-function safeEmailHref(raw?: string): boolean {
-  return Boolean(
-    raw && /^mailto:[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(raw),
-  );
-}
-
-function safeCvHref(raw?: string): boolean {
-  return Boolean(raw && /^\/cv\/cv_(?:en|es|de|ru|ja)\.pdf$/.test(raw));
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function isNonEmptyString(value: unknown): value is string {
-  return typeof value === "string" && value.trim().length > 0;
-}
-
-function isValidEvidence(value: unknown): value is EvidenceItem {
-  if (!isRecord(value)) return false;
-  const hasValidHref =
-    value.href === undefined ||
-    (typeof value.href === "string" && ownHref(value.href));
-  if (
-    !isNonEmptyString(value.id) ||
-    !isNonEmptyString(value.entity) ||
-    !isNonEmptyString(value.title) ||
-    !hasValidHref ||
-    !isNonEmptyString(value.section) ||
-    typeof value.quote !== "string"
-  ) {
-    return false;
-  }
-  if (value.links !== undefined) {
-    if (!isRecord(value.links)) return false;
-    const externalKeys = [
-      "github",
-      "live",
-      "linkedin",
-      "linksHub",
-      "twitter",
-    ] as const;
-    for (const key of externalKeys) {
-      if (
-        value.links[key] !== undefined &&
-        (typeof value.links[key] !== "string" ||
-          !safeExternalHref(value.links[key]))
-      ) {
-        return false;
-      }
-    }
-    if (
-      value.links.email !== undefined &&
-      (typeof value.links.email !== "string" ||
-        !safeEmailHref(value.links.email))
-    ) {
-      return false;
-    }
-    if (
-      value.links.cv !== undefined &&
-      (typeof value.links.cv !== "string" || !safeCvHref(value.links.cv))
-    ) {
-      return false;
-    }
-  }
-  return true;
-}
-
-function isValidNotice(value: unknown): value is RagResult["notice"] {
-  if (value === undefined) return true;
-  if (!isRecord(value)) return false;
-  if (value.kind === "rate_limited") {
-    return (
-      typeof value.retryAfterSeconds === "number" &&
-      Number.isFinite(value.retryAfterSeconds)
-    );
-  }
-  if (value.kind === "provider_unavailable") return true;
-  if (value.kind === "daily_quota") return typeof value.resetAt === "string";
-  return false;
-}
-
-function isValidResult(value: unknown): value is RagResult {
-  if (!isRecord(value)) return false;
-  if (value.mode !== "hybrid-rag" && value.mode !== "evidence") return false;
-  if (
-    value.status !== "answered" &&
-    value.status !== "conversational" &&
-    value.status !== "matches" &&
-    value.status !== "insufficient_evidence"
-  ) {
-    return false;
-  }
-  if (
-    value.reply !== undefined &&
-    (typeof value.reply !== "string" || value.reply.length > MAX_REPLY_LENGTH)
-  ) {
-    return false;
-  }
-  if (value.status === "conversational" && !isNonEmptyString(value.reply)) {
-    return false;
-  }
-  if (
-    typeof value.corpus !== "string" ||
-    !Array.isArray(value.claims) ||
-    !Array.isArray(value.sources) ||
-    !isValidNotice(value.notice)
-  ) {
-    return false;
-  }
-  const claimsValid = value.claims.every(
-    (claim) =>
-      isRecord(claim) &&
-      typeof claim.text === "string" &&
-      isNonEmptyString(claim.sourceId) &&
-      typeof claim.quote === "string",
-  );
-  return claimsValid && value.sources.every(isValidEvidence);
-}
-
-function loadState(): StoredChatState {
-  try {
-    const raw = window.sessionStorage.getItem(STORAGE_KEY);
-    if (!raw) return { entries: [], turns: [] };
-    const parsed: unknown = JSON.parse(raw);
-    if (!isRecord(parsed)) return { entries: [], turns: [] };
-
-    const entries: StoredEntry[] = [];
-    if (Array.isArray(parsed.entries)) {
-      for (const item of parsed.entries) {
-        if (!isRecord(item)) continue;
-        if (
-          item.role === "user" &&
-          isNonEmptyString(item.text) &&
-          item.text.length <= 400
-        ) {
-          entries.push({ role: "user", text: item.text });
-        } else if (item.role === "assistant" && isValidResult(item.result)) {
-          entries.push({ role: "assistant", result: item.result });
-        }
-      }
-    }
-
-    const turns: StoredTurn[] = [];
-    if (Array.isArray(parsed.turns)) {
-      for (const item of parsed.turns) {
-        if (
-          !isRecord(item) ||
-          !isNonEmptyString(item.question) ||
-          item.question.length > 400
-        ) {
-          continue;
-        }
-        const answer =
-          typeof item.answer === "string" &&
-          item.answer.trim().length > 0 &&
-          item.answer.length <= MAX_TURN_ANSWER_LENGTH
-            ? item.answer.trim()
-            : undefined;
-        let entities: string[] | undefined;
-        if (item.entities !== undefined) {
-          if (
-            !Array.isArray(item.entities) ||
-            !item.entities.every(
-              (entity) =>
-                typeof entity === "string" && /^[a-z0-9-]+$/i.test(entity),
-            )
-          ) {
-            continue;
-          }
-          entities = item.entities.slice(0, 5);
-        }
-        turns.push({
-          question: item.question,
-          ...(answer ? { answer } : {}),
-          ...(entities?.length ? { entities } : {}),
-        });
-      }
-    }
-
-    return {
-      entries: entries.slice(-MAX_ENTRIES),
-      turns: turns.slice(-MAX_TURNS),
-      open: typeof parsed.open === "boolean" ? parsed.open : false,
-    };
-  } catch {
-    return { entries: [], turns: [], open: false };
-  }
-}
-
-function saveState(state: StoredChatState) {
-  try {
-    window.sessionStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({
-        entries: state.entries.slice(-MAX_ENTRIES),
-        turns: state.turns.slice(-MAX_TURNS),
-        open: Boolean(state.open),
-      }),
-    );
-  } catch {
-    // Ignore storage quota or restricted-session failures cleanly.
-  }
-}
-
-function clearState() {
-  try {
-    window.sessionStorage.removeItem(STORAGE_KEY);
-  } catch {
-    // Ignore restricted-session failures cleanly.
-  }
-}
 
 export function initPortfolioChat() {
   onPageLoad((signal) => {
@@ -461,6 +216,7 @@ export function initPortfolioChat() {
     );
 
     const c = JSON.parse(root.dataset.chatCopy ?? "{}") as Copy;
+    const { loadState, saveState, clearState } = createChatStorage(window);
     const saved = loadState();
     let active: AbortController | undefined;
     let timer: number | undefined;
@@ -493,6 +249,13 @@ export function initPortfolioChat() {
       }
     };
 
+    const stopRequest = () => {
+      active?.abort();
+      active = undefined;
+      removeSkeleton();
+      setBusy(false);
+    };
+
     const openDialog = () => {
       if (dialog.open) return;
       dialog.show();
@@ -508,9 +271,7 @@ export function initPortfolioChat() {
     clear.addEventListener(
       "click",
       () => {
-        active?.abort();
-        active = undefined;
-        removeSkeleton();
+        stopRequest();
         entries = [];
         turns = [];
         if (dialog.open) {
@@ -570,10 +331,7 @@ export function initPortfolioChat() {
     dialog.addEventListener(
       "close",
       () => {
-        active?.abort();
-        active = undefined;
-        removeSkeleton();
-        setBusy(false);
+        stopRequest();
         if (!retryAt) status.textContent = "";
         launch.setAttribute("aria-expanded", "false");
         if (!tearingDown) {
@@ -1091,6 +849,13 @@ export function initPortfolioChat() {
       timer = window.setInterval(tick, 1000);
     }
 
+    function appendEntry(entry: StoredEntry) {
+      entries.push(entry);
+      if (entries.length > MAX_ENTRIES) entries.shift();
+      while (messages.childElementCount > MAX_ENTRIES)
+        messages.firstElementChild?.remove();
+    }
+
     async function submit(question: string) {
       if (!question || active || retryAt > Date.now()) return;
       const pending = new AbortController();
@@ -1101,13 +866,7 @@ export function initPortfolioChat() {
       status.textContent = "";
       hideScrollPill();
       messages.append(speech(question, true));
-      entries.push({ role: "user", text: question });
-      if (entries.length > MAX_ENTRIES) {
-        entries = entries.slice(-MAX_ENTRIES);
-      }
-      while (messages.childElementCount > MAX_ENTRIES) {
-        messages.firstElementChild?.remove();
-      }
+      appendEntry({ role: "user", text: question });
       syncStartersVisibility(false);
       saveState({ entries, turns, open: isOpen });
       removeSkeleton();
@@ -1132,17 +891,12 @@ export function initPortfolioChat() {
           ]),
         });
         if (!response.ok) throw new Error("unavailable");
-        const result = (await response.json()) as RagResult;
-        if (active !== pending) return;
+        const result: unknown = await response.json();
+        if (signal.aborted || active !== pending) return;
+        if (!isValidResult(result)) throw new Error("Invalid chat response");
         removeSkeleton();
         const assistantEl = draw(result, true);
-        entries.push({ role: "assistant", result });
-        if (entries.length > MAX_ENTRIES) {
-          entries = entries.slice(-MAX_ENTRIES);
-        }
-        while (messages.childElementCount > MAX_ENTRIES) {
-          messages.firstElementChild?.remove();
-        }
+        appendEntry({ role: "assistant", result });
         const entities = [
           ...new Set(result.sources.map((s) => s.entity)),
         ].slice(0, 5);
@@ -1172,11 +926,12 @@ export function initPortfolioChat() {
           input.focus({ preventScroll: true });
         }
       } catch (err) {
+        if (signal.aborted || active !== pending) return;
         removeSkeleton();
         const aborted =
           pending.signal.aborted ||
           (err instanceof DOMException && err.name === "AbortError");
-        if (!signal.aborted && active === pending && !aborted) {
+        if (!aborted) {
           status.textContent = c.error;
           if (!input.value.trim()) {
             input.value = question;
@@ -1196,9 +951,7 @@ export function initPortfolioChat() {
       (event) => {
         if (active && send.dataset.busy === "true") {
           event.preventDefault();
-          active.abort();
-          removeSkeleton();
-          setBusy(false);
+          stopRequest();
           emitSound("close");
         }
       },
@@ -1229,8 +982,7 @@ export function initPortfolioChat() {
       ?.addEventListener("click", handleSuggestedClick, { signal });
     return () => {
       tearingDown = true;
-      active?.abort();
-      removeSkeleton();
+      stopRequest();
       if (timer !== undefined) window.clearInterval(timer);
       if (dialog.open) dialog.close();
     };

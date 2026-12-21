@@ -41,7 +41,6 @@ export class ProviderDailyQuota extends Error {
 export const claimResponseJsonSchema = {
   type: "object",
   required: ["status", "reply"],
-  additionalProperties: false,
   properties: {
     status: {
       type: "string",
@@ -54,7 +53,6 @@ export const claimResponseJsonSchema = {
       items: {
         type: "object",
         required: ["sourceId", "quote"],
-        additionalProperties: false,
         properties: {
           sourceId: { type: "string" },
           quote: { type: "string" },
@@ -67,7 +65,6 @@ export const claimResponseJsonSchema = {
       items: {
         type: "object",
         required: ["text", "sourceId", "quote"],
-        additionalProperties: false,
         properties: {
           text: { type: "string" },
           sourceId: { type: "string" },
