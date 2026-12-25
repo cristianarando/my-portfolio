@@ -1,74 +1,82 @@
 import type { SkillCategory } from "../../../types";
+import { technicalSkills } from "../../../data/skills.ts";
 
 export const skills: SkillCategory[] = [
   {
     id: "languages",
     name: "Sprachen",
     icon: "code",
-    description: "Zentrale Programmiersprachen für Anwendungs- und Systemlogik",
-    items: ["TypeScript", "JavaScript", "Python", "Java"],
+    description: "Programmiersprachen",
+    roleNote:
+      "In FluentTube nutze ich TypeScript für die Oberfläche und Python für die Audioverarbeitung.",
+    items: [...technicalSkills.languages],
   },
   {
     id: "frontend",
     name: "Frontend",
     icon: "monitor",
-    description:
-      "Webstandards, Frameworks und Bibliotheken für interaktive Oberflächen",
-    items: ["HTML", "CSS", "React", "Next.js", "Astro", "Tailwind CSS"],
+    description: "Weboberflächen und Komponenten",
+    roleNote:
+      "Mein OneLink-Dashboard zeigt Klicks je Link und Besuche nach Ländern.",
+    items: [...technicalSkills.frontend],
   },
   {
     id: "backend",
     name: "Backend",
     icon: "server",
-    description: "Serverseitige Architekturen, REST-APIs und Geschäftslogik",
-    items: ["Node.js", "NestJS", "FastAPI", "Django", "Express"],
+    description: "Dienste und Geschäftslogik",
+    roleNote:
+      "Mit FastAPI speichere ich den Lernfortschritt bei jeder FluentTube-Übung.",
+    items: [...technicalSkills.backend],
   },
   {
     id: "databases",
     name: "Datenbanken",
     icon: "database",
-    description:
-      "Relationale, Zeitreihen-, In-Memory- und dokumentenorientierte Datenbanksysteme",
-    items: ["PostgreSQL", "TimescaleDB", "MySQL", "MongoDB", "Redis", "SQLite"],
+    description: "Datenbanken und Caching",
+    roleNote:
+      "Für DTIC entwarf ich eine PostgreSQL-Datenbank. Bei Reservation Microsystem nutzte ich SQLite für Termine.",
+    items: [...technicalSkills.databases],
   },
   {
     id: "devops",
-    name: "DevOps & Tools",
+    name: "DevOps",
     icon: "terminal",
-    description:
-      "Deployment-Automatisierung, Versionskontrolle und Infrastruktur",
-    items: ["Docker", "Git", "Linux", "CI/CD", "GitHub Actions"],
+    description: "Versionskontrolle, Integration und Bereitstellung",
+    roleNote:
+      "Bei DTIC arbeitete ich mit GitLab, bei Reservation Microsystem mit Docker.",
+    items: [...technicalSkills.devops],
   },
   {
     id: "security",
     name: "Sicherheit",
     icon: "shield",
-    description: "Anwendungsschutz, Penetrationstests und Netzwerksicherheit",
-    items: ["OWASP", "API Security", "Penetration Testing", "Network Security"],
+    description: "Prüfung von Anwendungen und APIs",
+    roleNote:
+      "Ich prüfte die Zugriffskontrollen von SISGAA und seinen APIs anhand der OWASP-Leitlinien.",
+    items: [...technicalSkills.security],
   },
   {
     id: "ai",
-    name: "KI & Agentensysteme",
+    name: "Angewandte KI",
     icon: "sparkles",
-    description: "Generative KI und intelligente Agentenarchitekturen",
-    items: [
-      "Model Context Protocol (MCP)",
-      "Prompt Engineering",
-      "Agenten-Workflows",
-      "Agent Skills",
-    ],
+    description: "KI-Werkzeuge in der Softwareentwicklung",
+    roleNote:
+      "Ich erkunde mit KI-Assistenten Lösungswege und überprüfe Änderungen mit Tests.",
+    items: [...technicalSkills.ai],
   },
   {
     id: "soft-skills",
-    name: "Soft Skills",
+    name: "Stärken",
     icon: "brain",
-    description:
-      "Interpersonelle Eigenschaften und professionelle Denkweise für effektive Zusammenarbeit",
+    description: "Mein Umgang mit neuen Aufgaben",
+    roleNote:
+      "In Kundengesprächen kläre ich die Anforderungen, bevor ich programmiere.",
     items: [
-      "Führungskompetenz",
-      "Assertive Kommunikation",
-      "Problemlösung",
+      "Strategisches Denken",
+      "Analytisches Denken",
       "Anpassungsfähigkeit",
+      "Selbstständiges Lernen",
     ],
   },
 ];

@@ -349,7 +349,7 @@ test("README.md and CONTRIBUTING.md local links and documented pnpm scripts exis
   }
 });
 
-test("skills keep Languages strictly to programming languages, categorize HTML/CSS under Frontend, and include FastAPI/Django", async () => {
+test("skills keep Languages strictly to programming languages, categorize HTML/CSS under Frontend, and match the exact backend inventory", async () => {
   for (const locale of locales) {
     const mod = (await import(`../src/i18n/locales/${locale}/skills.ts`)) as {
       skills: Array<{ id: string; items: string[] }>;
@@ -378,9 +378,16 @@ test("skills keep Languages strictly to programming languages, categorize HTML/C
       !backend.items.includes("Flask"),
       `${locale}: Flask must not be listed under backend`,
     );
-    assert.ok(
-      backend.items.includes("FastAPI") && backend.items.includes("Django"),
-      `${locale}: FastAPI and Django must be listed under backend`,
+    assert.deepEqual(backend.items, ["NestJS", "FastAPI", "Express"], locale);
+    assert.deepEqual(
+      mod.skills.find((c) => c.id === "databases")?.items,
+      ["PostgreSQL", "Redis", "MongoDB", "SQLite"],
+      locale,
+    );
+    assert.deepEqual(
+      mod.skills.find((c) => c.id === "security")?.items,
+      ["OWASP", "OWASP API"],
+      locale,
     );
   }
 

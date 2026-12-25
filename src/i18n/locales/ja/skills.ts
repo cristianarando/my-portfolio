@@ -1,74 +1,73 @@
 import type { SkillCategory } from "../../../types";
+import { technicalSkills } from "../../../data/skills.ts";
 
 export const skills: SkillCategory[] = [
   {
     id: "languages",
-    name: "開発言語",
+    name: "言語",
     icon: "code",
-    description:
-      "アプリケーションとシステムのロジックを構築する主要なプログラミング言語",
-    items: ["TypeScript", "JavaScript", "Python", "Java"],
+    description: "プログラミング言語",
+    roleNote:
+      "FluentTubeでは画面にTypeScript、音声処理にPythonを使っています。",
+    items: [...technicalSkills.languages],
   },
   {
     id: "frontend",
     name: "フロントエンド",
     icon: "monitor",
-    description:
-      "魅力的なユーザーインターフェースを構築するWeb標準・フレームワーク・ライブラリ",
-    items: ["HTML", "CSS", "React", "Next.js", "Astro", "Tailwind CSS"],
+    description: "Web画面とコンポーネント",
+    roleNote:
+      "OneLinkではリンク別のクリック数と国別の訪問数を表示する画面を設計しました。",
+    items: [...technicalSkills.frontend],
   },
   {
     id: "backend",
     name: "バックエンド",
     icon: "server",
-    description: "サーバーサイドの設計、REST API、およびビジネスロジック",
-    items: ["Node.js", "NestJS", "FastAPI", "Django", "Express"],
+    description: "サービスと業務ロジック",
+    roleNote: "FluentTubeではFastAPIで練習の進捗を保存します。",
+    items: [...technicalSkills.backend],
   },
   {
     id: "databases",
     name: "データベース",
     icon: "database",
-    description:
-      "リレーショナル・時系列・インメモリ・ドキュメント型データ管理基盤",
-    items: ["PostgreSQL", "TimescaleDB", "MySQL", "MongoDB", "Redis", "SQLite"],
+    description: "データベースとキャッシュ",
+    roleNote:
+      "DTICではPostgreSQLでデータベースを設計し、Reservation Microsystemでは予約の保存にSQLiteを使いました。",
+    items: [...technicalSkills.databases],
   },
   {
     id: "devops",
-    name: "DevOps・ツール",
+    name: "DevOps",
     icon: "terminal",
-    description: "ビルド・デプロイ自動化、バージョン管理、および環境構築",
-    items: ["Docker", "Git", "Linux", "CI/CD", "GitHub Actions"],
+    description: "バージョン管理、統合、デプロイ",
+    roleNote: "DTICではGitLab、Reservation MicrosystemではDockerを使いました。",
+    items: [...technicalSkills.devops],
   },
   {
     id: "security",
     name: "セキュリティ",
     icon: "shield",
-    description: "アプリケーション保護、脆弱性診断、およびネットワーク防御",
-    items: ["OWASP", "API Security", "Penetration Testing", "Network Security"],
+    description: "アプリケーションとAPIの評価",
+    roleNote: "OWASPの指針に沿ってSISGAAとAPIのアクセス制御を評価しました。",
+    items: [...technicalSkills.security],
   },
   {
     id: "ai",
-    name: "AI・エージェントシステム",
+    name: "AI活用",
     icon: "sparkles",
-    description: "生成AIとインテリジェントなエージェント・アーキテクチャ",
-    items: [
-      "Model Context Protocol (MCP)",
-      "プロンプトエンジニアリング",
-      "エージェント・ワークフロー",
-      "Agent Skills",
-    ],
+    description: "ソフトウェア開発でのAIツールの活用",
+    roleNote:
+      "コーディング支援ツールで解決策を検討し、テストで変更を確認します。",
+    items: [...technicalSkills.ai],
   },
   {
     id: "soft-skills",
-    name: "ソフトスキル",
+    name: "強み",
     icon: "brain",
-    description:
-      "効果的なコラボレーションのための対人スキルとプロフェッショナルなマインドセット",
-    items: [
-      "リーダーシップ",
-      "アサーティブ・コミュニケーション",
-      "問題解決力",
-      "適応力",
-    ],
+    description: "未知の課題への取り組み方",
+    roleNote: "実装の前に顧客へのヒアリングで要件を明確にします。",
+    items: ["戦略的思考力", "分析力", "適応力", "独学力"],
   },
 ];

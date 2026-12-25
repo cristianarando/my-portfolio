@@ -1,75 +1,81 @@
 import type { SkillCategory } from "../../../types";
+import { technicalSkills } from "../../../data/skills.ts";
 
 export const skills: SkillCategory[] = [
   {
     id: "languages",
     name: "Языки",
     icon: "code",
-    description:
-      "Основные языки программирования для создания прикладной и системной логики",
-    items: ["TypeScript", "JavaScript", "Python", "Java"],
+    description: "Языки программирования",
+    roleNote:
+      "В FluentTube я использую TypeScript для интерфейса и Python для обработки аудио.",
+    items: [...technicalSkills.languages],
   },
   {
     id: "frontend",
     name: "Фронтенд",
     icon: "monitor",
-    description:
-      "Веб-стандарты, фреймворки и библиотеки для создания пользовательских интерфейсов",
-    items: ["HTML", "CSS", "React", "Next.js", "Astro", "Tailwind CSS"],
+    description: "Веб-интерфейсы и компоненты",
+    roleNote:
+      "В панели OneLink я показываю клики по ссылкам и посещения по странам.",
+    items: [...technicalSkills.frontend],
   },
   {
     id: "backend",
     name: "Бэкенд",
     icon: "server",
-    description: "Серверные архитектуры, API и бизнес-логика",
-    items: ["Node.js", "NestJS", "FastAPI", "Django", "Express"],
+    description: "Сервисы и бизнес-логика",
+    roleNote:
+      "С помощью FastAPI я сохраняю прогресс по упражнениям FluentTube.",
+    items: [...technicalSkills.backend],
   },
   {
     id: "databases",
     name: "Базы данных",
     icon: "database",
-    description:
-      "Реляционные, временных рядов, in-memory и документные хранилища данных",
-    items: ["PostgreSQL", "TimescaleDB", "MySQL", "MongoDB", "Redis", "SQLite"],
+    description: "Базы данных и кеширование",
+    roleNote:
+      "Для DTIC я спроектировал базу на PostgreSQL, а в Reservation Microsystem использовал SQLite для записи на приём.",
+    items: [...technicalSkills.databases],
   },
   {
     id: "devops",
-    name: "DevOps и инструменты",
+    name: "DevOps",
     icon: "terminal",
-    description:
-      "Автоматизация развертывания, контроль версий и инфраструктура",
-    items: ["Docker", "Git", "Linux", "CI/CD", "GitHub Actions"],
+    description: "Управление версиями, интеграция и развёртывание",
+    roleNote:
+      "В DTIC я работал с GitLab, в Reservation Microsystem использовал Docker.",
+    items: [...technicalSkills.devops],
   },
   {
     id: "security",
     name: "Безопасность",
     icon: "shield",
-    description: "Защита приложений, сканирование уязвимостей и сети",
-    items: ["OWASP", "API Security", "Penetration Testing", "Network Security"],
+    description: "Оценка приложений и API",
+    roleNote:
+      "По рекомендациям OWASP я проверил контроль доступа в SISGAA и его API.",
+    items: [...technicalSkills.security],
   },
   {
     id: "ai",
-    name: "ИИ и агентные системы",
+    name: "Прикладной ИИ",
     icon: "sparkles",
-    description: "Генеративный ИИ и архитектуры интеллектуальных агентов",
-    items: [
-      "Model Context Protocol (MCP)",
-      "Промпт-инжиниринг",
-      "Агентные рабочие процессы",
-      "Agent Skills",
-    ],
+    description: "Инструменты ИИ для разработки ПО",
+    roleNote:
+      "Использую ИИ для поиска вариантов решения и проверяю изменения тестами.",
+    items: [...technicalSkills.ai],
   },
   {
     id: "soft-skills",
-    name: "Гибкие навыки",
+    name: "Сильные стороны",
     icon: "brain",
-    description:
-      "Межличностные качества и профессиональное мышление для эффективного сотрудничества",
+    description: "Как я решаю незнакомые задачи",
+    roleNote: "Перед разработкой уточняю требования в беседе с клиентом.",
     items: [
-      "Лидерство",
-      "Ассертивная коммуникация",
-      "Решение проблем",
-      "Адаптивность",
+      "Стратегическое мышление",
+      "Аналитическое мышление",
+      "Гибкость",
+      "Самостоятельное обучение",
     ],
   },
 ];

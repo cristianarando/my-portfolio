@@ -1,76 +1,81 @@
 import type { SkillCategory } from "../../../types";
+import { technicalSkills } from "../../../data/skills.ts";
 
 export const skills: SkillCategory[] = [
   {
     id: "languages",
     name: "Languages",
     icon: "code",
-    description:
-      "Core programming languages used to build application and system logic",
-    items: ["TypeScript", "JavaScript", "Python", "Java"],
+    description: "Programming languages",
+    roleNote:
+      "In FluentTube I use TypeScript for the interface and Python to process audio.",
+    items: [...technicalSkills.languages],
   },
   {
     id: "frontend",
     name: "Frontend",
     icon: "monitor",
-    description:
-      "Web standards, frameworks, and libraries for building user interfaces",
-    items: ["HTML", "CSS", "React", "Next.js", "Astro", "Tailwind CSS"],
+    description: "Web interfaces and components",
+    roleNote:
+      "I designed the OneLink dashboard to show clicks by link and visits by country.",
+    items: [...technicalSkills.frontend],
   },
   {
     id: "backend",
     name: "Backend",
     icon: "server",
-    description: "Server-side architectures, APIs, and business logic",
-    items: ["Node.js", "NestJS", "FastAPI", "Django", "Express"],
+    description: "Services and business logic",
+    roleNote: "I use FastAPI to save progress for each FluentTube exercise.",
+    items: [...technicalSkills.backend],
   },
   {
     id: "databases",
     name: "Databases",
     icon: "database",
-    description:
-      "Relational, time-series, in-memory, and document database engines",
-    items: ["PostgreSQL", "TimescaleDB", "MySQL", "MongoDB", "Redis", "SQLite"],
+    description: "Databases and caching",
+    roleNote:
+      "I designed the DTIC database in PostgreSQL and used SQLite for appointments in Reservation Microsystem.",
+    items: [...technicalSkills.databases],
   },
-
   {
     id: "devops",
-    name: "DevOps & Tools",
+    name: "DevOps",
     icon: "terminal",
-    description: "Deployment automation, version control, and environments",
-    items: ["Docker", "Git", "Linux", "CI/CD", "GitHub Actions"],
+    description: "Version control, integration and deployment",
+    roleNote:
+      "I worked with GitLab at DTIC and used Docker for Reservation Microsystem.",
+    items: [...technicalSkills.devops],
   },
   {
     id: "security",
     name: "Security",
     icon: "shield",
-    description:
-      "Application protection, vulnerability scanning, and networking",
-    items: ["OWASP", "API Security", "Penetration Testing", "Network Security"],
+    description: "Application and API assessment",
+    roleNote:
+      "I used OWASP guidance to assess access controls in SISGAA and its APIs.",
+    items: [...technicalSkills.security],
   },
   {
     id: "ai",
-    name: "AI & Agentic Systems",
+    name: "Applied AI",
     icon: "sparkles",
-    description: "Generative AI and intelligent agent architectures",
-    items: [
-      "Model Context Protocol (MCP)",
-      "Prompt Engineering",
-      "Agentic Workflows",
-      "Agent Skills",
-    ],
+    description: "AI tools for software development",
+    roleNote:
+      "I use coding assistants to explore solutions and check the changes with tests.",
+    items: [...technicalSkills.ai],
   },
   {
     id: "soft-skills",
-    name: "Soft Skills",
+    name: "Strengths",
     icon: "brain",
-    description:
-      "Interpersonal attributes and professional mindset for effective collaboration",
+    description: "How I approach unfamiliar problems",
+    roleNote:
+      "When I interview clients, I clarify requirements before writing code.",
     items: [
-      "Leadership",
-      "Assertive Communication",
-      "Problem Solving",
+      "Strategic thinking",
+      "Analytical reasoning",
       "Adaptability",
+      "Independent learning",
     ],
   },
 ];
