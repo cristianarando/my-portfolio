@@ -9,6 +9,7 @@ import {
   type LlmsArticle,
 } from "../src/utils/llms.ts";
 import { projectCatalog } from "../src/data/projects.ts";
+import { home } from "../src/i18n/locales/en/home.ts";
 
 const samplePosts: LlmsArticle[] = [
   {
@@ -34,6 +35,29 @@ test("assertNoSecretLeak rejects forbidden easter-egg tokens", () => {
   ]) {
     assert.throws(() => assertNoSecretLeak(forbidden));
   }
+});
+
+test("the public introduction points to personal projects and keeps the SEO alias in JSON-LD", () => {
+  const text = buildLlmsTxt(samplePosts).split("## Profile and references")[0];
+  assert.ok(
+    text.includes("Cristian Arando is a Software and Systems Engineer"),
+  );
+  assert.ok(text.includes("Cochabamba, Bolivia"));
+  assert.ok(text.includes(`> ${home["about.p3"]}`));
+  assert.match(
+    text,
+    /intellectual curiosity, albeit with the occasional suspicion/,
+  );
+  for (const path of [
+    "projects/crowdsafe-physics",
+    "projects/fluenttube",
+    "projects/kerr-spacetime-workstation",
+    "blog/strategic-pessimism",
+    "blog/my-bookshelf",
+  ]) {
+    assert.ok(text.includes(`https://cristianarando.dev/en/${path}/`), path);
+  }
+  assert.doesNotMatch(text, /Quecaña|remote opportunities|hiring/i);
 });
 
 test("buildLlmsTxt, buildLlmsFullTxt, and buildPortfolioJson include all 11 projects and leak zero secrets", () => {
