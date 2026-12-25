@@ -80,13 +80,13 @@ When visitors print or export Case Studies or Blog essays to PDF (`@page { margi
 
 ## 7. Brand Mark (`Filo asimétrico`) & PWA Assets
 
-Master vector mark in [favicon.svg](public/favicon.svg):
+Edit [favicon.svg](public/favicon.svg) and run `pnpm generate-brand-icons` to rebuild the browser, Apple touch and PWA icons. Check the smallest icon against light and dark tabs.
 
 - `64×64` rounded-square badge (`#111319` background, `1px` border frame, `#545966` stroke, `#fafaf8` asymmetric chevrons + diagonal blade at `5.5px` stroke width).
 - **Invariants enforced by `scripts/check-build.mjs`:**
   - `favicon.svg` must never be embedded inside visible UI `<img>` chrome.
-  - Full-bleed opaque icons (`apple-touch-icon.png`, `icon-192-maskable.png`, `icon-512-maskable.png`) must sample `#111319` (`rgb(17, 19, 25)`) corners with zero alpha and keep maskable glyphs strictly inside the **80% circular safe zone**.
-  - PWA `site.webmanifest` references `screenshot.webp` at `1903×955`.
+  - Full-bleed opaque icons (`apple-touch-icon.png`, `icon-192-maskable.png`, `icon-512-maskable.png`) must have opaque `#111319` corners. Keep maskable glyphs inside the **80% circular safe zone**.
+  - PWA `site.webmanifest` references `screenshot.webp` at `2160×1215`.
 
 ---
 
