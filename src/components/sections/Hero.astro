@@ -9,7 +9,7 @@ import LagrangeSimulation from "../ui/LagrangeSimulation.astro";
 
 const { lang } = Astro.locals;
 const t = useTranslations(lang);
-const cvPath = SITE.cv[lang] || SITE.cv.en;
+const cvPath = SITE.cv[lang];
 ---
 
 <section
