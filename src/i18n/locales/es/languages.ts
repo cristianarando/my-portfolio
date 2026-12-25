@@ -4,17 +4,15 @@ export const languages: LanguageItem[] = [
   {
     id: "es",
     name: "Español",
-    description: "Hablante nativo",
-    fluency: "100%",
-    level: 5,
+    description: "Dominio nativo",
+    fluency: "native",
     logo: "/src/assets/images/languages/spanish.png",
   },
   {
     id: "en",
     name: "Inglés",
-    description: "B2 - Intermedio Alto",
-    fluency: "80%",
-    level: 4,
+    description: "B2 · Intermedio alto",
+    fluency: "B2",
     logo: "/src/assets/images/languages/english.png",
   },
 ];

@@ -1,6 +1,6 @@
 ---
 import { useTranslations, getExperienceForLang } from "../../i18n/utils";
-import { extractExperienceYear } from "../../scripts/experience-scroll";
+import { experienceYear } from "../../scripts/experience-scroll";
 import TimelineItem from "../ui/TimelineItem.astro";
 import SectionHeading from "../ui/SectionHeading.astro";
 
@@ -8,7 +8,7 @@ const { lang } = Astro.locals;
 const t = useTranslations(lang);
 const experienceItems = getExperienceForLang(lang);
 const initialYear = experienceItems[0]
-  ? extractExperienceYear(experienceItems[0].date)
+  ? experienceYear(experienceItems[0].id)
   : "";
 ---
 
@@ -49,7 +49,7 @@ const initialYear = experienceItems[0]
 
     <ol class="relative">
       {experienceItems.map((item, index) => (
-        <TimelineItem {...item} id={`experience-${item.id}`} index={index} />
+        <TimelineItem {...item} index={index} />
       ))}
     </ol>
   </div>

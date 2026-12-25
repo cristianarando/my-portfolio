@@ -1,6 +1,6 @@
 ---
 import { useTranslations } from "../../i18n/utils";
-import { extractExperienceYear } from "../../scripts/experience-scroll";
+import { experienceYear } from "../../scripts/experience-scroll";
 
 import type { ExperienceItem } from "@types";
 interface Props extends ExperienceItem {
@@ -13,6 +13,9 @@ const {
   title,
   company,
   companyUrl,
+  workMode,
+  location,
+  employment,
   date,
   description,
   responsibilities,
@@ -21,14 +24,14 @@ const {
 
 const isEven = index % 2 === 0;
 const num = index + 1;
-const year = extractExperienceYear(date);
+const year = experienceYear(id);
 
 const { lang } = Astro.locals;
 const t = useTranslations(lang);
 ---
 
 <li
-  id={id}
+  id={`experience-${id}`}
   tabindex={id ? -1 : undefined}
   data-exp-item="true"
   data-exp-year={year}
@@ -85,7 +88,7 @@ const t = useTranslations(lang);
 
       <!-- Header: Position, Company, Date -->
       <div class="flex flex-col gap-1 mb-3 md:mb-4 relative z-10">
-        <h3 class="text-base md:text-lg font-bold text-primary leading-tight">
+        <h3 class="wrap-anywhere text-base md:text-lg font-bold text-primary leading-tight">
           {title}
         </h3>
         <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
@@ -102,6 +105,9 @@ const t = useTranslations(lang);
             <span class="font-semibold text-secondary">{company}</span>
           )}
           <span class="text-xs text-base-content/80">({date})</span>
+        </div>
+        <div class="text-xs leading-relaxed text-base-content/85">
+          {[workMode, location, employment].filter(Boolean).join(" · ")}
         </div>
       </div>
 
@@ -123,18 +129,20 @@ const t = useTranslations(lang);
       </div>
 
       <!-- Technologies Stack -->
-      <div class="relative z-10">
-        <h4 class="text-xs font-bold tracking-wider uppercase text-base-content/80 mb-2">
-          {t("experience.technologies")}
-        </h4>
-        <div class="flex flex-wrap gap-1.5">
-          {tags.map((tag) => (
-            <span class="badge badge-xs bg-base-300/50 border border-base-content/10 text-base-content/80 hover:text-primary transition-colors py-1 md:py-2 px-2 h-auto">
-              {tag}
-            </span>
-          ))}
+      {tags.length > 0 && (
+        <div class="relative z-10">
+          <h4 class="text-xs font-bold tracking-wider uppercase text-base-content/80 mb-2">
+            {t("experience.technologies")}
+          </h4>
+          <div class="flex flex-wrap gap-1.5">
+            {tags.map((tag) => (
+              <span class="badge badge-xs bg-base-300/50 border border-base-content/10 text-base-content/80 hover:text-primary transition-colors py-1 md:py-2 px-2 h-auto">
+                {tag}
+              </span>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   </div>
 

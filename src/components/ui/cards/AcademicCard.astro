@@ -30,7 +30,7 @@ const getLinkUrl = (url: string) => {
 
 <div
   id={`academic-${item.id}`}
-  class="flex gap-3 md:gap-6 items-start py-4 md:py-6 md:pr-8"
+  class="scroll-mt-28 flex gap-3 md:gap-6 items-start py-4 md:py-6 md:pr-8"
 >
   <div class="avatar placeholder shrink-0">
     <div class="bg-base-300/80 border border-base-content/10 text-neutral-content rounded-xl size-9 md:size-12 flex items-center justify-center overflow-hidden shadow-xs">
@@ -43,14 +43,14 @@ const getLinkUrl = (url: string) => {
       />
     </div>
   </div>
-  <div class="flex-1 min-w-0 relative z-10">
+  <div class="flex-1 min-w-0 relative z-10 wrap-anywhere">
     <h3 class="font-bold text-sm md:text-base">{item.title}</h3>
     <p class="text-xs font-medium opacity-80 mt-1">
       {item.institution} ({item.location})
     </p>
     <p class="text-xs text-base-content/80 mt-1">
       {item.date}
-      {item.gpa && `, ${t("education.gpa")}: ${item.gpa}`}
+      {item.gpa && ` · ${t("education.gpa")} · ${item.gpa}`}
     </p>
     <p class="text-xs md:text-sm mt-2 md:mt-3 leading-relaxed">
       {item.description}

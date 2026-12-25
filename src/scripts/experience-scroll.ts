@@ -1,3 +1,4 @@
+import type { ExperienceItem } from "../types/index.ts";
 import {
   clamp,
   closestToAnchor,
@@ -27,6 +28,10 @@ function collectEntries(root: HTMLElement): ExperienceEntry[] {
   for (const item of root.querySelectorAll<HTMLElement>("[data-exp-item]")) {
     const card = item.querySelector<HTMLElement>("[data-exp-card]");
     if (!card) continue;
+    // Refresh ongoing roles even if the static page was built last year.
+    if (item.dataset.expYear?.endsWith("+")) {
+      item.dataset.expYear = ongoingYear();
+    }
     entries.push({
       item,
       card,
@@ -73,21 +78,36 @@ function applyReticlePosition(
   reticle.style.transform = `translate3d(-50%, ${y.toFixed(1)}px, 0)`;
 }
 
-/** Format a compact, locale-independent year label for the orbital reticle (e.g. "2025+", "2023–25", "2024"). */
+/** Employment dates stay independent of the translated card text. */
+const periods = {
+  qhanasoft: ["2026-07", "2026-11"],
+  "independent-systems-engineer": ["2025-02", null],
+  "dtic-fullstack-intern": ["2024-08", "2024-12"],
+} as const satisfies Record<
+  ExperienceItem["id"],
+  readonly [string, string | null]
+>;
+
+function ongoingYear(): string {
+  return `${new Date().getFullYear()}+`;
+}
+
+/** Show the latest year for a role, with a plus sign while it is ongoing. */
+export function experienceYear(id: ExperienceItem["id"]): string {
+  const [, end] = periods[id];
+  return end?.slice(0, 4) ?? ongoingYear();
+}
+
 export function extractExperienceYear(date: string): string {
   const years = date.match(/(?:19|20)\d{2}/g);
   if (!years || years.length === 0) return "";
 
   const start = years[0];
-  if (years.length >= 2) {
-    const end = years[years.length - 1];
-    if (end === start) return start;
-    const shortEnd = start.slice(0, 2) === end.slice(0, 2) ? end.slice(2) : end;
-    return `${start}–${shortEnd}`;
-  }
+  if (years.length >= 2) return years[years.length - 1];
 
   const tail = date.slice(date.indexOf(start) + start.length);
-  return /[–—\-~〜]\s*\S+/.test(tail) ? `${start}+` : start;
+  if (/年\d+月\s*[–—〜~-]\s*\d+月/.test(tail)) return start;
+  return /[–—\-~〜]\s*\S+/.test(tail) ? ongoingYear() : start;
 }
 
 /**

@@ -310,7 +310,7 @@ export const certifications: CertificationCategory[] = [
     items: [
       {
         id: "efset-b2",
-        title: "EFSET 英語認定証 B2 Upper Intermediate",
+        title: "EF SET 英語認定証 B2 Upper Intermediate",
         institution: "EF Standard English Test",
         date: "2023年11月",
         description:

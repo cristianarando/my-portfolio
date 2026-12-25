@@ -13,28 +13,28 @@ export const education: AcademicItem[] = [
   },
   {
     id: "umss-dip",
-    title: "Diplom in Informations- und Technologiesicherheit",
-    institution: "Escuela Universitaria de Posgrado – UMSS",
-    date: "Februar 2024 – Dezember 2024",
+    title:
+      "Aufbaustudium in Sicherheit der Informations- und Kommunikationstechnik (Diplomado)",
+    institution: "Graduiertenschule, Universidad Mayor de San Simón (UMSS)",
+    date: "Feb. 2024 – Dez. 2024",
     location: "Cochabamba, Bolivien",
     description:
-      "Spezialisiertes Postgraduiertenprogramm, das Informationssicherheit, Cybersicherheits-Frameworks, Netzwerkverteidigung, Schwachstellenbewertung, ethisches Hacken und Sicherheits-Governance gemäß internationalen Standards abdeckt. Das Abschlussprojekt diente zugleich als Dual-Degree-Abschlussmodalität für den Bachelor in Systemtechnik.",
+      "Anwendungs- und Netzwerksicherheit, Schwachstellenanalyse, Management und Governance der Informationssicherheit. Ich prüfte SISGAA und seine APIs anhand der OWASP Top 10 und API Security Top 10 und schlug Korrekturen an der Zugriffskontrolle vor.",
     logo: "/src/assets/images/certs/posgradoumss.webp",
     gpa: "90/100",
     link: {
-      text: "Beitrag lesen (Mein Abschlussprojekt)",
-      url: "blog/my-final-project",
+      text: "Zum veröffentlichten Projektbericht",
+      url: "blog/my-final-project/",
     },
   },
   {
     id: "umss-lic",
-    title: "Bachelor of Science in Systemtechnik",
-    institution: "Universidad Mayor de San Simón",
-    date: "Februar 2019 – Dezember 2023",
+    title: "Bachelor of Science in Systems Engineering",
+    institution: "Universidad Mayor de San Simón (UMSS)",
+    date: "Feb. 2019 – Dez. 2023",
     location: "Cochabamba, Bolivien",
     description:
-      "Umfassendes fünfjähriges Ingenieurstudium in den Bereichen Softwareentwicklung, Algorithmen, Datenstrukturen, Datenbanken, Netzwerke, Betriebssysteme und Softwareprojektmanagement. Studienplan im Dezember 2023 abgeschlossen und Graduierung über das Dual-Degree-Postgraduiertenprogramm im September 2024.",
+      "Datenstrukturen und Algorithmen, Softwaretechnik, Datenbanksysteme, Betriebssysteme und Rechnernetze.",
     logo: "/src/assets/images/certs/umss.webp",
-    gpa: "74/100",
   },
 ];

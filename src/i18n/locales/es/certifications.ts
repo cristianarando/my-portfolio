@@ -311,7 +311,7 @@ export const certifications: CertificationCategory[] = [
     items: [
       {
         id: "efset-b2",
-        title: "Certificado de Inglés EFSET B2 Intermedio Alto",
+        title: "Certificado de Inglés EF SET B2 Intermedio Alto",
         institution: "EF Standard English Test",
         date: "Noviembre 2023",
         description:

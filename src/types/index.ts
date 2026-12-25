@@ -54,8 +54,7 @@ export interface LanguageItem {
   id: string;
   name: string;
   description: string;
-  fluency: string;
-  level: number;
+  fluency: "native" | "B2";
   logo: string;
 }
 
@@ -66,14 +65,18 @@ export interface SkillCategory {
   items: string[];
   icon?: string;
   description?: string;
+  roleNote?: string;
 }
 
 /** A single work-experience entry for the timeline. */
 export interface ExperienceItem {
-  id: string;
+  id: "qhanasoft" | "independent-systems-engineer" | "dtic-fullstack-intern";
   title: string;
   company: string;
   companyUrl?: string;
+  workMode: string;
+  location?: string;
+  employment?: string;
   date: string;
   description: string;
   responsibilities: string[];

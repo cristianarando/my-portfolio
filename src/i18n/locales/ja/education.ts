@@ -13,28 +13,24 @@ export const education: AcademicItem[] = [
   },
   {
     id: "umss-dip",
-    title: "情報・技術セキュリティのディプロマ",
-    institution: "Escuela Universitaria de Posgrado – UMSS",
-    date: "2024年2月 – 2024年12月",
-    location: "ボリビア、コチャバンバ",
+    title: "情報通信技術（ICT）セキュリティ（大学院ディプロマ）",
+    institution: "大学院, Universidad Mayor de San Simón (UMSS)",
+    date: "2024年2月 – 12月",
+    location: "ボリビア・コチャバンバ",
     description:
-      "情報セキュリティ、サイバーセキュリティフレームワーク、ネットワーク防御、脆弱性評価、エシカルハッキング、国際基準に準拠したセキュリティガバナンスをカバーする専門的なポストグラデュエートプログラム。本課程の最終セキュリティ評価プロジェクトは、システム工学学士号のダブルディグリー（二重学位）卒業要件としても認定されました。",
+      "アプリケーション・ネットワークセキュリティ、脆弱性評価、情報セキュリティ管理、セキュリティガバナンス。OWASP Top 10とAPI Security Top 10に基づき、WebアプリケーションSISGAAとそのAPIを評価。アクセス制御の問題に対する改善策を提案。",
     logo: "/src/assets/images/certs/posgradoumss.webp",
     gpa: "90/100",
-    link: {
-      text: "掲載記事を読む（最終プロジェクト）",
-      url: "blog/my-final-project",
-    },
+    link: { text: "研究内容を読む", url: "blog/my-final-project/" },
   },
   {
     id: "umss-lic",
-    title: "システム工学学士",
-    institution: "Universidad Mayor de San Simón",
+    title: "システム工学 学士",
+    institution: "Universidad Mayor de San Simón (UMSS)",
     date: "2019年2月 – 2023年12月",
-    location: "ボリビア、コチャバンバ",
+    location: "ボリビア・コチャバンバ",
     description:
-      "ソフトウェア開発、アルゴリズム、データ構造、データベース、ネットワーク、オペレーティングシステム、ソフトウェアプロジェクト管理を網羅する包括的な5年間の工学プログラム。2023年12月にカリキュラムを修了し、2024年9月に大学院セキュリティ課程とのダブルディグリー制度により学位を取得。",
+      "データ構造とアルゴリズム、ソフトウェア工学、データベース、オペレーティングシステム、コンピュータネットワーク。",
     logo: "/src/assets/images/certs/umss.webp",
-    gpa: "74/100",
   },
 ];

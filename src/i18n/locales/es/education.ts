@@ -13,28 +13,29 @@ export const education: AcademicItem[] = [
   },
   {
     id: "umss-dip",
-    title: "Diplomado en Seguridad de Tecnologías e Información",
-    institution: "Escuela Universitaria de Posgrado – UMSS",
-    date: "Febrero 2024 – Diciembre 2024",
+    title:
+      "Diplomado · Seguridad en Tecnologías de la Información y Comunicación",
+    institution:
+      "Escuela Universitaria de Posgrado, Universidad Mayor de San Simón (UMSS)",
+    date: "feb. 2024 – dic. 2024",
     location: "Cochabamba, Bolivia",
     description:
-      "Programa de posgrado especializado que cubre seguridad de la información, marcos de ciberseguridad, defensa de redes, evaluación de vulnerabilidades, hacking ético y gobernanza de seguridad alineada con estándares internacionales. Su proyecto final de evaluación de seguridad sirvió simultáneamente como modalidad de doble titulación para la Licenciatura en Ingeniería de Sistemas.",
+      "Seguridad de aplicaciones y redes, evaluación de vulnerabilidades, gestión y gobierno de la seguridad de la información. Evalué la aplicación web SISGAA y sus API según OWASP Top 10 y API Security Top 10. Propuse correcciones para los problemas de control de acceso.",
     logo: "/src/assets/images/certs/posgradoumss.webp",
     gpa: "90/100",
     link: {
-      text: "Ver publicación (Mi Proyecto Final)",
-      url: "blog/my-final-project",
+      text: "Leer el informe del proyecto",
+      url: "blog/my-final-project/",
     },
   },
   {
     id: "umss-lic",
     title: "Licenciatura en Ingeniería de Sistemas",
-    institution: "Universidad Mayor de San Simón",
-    date: "Febrero 2019 – Diciembre 2023",
+    institution: "Universidad Mayor de San Simón (UMSS)",
+    date: "feb. 2019 – dic. 2023",
     location: "Cochabamba, Bolivia",
     description:
-      "Programa integral de ingeniería de cinco años que abarca desarrollo de software, algoritmos, estructuras de datos, bases de datos, redes, sistemas operativos y gestión de proyectos de software. Plan de estudios concluido en diciembre de 2023 y titulación obtenida mediante modalidad de doble titulación por diplomado en septiembre de 2024.",
+      "Estructuras de datos y algoritmos, ingeniería de software, bases de datos, sistemas operativos y redes de computadoras.",
     logo: "/src/assets/images/certs/umss.webp",
-    gpa: "74/100",
   },
 ];
