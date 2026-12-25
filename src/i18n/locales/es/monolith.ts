@@ -1,5 +1,4 @@
 export const monolith = {
-  reticleLabel: "CUÁSAR ALPHA · HORIZONTE ACTIVO",
   enterAria: "Explorar Cuásar Alpha — Expedición Anomalía 1:4:9",
   cmdTitle: "Anomalía 1:4:9 · Cuásar Alpha",
   cmdSubtitle: "Salto relativista hacia la llanura de basalto y el monolito",

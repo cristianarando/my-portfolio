@@ -252,8 +252,6 @@ const home = Astro.url.pathname === `/${lang}/`;
 <style>
   /* Deep-Space Active Galactic Nuclei / Quasars */
   .cosmic-quasar {
-    --quasar-tint: color-mix(in oklch, var(--color-primary) 35%, #ffffff);
-    --quasar-accent: color-mix(in oklch, var(--color-accent) 30%, #ffffff);
     display: none;
     position: fixed;
     top: min(75%, 100% - 10rem);
@@ -279,9 +277,6 @@ const home = Astro.url.pathname === `/${lang}/`;
       cursor: pointer;
     }
   }
-  :global([data-theme="light"]) .cosmic-quasar {
-    filter: invert(0.86);
-  }
   .cosmic-quasar:focus-visible {
     outline: 1px solid var(--quasar-tint);
     outline-offset: 4px;
@@ -291,24 +286,6 @@ const home = Astro.url.pathname === `/${lang}/`;
     width: 6rem;
     height: 6rem;
     inset: -1.5rem;
-    opacity: 0.32;
-    pointer-events: none;
-  }
-  .cosmic-quasar[href] .cosmic-quasar-beta {
-    opacity: 0.67;
-  }
-  .cosmic-quasar[href]:is(:hover, :focus-visible) .cosmic-quasar-beta {
-    opacity: 1;
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .cosmic-quasar-beta {
-      transition:
-        opacity 0.35s,
-        transform 0.4s;
-    }
-    .cosmic-quasar[href]:is(:hover, :focus-visible) .cosmic-quasar-beta {
-      transform: scale(1.18) rotate(-12deg);
-    }
   }
 
   .quasar-jet-pulse {

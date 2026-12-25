@@ -1,5 +1,4 @@
 export const monolith = {
-  reticleLabel: "КВАЗАР ALPHA · ГОРИЗОНТ АКТИВЕН",
   enterAria: "Исследовать Квазар Alpha — Экспедиция «Аномалия 1:4:9»",
   cmdTitle: "Аномалия 1:4:9 · Квазар Alpha",
   cmdSubtitle: "Релятивистский переход к базальтовой равнине и монолиту",

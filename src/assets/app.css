@@ -420,6 +420,43 @@ html.preload {
   scroll-behavior: auto;
 }
 
+/* Keep both hidden entrances subtle until the pointer or keyboard reaches them. */
+[data-quasar-id] {
+  --quasar-tint: color-mix(in oklch, var(--color-primary) 35%, #ffffff);
+  --quasar-accent: color-mix(in oklch, var(--color-accent) 30%, #ffffff);
+}
+
+[data-theme="light"] [data-quasar-id] {
+  --quasar-tint: #334155;
+  --quasar-accent: #64748b;
+  filter: invert(0.82);
+}
+
+[data-quasar-id] > svg {
+  pointer-events: none;
+  opacity: 0.34;
+}
+
+:where(html[data-quasar-desktop]) [data-quasar-id].is-scrolled > svg {
+  opacity: 0.16;
+}
+
+[data-quasar-id]:is(:hover, :focus-visible) > svg {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-quasar-id] > svg {
+    transition:
+      opacity 0.35s,
+      transform 0.4s;
+  }
+
+  [data-quasar-id]:is(:hover, :focus-visible) > svg {
+    transform: scale(1.18) rotate(-12deg);
+  }
+}
+
 /* Header active section & subpage luminous hairline indicator */
 [data-nav-section] {
   position: relative;

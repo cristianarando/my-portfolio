@@ -1,5 +1,4 @@
 export const monolith = {
-  reticleLabel: "クエーサー ALPHA · 地平線アクティブ",
   enterAria: "クエーサー Alpha へ突入 — 特異点 1:4:9 探査",
   cmdTitle: "特異点 1:4:9 · クエーサー Alpha",
   cmdSubtitle: "玄武岩平原とモノリスへの相対論的跳躍",

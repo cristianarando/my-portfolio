@@ -25,12 +25,9 @@ const quasarCompanions = [
   data-quasar-trigger="alpha"
   data-quasar-id="alpha"
   data-sound-custom
-  data-near="false"
   aria-label={m.enterAria}
   class={`quasar-alpha-trigger items-center justify-center rounded-full cursor-pointer focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-4 ${className}`}
-  style="--lens-pull: 0;"
 >
-  <span class="quasar-lens-ring" aria-hidden="true"></span>
   <svg
     class="quasar-alpha-svg w-full h-full overflow-visible"
     viewBox="0 0 160 160"
@@ -158,14 +155,7 @@ const quasarCompanions = [
     </defs>
 
     {quasarCompanions.map(({ x, y, r }) => (
-      <circle
-        class="quasar-companion"
-        cx={x}
-        cy={y}
-        r={r}
-        fill="#fff2e2"
-        style={`--pull-x: ${((80 - x) * 0.16).toFixed(2)}px; --pull-y: ${((80 - y) * 0.16).toFixed(2)}px;`}
-      />
+      <circle cx={x} cy={y} r={r} fill="#fff2e2" />
     ))}
 
     <g transform="rotate(-32 80 80)">
@@ -282,23 +272,8 @@ const quasarCompanions = [
         />
         <circle cx="80" cy="80" r="1.8" fill="#ffffff" />
       </g>
-
-      <!-- Monolith shadow slit hint revealed on gravitational proximity -->
-      <rect
-        class="quasar-disk-slit"
-        x="52"
-        y="77"
-        width="56"
-        height="6"
-        fill="#06070d"
-      />
     </g>
   </svg>
-
-  <span class="quasar-reticle" aria-hidden="true">
-    <span class="quasar-reticle-dot"></span>
-    <span>{m.reticleLabel}</span>
-  </span>
 </button>
 
 <style>
@@ -308,113 +283,11 @@ const quasarCompanions = [
 
   .quasar-alpha-trigger {
     display: none;
-    --quasar-tint: color-mix(in oklch, var(--color-primary) 35%, #ffffff);
-    --quasar-accent: color-mix(in oklch, var(--color-accent) 30%, #ffffff);
-    opacity: 0.34;
-    transition:
-      opacity 0.45s ease,
-      transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  .quasar-alpha-trigger.is-scrolled {
-    opacity: 0.16;
   }
 
   :global(html[data-monolith-open="true"]) .quasar-alpha-trigger,
   :global(html[data-monolith-open="true"]) .quasar-alpha-trigger * {
     animation-play-state: paused !important;
-  }
-
-  :global([data-theme="light"]) .quasar-alpha-trigger {
-    --quasar-tint: #334155;
-    --quasar-accent: #64748b;
-    filter: invert(0.82);
-  }
-
-  .quasar-alpha-trigger:hover,
-  .quasar-alpha-trigger:focus-visible,
-  .quasar-alpha-trigger[data-near="true"] {
-    opacity: 1;
-    transform: scale(calc(1 + var(--lens-pull, 0) * 0.08));
-  }
-
-  .quasar-lens-ring {
-    position: absolute;
-    inset: 14%;
-    border-radius: 9999px;
-    border: 1px solid rgba(255, 232, 204, 0.38);
-    box-shadow:
-      0 0 18px rgba(255, 222, 184, 0.2),
-      inset 0 0 14px rgba(255, 222, 184, 0.14);
-    opacity: calc(var(--lens-pull, 0) * 0.85);
-    transform: scale(calc(0.84 + var(--lens-pull, 0) * 0.24));
-    transition:
-      opacity 0.25s ease,
-      transform 0.25s ease;
-    pointer-events: none;
-  }
-
-  .quasar-companion {
-    transform: translate(
-      calc(var(--pull-x, 0px) * var(--lens-pull, 0)),
-      calc(var(--pull-y, 0px) * var(--lens-pull, 0))
-    );
-    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  .quasar-disk-slit {
-    opacity: 0;
-    clip-path: polygon(0 60%, 49% 36%, 100% 39%, 100% 41%, 52% 57%, 0 63%)
-      fill-box;
-    transition: opacity 0.45s ease;
-  }
-
-  .quasar-alpha-trigger:hover .quasar-disk-slit,
-  .quasar-alpha-trigger:focus-visible .quasar-disk-slit,
-  .quasar-alpha-trigger[data-near="true"] .quasar-disk-slit {
-    opacity: 0.92;
-  }
-
-  .quasar-reticle {
-    position: absolute;
-    left: 50%;
-    top: calc(100% - 0.15rem);
-    transform: translateX(-50%) translateY(4px);
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    padding: 0.22rem 0.55rem;
-    border: 1px solid
-      color-mix(in oklch, var(--color-base-content) 18%, transparent);
-    border-radius: 9999px;
-    background: color-mix(in oklch, var(--color-base-200) 82%, transparent);
-    backdrop-filter: blur(8px);
-    font-family:
-      ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    font-size: 0.62rem;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    white-space: nowrap;
-    color: var(--color-base-content);
-    opacity: 0;
-    pointer-events: none;
-    transition:
-      opacity 0.3s ease,
-      transform 0.3s ease;
-  }
-
-  .quasar-reticle-dot {
-    width: 5px;
-    height: 5px;
-    border-radius: 9999px;
-    background: #f5d0a9;
-  }
-
-  .quasar-alpha-trigger:hover .quasar-reticle,
-  .quasar-alpha-trigger:focus-visible .quasar-reticle,
-  .quasar-alpha-trigger[data-near="true"] .quasar-reticle {
-    opacity: 0.95;
-    transform: translateX(-50%) translateY(0);
   }
 
   .hero-quasar-jets {
