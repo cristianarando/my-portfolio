@@ -12,25 +12,29 @@ export const home = {
   "accessibility.play": "Play slideshow",
 
   "home.name": "Cristian Arando",
-  "home.subtitle": "Software & Systems Engineer",
+  "home.subtitle": "Software and Systems Engineer",
   "home.tagline":
-    "Designing software systems through structure, modularity, and careful decomposition of complexity",
+    "One lifetime seems remarkably insufficient for everything I intend to understand.",
   "home.downloadCv": "View CV",
   "home.contactMe": "Contact Me",
 
-  "site.title": "Cristian Arando | Software & Systems Engineer",
+  "site.title": "Cristian Arando | Software and Systems Engineer",
   "site.description":
-    "Software & Systems Engineer focused on designing and building scalable web systems. I prioritize system design, architecture, and software quality, using modern technologies as implementation tools rather than defining constraints.",
+    "I’m Cristian Arando, a software and systems engineer in Bolivia. I build simulations, write about software and share the books that shape my thinking.",
+
+  "site.software": "Software",
+  "site.physics": "Physics",
+  "site.books": "Books",
 
   "about.title": "About Me",
   "about.subtitle": "// About Me",
   "about.p1":
-    "I’m a Software & Systems Engineer focused on designing and building full-stack web systems. My work emphasizes clarity, performance, and long-term maintainability through thoughtful system design.",
+    "Software and Systems Engineer with a multidisciplinary background in software development, information security, and applied artificial intelligence.",
   "about.p2":
-    "My approach is systems-first rather than technology-first. I think in terms of system design, API boundaries, modular architecture, and maintainable structure. Technologies are implementation details; design principles define the system.",
-  "about.p3":
-    "I actively study software architecture and system design practices, including API design, Clean Architecture principles, Agile Methodologies, and more. I complement this with technical literature to deepen my understanding of how scalable systems are structured and evolved.",
+    "My strengths lie in strategic thinking, analytical reasoning, and adaptability. Naturally curious and largely self-taught, I enjoy exploring unfamiliar domains, anticipating potential challenges, and applying knowledge from different disciplines to solve complex problems.",
 
+  "about.p3":
+    "One of my greatest ambitions is to discover how much I’m capable of learning, understanding, and creating in a lifetime. I doubt I’ll ever be satisfied with the answer. I like to call it intellectual curiosity, albeit with the occasional suspicion that it might be a curse.",
   "about.location": "Cochabamba, Bolivia",
 
   "about.expTitle": "Deployed Systems",
@@ -42,12 +46,11 @@ export const home = {
   "education.title": "Education",
   "education.subtitle": "// Education",
   "education.tabAcademic": "Academic Background",
-  "education.tabCerts": "Certifications",
+  "education.tabCerts": "Courses and credentials",
   "education.tabLanguages": "Languages",
   "education.certsAll": "All",
   "education.viewCredential": "View Credential",
   "education.gpa": "GPA",
-  "education.fluency": "Fluency",
 
   "experience.title": "Experience",
   "experience.subtitle": "// Experience",
@@ -58,8 +61,6 @@ export const home = {
   "skills.subtitle": "// Skills",
   "skills.viewGrid": "Categories",
   "skills.viewTopology": "Graph",
-  "skills.topologyHint":
-    "Interactive architecture graph. Hover nodes to view interconnections & system dependencies.",
 
   "projects.title": "Projects",
   "projects.subtitle": "// Projects",

@@ -179,7 +179,7 @@ test("isPublished excludes drafts and respects calendar day boundaries", async (
 });
 
 test("resolveSEOData deduplicates redundant author suffix and resolves localized articleSection", () => {
-  assert.equal(SITE.jobTitle, "Software & Systems Engineer");
+  assert.equal(SITE.jobTitle, "Software and Systems Engineer");
   for (const locale of locales) {
     assert.equal(
       SITE.cv[locale],

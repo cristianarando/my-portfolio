@@ -2,6 +2,7 @@
 import { serializeJsonLd } from "../utils/serialize";
 import { SITE } from "../config/site";
 import type { PageMetadata, ResolvedSEO } from "../utils/seo";
+import { getLanguagesForLang, getEducationForLang } from "../i18n/utils";
 import { locales } from "../i18n/ui";
 import { featureCopy } from "../i18n/features";
 import meImage from "../assets/images/me.webp";
@@ -133,13 +134,19 @@ if (seo.isHome || structuredDataType === "profile") {
       "@type": "Person",
       "@id": `${seo.cleanSiteUrl}/#person`,
       name: SITE.name,
-      alternateName: ["cristianarando"],
+      alternateName: ["Cristian Arando Quecaña", "cristianarando"],
       jobTitle: t("home.subtitle") || SITE.jobTitle,
       url: `${seo.cleanSiteUrl}/${seo.lang}/`,
       email: SITE.email,
       image: new URL(meImage.src, seo.cleanSiteUrl).href,
       sameAs: personSameAs,
-      knowsLanguage: locales,
+      knowsLanguage: getLanguagesForLang(seo.lang).map(({ id }) => id),
+      hasCredential: getEducationForLang(seo.lang)
+        .filter((item) => item.id.startsWith("umss-"))
+        .map(({ title }) => ({
+          "@type": "EducationalOccupationalCredential",
+          name: title,
+        })),
       alumniOf: {
         "@type": "CollegeOrUniversity",
         name: "Universidad Mayor de San Simón",

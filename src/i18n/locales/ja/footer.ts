@@ -1,12 +1,10 @@
 export const footer = {
-  "footer.tagline":
-    "構造化された、保守性の高い、目的主導のソフトウェアシステムの構築に専念しています。",
   "footer.profile": "プロフィール",
   "footer.reading": "読書",
   "footer.contact": "連絡先",
   "footer.contactText":
-    "どんなことをしたいのか、それがなぜあなたにとって大切なのかを教えてください。私にお手伝いできることがありそうなら、ぜひアイデアを聞かせてください。",
-  "footer.rights": "© 2026 {name}",
+    "掘り下げてみたいアイデアや、ふと浮かんだ疑問、相談したいご提案があれば、お気軽にご連絡ください。面白い話を共有したいというだけでも大歓迎です。",
+  "footer.rights": "© {year} {name}",
   "footer.backToTop": "トップへ戻る",
   "footer.email": "メール",
   "footer.links": "リンク集",

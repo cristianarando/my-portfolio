@@ -1,12 +1,10 @@
 export const footer = {
-  "footer.tagline":
-    "Enfocado en construir sistemas de software estructurados, mantenibles y orientados a un propósito claro.",
   "footer.profile": "Perfil",
   "footer.reading": "Lecturas",
   "footer.contact": "Contacto",
   "footer.contactText":
-    "Cuéntame qué quieres hacer y por qué te importa. Si crees que puedo aportar algo, me gustaría conocer tu idea.",
-  "footer.rights": "© 2026 {name}",
+    "Si tienes una idea que vale la pena explorar, una pregunta que te ronda la cabeza, una propuesta que te gustaría comentar o simplemente algo interesante que compartir, no dudes en escribirme.",
+  "footer.rights": "© {year} {name}",
   "footer.backToTop": "Volver arriba",
   "footer.email": "Email",
   "footer.links": "Enlaces",

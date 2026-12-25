@@ -1,7 +1,9 @@
 ---
 import BrandHead from "@components/BrandHead.astro";
 
-const imageUrl = "https://cristianarando.dev/og/home.png";
+import { SITE } from "../config/site";
+
+const imageUrl = `${SITE.url}/og/home.png`;
 ---
 
 <!doctype html>
@@ -12,32 +14,17 @@ const imageUrl = "https://cristianarando.dev/og/home.png";
     <BrandHead />
     <meta http-equiv="refresh" content="0;url=/en/" />
     <link rel="canonical" href="https://cristianarando.dev/en/" />
-    <title>Cristian Arando — Software & Systems Engineer</title>
-    <meta
-      name="description"
-      content="Software & Systems Engineer designing systems through structure, modularity, and careful decomposition of complexity."
-    />
+    <title>{SITE.title}</title>
+    <meta name="description" content={SITE.description} />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://cristianarando.dev/en/" />
-    <meta
-      property="og:title"
-      content="Cristian Arando — Software & Systems Engineer"
-    />
-    <meta
-      property="og:description"
-      content="Software & Systems Engineer designing systems through structure, modularity, and careful decomposition of complexity."
-    />
+    <meta property="og:title" content={SITE.title} />
+    <meta property="og:description" content={SITE.description} />
     <meta property="og:image" content={imageUrl} />
-    <meta
-      property="og:image:alt"
-      content="Cristian Arando — Software & Systems Engineer"
-    />
+    <meta property="og:image:alt" content={SITE.title} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta
-      name="twitter:image:alt"
-      content="Cristian Arando — Software & Systems Engineer"
-    />
+    <meta name="twitter:image:alt" content={SITE.title} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content={imageUrl} />
   </head>

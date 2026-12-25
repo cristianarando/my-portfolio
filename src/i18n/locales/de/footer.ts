@@ -1,12 +1,10 @@
 export const footer = {
-  "footer.tagline":
-    "Fokus auf den Aufbau strukturierter, wartbarer und zweckorientierter Softwaresysteme.",
   "footer.profile": "Profil",
   "footer.reading": "Lesestoff",
   "footer.contact": "Kontakt",
   "footer.contactText":
-    "Erzähl mir, was du vorhast und warum es dir wichtig ist. Wenn du denkst, dass ich etwas beitragen kann, würde ich deine Idee gerne kennenlernen.",
-  "footer.rights": "© 2026 {name}",
+    "Hast du eine Idee, der es sich nachzugehen lohnt, eine Frage, die dich beschäftigt, einen Vorschlag, den du besprechen möchtest, oder einfach etwas Interessantes zu erzählen? Schreib mir gerne.",
+  "footer.rights": "© {year} {name}",
   "footer.backToTop": "Zurück nach oben",
   "footer.email": "E-Mail",
   "footer.links": "Links",

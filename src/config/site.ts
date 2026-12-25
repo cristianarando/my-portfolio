@@ -2,14 +2,14 @@
 // Single source of truth for personal data, social links, and meta info.
 // Eliminates hardcoded values scattered across Hero, Contact, Footer, etc.
 
+import { home } from "../i18n/locales/en/home.ts";
 import type { Lang } from "../i18n/utils.ts";
 
 export const SITE = {
-  name: "Cristian Arando",
-  jobTitle: "Software & Systems Engineer",
-  title: "Cristian Arando — Software & Systems Engineer",
-  description:
-    "Software & Systems Engineer designing systems through structure, modularity, and careful decomposition of complexity. Exploring system design, architecture, security, and philosophy.",
+  name: home["home.name"],
+  jobTitle: home["home.subtitle"],
+  title: `${home["home.name"]} — ${home["home.subtitle"]}`,
+  description: home["site.description"],
   email: "crisarandosyse@gmail.com",
   url: "https://cristianarando.dev",
   links: "https://links.cristianarando.dev",

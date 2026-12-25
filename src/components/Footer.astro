@@ -57,7 +57,7 @@ const groups = [
     <div class="footer-invitation relative z-20 max-w-4xl mx-auto px-4 md:px-8 pt-8 md:pt-24 pb-4 md:pb-10 text-center space-y-4 md:space-y-6">
       <SectionHeading title={contactTitle} class="mb-4 md:mb-5" />
 
-      <p class="text-xs md:text-sm text-base-content/75 max-w-xl mx-auto leading-relaxed font-medium">
+      <p class="text-xs md:text-sm text-base-content/75 max-w-xl mx-auto text-balance leading-relaxed font-medium">
         {t("footer.contactText")}
       </p>
 
@@ -116,8 +116,8 @@ const groups = [
           <p class="text-sm opacity-80 font-medium leading-snug">
             {t("home.subtitle")}
           </p>
-          <p class="text-xs opacity-70 leading-relaxed font-normal">
-            {t("footer.tagline")}
+          <p class="footer-tagline text-xs opacity-70 leading-relaxed font-normal text-pretty">
+            {t("home.tagline")}
           </p>
           <BlackHole />
         </div>
@@ -171,7 +171,11 @@ const groups = [
       <!-- Bottom Bar -->
       <div class="pt-6 border-t border-base-content/10 flex flex-col sm:flex-row justify-between items-center gap-3 text-xs opacity-75">
         <div>
-          <p>{t("footer.rights").replace("{name}", t("home.name"))}</p>
+          <p>
+            {t("footer.rights")
+              .replace("{year}", String(new Date().getFullYear()))
+              .replace("{name}", t("home.name"))}
+          </p>
         </div>
         <div>
           <button

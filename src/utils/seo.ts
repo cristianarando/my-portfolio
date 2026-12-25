@@ -177,7 +177,7 @@ export function resolveSEOData(
   if (!description) {
     if (isHome) {
       description =
-        t("home.tagline") || t("site.description") || SITE.description;
+        t("site.description") || t("home.tagline") || SITE.description;
     } else if (isProjects) {
       description =
         t("projects.subtitlePage") || t("site.description") || SITE.description;
