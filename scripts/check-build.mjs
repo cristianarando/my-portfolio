@@ -6,6 +6,17 @@ import sharp from "sharp";
 import { SITE } from "../src/config/site.ts";
 import { searchEntries as searchProfile } from "../src/utils/search-index.ts";
 import { ui } from "../src/i18n/ui.ts";
+import {
+  articlePassages,
+  canonicalCorpus,
+  ragLocales,
+} from "../src/lib/portfolio-rag/corpus.ts";
+import {
+  buildArticleTitleMap,
+  localizeEvidence,
+} from "../src/lib/portfolio-rag/localize.ts";
+import { isValidResult } from "../src/scripts/chat-state.ts";
+import { loadBlogPostsFromDisk } from "./load-blog-posts.ts";
 
 const root = path.resolve(".vercel/output/static");
 const origin = "https://cristianarando.dev";
@@ -485,6 +496,16 @@ for (const [route, document] of pages) {
     }
   }
   if (route === "/") continue; // Intentional static-host redirect fallback.
+  if (route !== "/404.html" && !isGameRoute(route)) {
+    const chat = document.querySelector("[data-portfolio-chat]");
+    assert.equal(chat?.dataset.locale, document.documentElement.lang, route);
+    const launcher = chat.querySelector("[data-chat-open]");
+    const dialog = chat.querySelector("dialog[data-chat-dialog]");
+    assert.ok(
+      dialog?.id && launcher?.getAttribute("aria-controls") === dialog.id,
+      `${route}: Digital Twin launcher must target its dialog`,
+    );
+  }
   assert.equal(
     document.querySelectorAll('img[src="/favicon.svg"]').length,
     0,
@@ -818,6 +839,50 @@ for (const file of allFiles.filter((file) => file.endsWith(".xml"))) {
     }
   }
 }
+// Chat citations are created at request time and are absent from static links.
+const posts = loadBlogPostsFromDisk();
+const articleTitles = buildArticleTitleMap(posts);
+const passages = [
+  ...canonicalCorpus(
+    await readFile("src/data/digital-twin-profile.md", "utf8"),
+  ),
+  ...articlePassages(posts),
+];
+const destinations = new Set();
+for (const locale of ragLocales) {
+  for (const passage of passages) {
+    const source = localizeEvidence(
+      { ...passage, quote: passage.text },
+      locale,
+      articleTitles,
+    );
+    assert.ok(
+      isValidResult({
+        mode: "evidence",
+        status: "matches",
+        corpus: "build",
+        claims: [],
+        sources: [source],
+      }),
+      `${locale}: rejected chat source ${passage.id}`,
+    );
+    if (passage.links?.cv) assert.equal(source.links?.cv, SITE.cv[locale]);
+    if (!passage.href) continue;
+    const href = source.href;
+    assert.ok(href?.startsWith(`/${locale}/`), `${locale}: ${passage.id}`);
+    if (destinations.has(href)) continue;
+    const [route, id] = href.split("#");
+    const page = pages.get(route);
+    assert.ok(
+      page && (!id || page.getElementById(id)),
+      `Missing chat destination: ${href}`,
+    );
+    destinations.add(href);
+  }
+}
+console.log(
+  `Verified ${destinations.size} Digital Twin destinations across ${ragLocales.length} locales.`,
+);
 const searchEntries = JSON.parse(
   await readFile(path.join(root, "search-index.json"), "utf8"),
 );

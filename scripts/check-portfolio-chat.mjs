@@ -1,10 +1,44 @@
 import assert from "node:assert/strict";
+import { cases } from "./rag-cases.ts";
+import { isValidResult } from "../src/scripts/chat-state.ts";
+import { SITE } from "../src/config/site.ts";
+import { ragLocales } from "../src/lib/portfolio-rag/corpus.ts";
 
 // Keep the evidence smoke test offline even on a configured development machine.
 process.env.RAG_CLOUDFLARE_ENABLED = "false";
 process.env.RAG_GEMINI_ENABLED = "false";
 const { default: entry } =
   await import("../.vercel/output/functions/_render.func/.vercel/output/server/entry.mjs");
+
+async function ask(locale, question, history) {
+  const response = await entry.fetch(
+    new Request("https://example.com/api/portfolio-chat/", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ locale, question, history }),
+    }),
+  );
+  assert.equal(response.status, 200, question);
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  const result = await response.json();
+  assert.ok(isValidResult(result), question);
+  return result;
+}
+
+// Check the source cards visitors can actually open.
+for (const { locale, question, entities } of cases) {
+  const result = await ask(locale, question);
+  const visible = result.sources.map((source) => source.entity);
+  for (const entity of entities)
+    assert.ok(
+      visible.includes(entity),
+      `${question}: missing ${entity} in ${visible}`,
+    );
+  if (!entities.length) assert.deepEqual(visible, [], question);
+}
+console.log(
+  `Verified visible sources for ${cases.length} offline chat queries.`,
+);
 
 const examples = [
   [
@@ -30,16 +64,7 @@ const examples = [
 ];
 
 for (const [locale, question, expected] of examples) {
-  const r = await entry.fetch(
-    new Request("https://example.com/api/portfolio-chat/", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ locale, question }),
-    }),
-  );
-  assert.equal(r.status, 200, question);
-  assert.equal(r.headers.get("cache-control"), "no-store");
-  const b = await r.json();
+  const b = await ask(locale, question);
   const found = b.sources.map((s) => s.href).filter(Boolean);
   console.log(locale, question, found);
   if (expected) assert.ok(found.includes(expected), question);
@@ -50,47 +75,20 @@ for (const [locale, question, expected] of examples) {
 }
 
 // Contact links from SITE (LinkedIn + localized CV)
-const linkedinRes = await entry.fetch(
-  new Request("https://example.com/api/portfolio-chat/", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ locale: "en", question: "your linkedin?" }),
-  }),
-);
-assert.equal(linkedinRes.status, 200);
-const linkedinBody = await linkedinRes.json();
-assert.equal(
-  linkedinBody.sources[0]?.links?.linkedin,
-  "https://linkedin.com/in/cristianarando",
-);
-
-const cvRes = await entry.fetch(
-  new Request("https://example.com/api/portfolio-chat/", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ locale: "es", question: "¿Dónde puedo ver tu CV?" }),
-  }),
-);
-assert.equal(cvRes.status, 200);
-const cvBody = await cvRes.json();
-assert.ok(cvBody.sources.some((s) => s.links?.cv === "/cv/cv_es.pdf"));
+for (const locale of ragLocales) {
+  const linkedin = await ask(locale, "LinkedIn");
+  assert.equal(linkedin.sources[0]?.links?.linkedin, SITE.social.linkedin);
+  const cv = await ask(
+    locale,
+    locale === "es" ? "¿Dónde puedo ver tu CV?" : "CV",
+  );
+  assert.ok(cv.sources.some((s) => s.links?.cv === SITE.cv[locale]));
+}
 
 // Multi-turn follow-up resolution on compiled endpoint
-const followRes = await entry.fetch(
-  new Request("https://example.com/api/portfolio-chat/", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      locale: "en",
-      question: "Is it open source?",
-      history: [
-        { question: "How does FluentTube work?", entities: ["fluenttube"] },
-      ],
-    }),
-  }),
-);
-assert.equal(followRes.status, 200);
-const followBody = await followRes.json();
+const followBody = await ask("en", "Is it open source?", [
+  { question: "How does FluentTube work?", entities: ["fluenttube"] },
+]);
 assert.equal(followBody.sources[0]?.entity, "fluenttube");
 assert.equal(
   followBody.sources[0]?.links?.github,
