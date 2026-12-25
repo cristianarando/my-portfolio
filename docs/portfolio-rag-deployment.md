@@ -1,6 +1,6 @@
 # Digital Twin: Public Deployment with Cloudflare Workers AI
 
-This guide covers [My Portfolio PR #5](https://github.com/cristianarando/my-portfolio/pull/5), branch `feat/portfolio-rag`. The public Digital Twin generates cited answers across all five portfolio languages (`en`, `es`, `de`, `ru`, `ja`) from Cristian's published portfolio, blog, and bookshelf. Visitors do not sign in or supply an API key. The site, domain, and serverless API stay on Vercel; Cloudflare hosts only model inference.
+The Digital Twin answers questions about Cristian's published profile, work, projects, blog and bookshelf in all five portfolio languages (`en`, `es`, `de`, `ru`, `ja`). Visitors use the chat button without signing in or supplying an API key. The portfolio calls `POST /api/portfolio-chat/` on Vercel. Cloudflare hosts model inference.
 
 ## 1. Prepare a Workers Free account
 
@@ -11,10 +11,10 @@ This guide covers [My Portfolio PR #5](https://github.com/cristianarando/my-port
 
 ## 2. Precompute the Int8 vector snapshot (Recommended)
 
-Before deploying to Production, generate the precomputed quantized vector snapshot in `.env.local` so Vercel cold starts spend **zero** Neurons re-embedding static content:
+Run `pnpm rag:index --check` offline first. To refresh missing vectors, set the Cloudflare credentials in your local environment file and run the indexer. The indexer writes `src/data/portfolio-rag-vectors.json`.
 
 ```sh
-cp .env.example .env.local
+test -f .env.local || cp .env.example .env.local
 # Fill CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN in .env.local
 node --env-file=.env.local scripts/index-portfolio-rag.ts
 ```
@@ -23,7 +23,7 @@ Commit the updated `src/data/portfolio-rag-vectors.json` on your branch. If new 
 
 ## 3. Configure and test Preview before merging
 
-In **Vercel → Project → Settings → Environment Variables**, add the following variables to **Preview**. Scope them to `feat/portfolio-rag` if available. Configure [Deployment Protection](https://vercel.com/docs/deployment-protection) for the initial test.
+In **Vercel → Project → Settings → Environment Variables**, add the following variables to **Preview** for the branch under review. Configure [Deployment Protection](https://vercel.com/docs/deployment-protection) for the initial test.
 
 | Variable                 | Value                                                     |
 | ------------------------ | --------------------------------------------------------- |
@@ -38,7 +38,9 @@ Do not use a `PUBLIC_` prefix or paste the token into GitHub, screenshots, or ch
 
 | Question                                         | Verify                                                                                  |
 | ------------------------------------------------ | --------------------------------------------------------------------------------------- |
-| How does FluentTube work?                        | Grounded claims with `[1]` citation chips, source links, and expandable exact quotes    |
+| How does FluentTube work?                        | A link to the localized FluentTube page and expandable evidence for generated claims    |
+| What did Cristian do at QhanaSoft?               | A link to the fixed-term role and its implementation and support responsibilities       |
+| Where can I find his CV?                         | The public PDF in the current page language                                             |
 | Follow-up: "Is it open source?"                  | Resolves FluentTube from conversation context and surfaces the verified repository link |
 | What experience does Cristian have with FastAPI? | Surfaces relevant projects/skills without being blinded by category filters             |
 | Which AI credentials has Cristian published?     | Links open the relevant credential tab; courses are not overclaimed as certifications   |
@@ -50,7 +52,7 @@ Repeat checks on `/es/`, `/de/`, `/ru/`, and `/ja/`. Confirm `pnpm rag:eval` pas
 ## 4. Publish in Vercel
 
 1. Once Preview produces acceptable answers, add the Cloudflare variables to **Production** and redeploy.
-2. Verify from a signed-out browser across locales that visitors receive generated answers with `[1]` citation chips and valid links.
+2. Verify from a signed-out browser across locales that visitors receive cited answers with working source links.
 3. Monitor Workers AI and Vercel function usage after launch.
 
 ## 5. Operate and roll back
@@ -67,6 +69,7 @@ pnpm lint
 pnpm check:i18n
 pnpm check
 pnpm test
+pnpm rag:index --check
 pnpm rag:eval
 pnpm build
 pnpm check:build

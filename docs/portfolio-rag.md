@@ -46,12 +46,12 @@ flowchart LR
 
 | Included         | Evidence                                                                                                              |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Projects         | All 10 public projects, descriptions, stack, architecture, trade-offs, lessons, and repo/demo links                   |
-| Work             | Freelance and DTIC roles, with the published dates, responsibilities, and technologies                                |
+| Projects         | Every project in `src/data/projects.ts`, with case studies, technologies, repositories and available demos            |
+| Work             | Freelance, QhanaSoft and DTIC, including dates, employment terms, work mode, responsibilities and technologies        |
 | Profile          | About, skills, education, GPA/location, reported language levels, and workspace/tools                                 |
 | Contact & CV     | Public LinkedIn, GitHub, email, X/Twitter, links hub, and localized PDF CVs sourced directly from `SITE`              |
 | Extended profile | Cosmic portfolio symbolism, favorite author & impactful books, sci-fi/horror games, strengths/weaknesses, & interests |
-| Credentials      | All 24 published training records or credentials, with issuer, date, and links to portfolio cards                     |
+| Credentials      | Published course and credential cards with issuer and date. EF SET is separate from Cambridge exam preparation.       |
 | Blog and books   | Published English articles, sentence chunks with overlap, and structured bookshelf status/notes                       |
 
 The index excludes private files, drafts, unpublished articles, external repositories, embedded executable code, hidden site easter eggs, and the contents of external credentials. Published article prose preserves editorial blockquotes without `>` markers and segments paragraphs via `Intl.Segmenter` sentence windows with overlap.
@@ -75,6 +75,7 @@ The index excludes private files, drafts, unpublished articles, external reposit
 
 ```sh
 pnpm test
+pnpm rag:index --check
 pnpm rag:eval
 pnpm build
 pnpm check:build
@@ -82,7 +83,9 @@ node scripts/check-portfolio-chat.mjs
 node scripts/check-portfolio-chat-workers-ai.mjs
 ```
 
-To precompute or refresh the Int8 BGE-M3 vector snapshot with your Cloudflare credentials in `.env.local`:
+The build check resolves localized Digital Twin citations against the generated pages and their section IDs. The offline chat check sends the evaluation questions to the compiled API and checks the sources visible to visitors.
+
+To refresh the Int8 BGE-M3 vector snapshot with the Cloudflare credentials in `.env.local`, run
 
 ```sh
 node --env-file=.env.local scripts/index-portfolio-rag.ts
