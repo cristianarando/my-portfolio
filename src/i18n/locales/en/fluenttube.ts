@@ -1,20 +1,20 @@
 export const fluenttube = {
-  title: "FluentTube AI - Local-First English Practice",
+  title: "FluentTube AI · English Practice with Local Video",
   description:
-    "Practice English with local MP4/WebM videos: Listen → Write → Speak, word-by-word dictation, offline British IPA and dictionaries, and a Phonetics Lab. Built with React, FastAPI and Faster-Whisper.",
+    "I built FluentTube to practise English with my own videos. I can replay sentences during dictation, record myself and compare my pronunciation with the original audio. I added British English IPA transcriptions and diagrams showing where to place the tongue and lips.",
   featuresTitle: "Practice tools",
   screenshotsTitle: "Inside FluentTube",
   screenshotsNote:
-    "The charcoal and blue interface with synthetic content in an isolated demo library. The speaking view is shown before recording; these captures do not demonstrate recognition accuracy.",
+    "I used a demo library for these screenshots. The dictation exercise uses a still from my Kerr simulation.",
   captions: [
-    "Personal library with search, progress filters and completed videos.",
-    "Sentence practice with playback controls and word-by-word dictation feedback.",
-    "Speaking workspace with British sentence IPA, original playback and recording controls.",
+    "The video library shows where to resume each lesson.",
+    "FluentTube highlights the first five words I typed correctly.",
+    "In the Phonetics Lab, I can compare how the tongue moves for “ship” and “sheep”.",
   ],
   features: [
     "Import local MP4 or WebM files, transcribe on your computer and practice with native playback, sentence loops and speed controls. Long imports resume from completed five-minute checkpoints.",
     "Listen → Write → Speak: dictation checks completed words in sentence order, recognises contractions and hyphenated words, and reveals successive letters as hints.",
-    "Inspect words offline: British IPA for over 67,000 spellings, English meanings, parts of speech and available examples. Contextual uses appear first.",
+    "Inspect words offline: British IPA, English meanings, parts of speech and available examples. Contextual uses appear first.",
     "Read continuous British sentence IPA while shadowing and select alternative dictionary readings. Record yourself, compare audio and review recognised words, timing and experimental pitch contours.",
     "Explore the Phonetics Lab with sound guides, articulation diagrams, listening quizzes, scheduled reviews and a guided course.",
     "Search and filter your library, resume practice, review completed videos and remove videos with confirmation. On desktop, the video stays visible above the scrolling sentence list.",

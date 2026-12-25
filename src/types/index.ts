@@ -6,11 +6,13 @@ export interface Project {
   id: string;
   title: string;
   description: string;
+  summary?: string;
   tech: string[];
   category: "frontend" | "backend" | "fullstack" | "scientific" | "ai";
   github: string;
   live?: string;
   image: string;
+  imageFit?: "contain" | "cover";
   featured: boolean;
   date: string;
 }

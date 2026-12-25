@@ -4,7 +4,7 @@ import type { Project } from "../../../types";
 import { Image } from "astro:assets";
 import { featureCopy } from "../../../i18n/features";
 import FeaturedBadge from "../FeaturedBadge.astro";
-import fallbackImage from "../../../assets/images/website.webp";
+import { loadProjectImage } from "../../../utils/project-image";
 
 interface Props {
   project: Project;
@@ -49,13 +49,8 @@ const actions = [
   },
 ];
 
-// Dynamically resolve optimized project image from src/assets/images/projects/
-const images = import.meta.glob<{ default: ImageMetadata }>(
-  "/src/assets/images/projects/*.{jpeg,jpg,png,gif,webp}",
-);
-const imageImport = images[project.image];
 const isExternal = project.image.startsWith("http");
-const localImage = imageImport ? imageImport() : fallbackImage;
+const fullScreenshot = project.imageFit === "contain";
 const imageSizes = tabletRow
   ? "(min-width: 1200px) 360px, (min-width: 720px) 29vw, calc(100vw - 32px)"
   : "(min-width: 1200px) 360px, (min-width: 768px) calc((100vw - 78px) / 2), calc(100vw - 32px)";
@@ -105,6 +100,7 @@ const imageSizes = tabletRow
   </svg>
 
   <figure
+    data-full-screenshot={fullScreenshot || undefined}
     class="project-figure relative h-48 bg-base-300 shrink-0 transition-all overflow-hidden"
     transition:name={`project-image-${project.id}`}
   >
@@ -121,14 +117,19 @@ const imageSizes = tabletRow
       />
     ) : (
       <Image
-        src={localImage}
+        src={await loadProjectImage(project.image)}
         alt={project.title}
         widths={[400, 800]}
         sizes={imageSizes}
         width={400}
-        height={225}
+        height={fullScreenshot ? undefined : 225}
         loading={loading}
-        class="w-full h-full object-cover group-hover/card:scale-105 transition-transform duration-500"
+        class:list={[
+          "w-full h-full transition-transform duration-500",
+          fullScreenshot
+            ? "object-contain bg-neutral-950"
+            : "object-cover group-hover/card:scale-105",
+        ]}
       />
     )}
     {showFeaturedBadge && (
@@ -153,7 +154,7 @@ const imageSizes = tabletRow
         )}
       </div>
       <p class="text-xs opacity-80 line-clamp-3 leading-relaxed project-desc">
-        {project.description}
+        {project.summary ?? project.description}
       </p>
       <div class="project-tech flex flex-wrap gap-1 mt-2">
         {project.tech.map((techItem) => (
@@ -221,6 +222,14 @@ const imageSizes = tabletRow
 
     .project-footer .btn {
       padding-inline: 7px;
+    }
+  }
+
+  @media (width < 45rem) {
+    .card-compact .project-figure[data-full-screenshot] {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 16 / 9;
     }
   }
 

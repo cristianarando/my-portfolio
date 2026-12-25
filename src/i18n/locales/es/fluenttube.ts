@@ -1,20 +1,20 @@
 export const fluenttube = {
-  title: "FluentTube AI - Práctica de inglés en local",
+  title: "FluentTube AI · Práctica de inglés con videos locales",
   description:
-    "Practica inglés con videos MP4/WebM locales: escucha → escribe → habla, dictado palabra por palabra, IPA británico y diccionarios sin conexión, y un laboratorio de fonética. Con React, FastAPI y Faster-Whisper.",
+    "Creé esta herramienta para practicar inglés con mis propios videos. Puedo repetir frases durante un dictado, grabarme y comparar mi pronunciación con el audio original. Incluí transcripciones del inglés británico en IPA y diagramas que muestran cómo colocar la lengua y los labios.",
   featuresTitle: "Herramientas de práctica",
   screenshotsTitle: "Así es FluentTube",
   screenshotsNote:
-    "Interfaz carbón y azul con contenido sintético en una biblioteca de demostración aislada. La vista oral se muestra antes de grabar; estas capturas no demuestran la precisión del reconocimiento.",
+    "Usé una biblioteca de demostración para estas capturas. El ejercicio de dictado muestra una imagen de mi simulación de Kerr.",
   captions: [
-    "Biblioteca personal con búsqueda, filtros de progreso y videos completados.",
-    "Práctica por frases con controles de reproducción y corrección del dictado palabra por palabra.",
-    "Espacio de práctica oral con IPA británico de la frase, audio original y controles de grabación.",
+    "La biblioteca de videos muestra dónde retomar cada lección.",
+    "FluentTube resalta las cinco primeras palabras que escribí correctamente.",
+    "En el laboratorio de fonética puedo comparar cómo se mueve la lengua al pronunciar «ship» y «sheep».",
   ],
   features: [
     "Importa archivos MP4 o WebM, transcribe en tu equipo y practica con reproducción nativa, bucles por frase y control de velocidad. Las importaciones largas se reanudan desde bloques completados de cinco minutos.",
     "Escucha → escribe → habla: el dictado comprueba las palabras terminadas en orden, reconoce contracciones y palabras con guion, y ofrece pistas letra por letra.",
-    "Consulta palabras sin conexión: IPA británico para más de 67.000 grafías, significados en inglés, categorías gramaticales y ejemplos disponibles. Los usos contextuales aparecen primero.",
+    "Consulta palabras sin conexión: IPA británico, significados en inglés, categorías gramaticales y ejemplos disponibles. Los usos contextuales aparecen primero.",
     "Lee el IPA británico continuo de la frase al practicar shadowing y elige variantes del diccionario. Grábate, compara audios y revisa palabras reconocidas, tiempos y curvas de tono experimentales.",
     "Explora el laboratorio de fonética con guías de sonidos, diagramas de articulación, pruebas auditivas, repasos programados y un curso guiado.",
     "Busca y filtra tu biblioteca, retoma la práctica, repasa videos completados y elimina videos con confirmación. En escritorio, el video permanece visible sobre la lista de frases desplazable.",

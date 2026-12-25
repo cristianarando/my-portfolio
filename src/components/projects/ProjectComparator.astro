@@ -18,6 +18,7 @@ const telemetryMap = getAllProjectTelemetry(lang);
 const comparatorEntries: ComparatorProjectEntry[] = projects.map((project) => ({
   id: project.id,
   title: project.title,
+  tech: project.tech,
   categoryLabel: t(`projects.${project.category}`),
   href: getRelativeLocaleUrl(lang, `projects/${project.id}`),
   axes: telemetryMap[project.id as ProjectId].axes,
@@ -201,6 +202,12 @@ const presets: ReadonlyArray<{ a: ProjectId; b: ProjectId; label: string }> = [
               {c.compareOpenCaseStudy}
             </a>
           </div>
+          <p
+            data-compare-tech="a"
+            class="text-xs leading-relaxed text-base-content/80"
+          >
+            {defaultA.tech.join(" · ")}
+          </p>
         </div>
 
         <!-- System B Column Header -->
@@ -249,6 +256,12 @@ const presets: ReadonlyArray<{ a: ProjectId; b: ProjectId; label: string }> = [
               {c.compareOpenCaseStudy}
             </a>
           </div>
+          <p
+            data-compare-tech="b"
+            class="text-xs leading-relaxed text-base-content/80"
+          >
+            {defaultB.tech.join(" · ")}
+          </p>
         </div>
       </div>
 

@@ -1,20 +1,20 @@
 export const fluenttube = {
-  title: "FluentTube AI - Englisch üben mit lokalen Videos",
+  title: "FluentTube AI · Englisch üben mit lokalen Videos",
   description:
-    "Englisch mit lokalen MP4/WebM-Videos üben: Hören → Schreiben → Sprechen, wortweises Diktat, britische IPA und Offline-Wörterbücher sowie ein Phonetiklabor. Mit React, FastAPI und Faster-Whisper.",
+    "Ich entwickelte FluentTube, um mit meinen eigenen Videos Englisch zu üben. Beim Diktat kann ich Sätze wiederholen, mich aufnehmen und meine Aussprache mit dem Originalton vergleichen. IPA-Transkriptionen für britisches Englisch und Diagramme zeigen, wie man Zunge und Lippen positioniert.",
   featuresTitle: "Übungswerkzeuge",
   screenshotsTitle: "Einblick in FluentTube",
   screenshotsNote:
-    "Die Oberfläche in Anthrazit und Blau mit synthetischen Inhalten in einer isolierten Demo-Bibliothek. Die Sprechansicht zeigt den Zustand vor der Aufnahme; die Bilder belegen keine Erkennungsgenauigkeit.",
+    "Für diese Screenshots habe ich eine Demo-Bibliothek verwendet. Die Diktatübung zeigt ein Standbild aus meiner Kerr-Simulation.",
   captions: [
-    "Persönliche Bibliothek mit Suche, Fortschrittsfiltern und abgeschlossenen Videos.",
-    "Satzübungen mit Wiedergabesteuerung und wortweisem Diktatfeedback.",
-    "Sprechbereich mit britischer Satz-IPA, Originalton und Aufnahmesteuerung.",
+    "Die Videobibliothek zeigt mir, wo ich jede Lektion fortsetzen kann.",
+    "FluentTube hebt die ersten fünf Wörter hervor, die ich richtig eingegeben habe.",
+    "Im Phonetiklabor kann ich die Zungenbewegungen bei „ship“ und „sheep“ vergleichen.",
   ],
   features: [
     "Lokale MP4- oder WebM-Dateien importieren und auf dem eigenen Rechner transkribieren. Native Wiedergabe, Satzschleifen und Temporegelung; lange Importe setzen nach abgeschlossenen Fünf-Minuten-Abschnitten fort.",
     "Hören → Schreiben → Sprechen: Das Diktat prüft fertige Wörter in Satzreihenfolge, erkennt Kurzformen und Wörter mit Bindestrichen und gibt buchstabenweise Hinweise.",
-    "Wörter offline nachschlagen: britische IPA für über 67.000 Schreibweisen, englische Bedeutungen, Wortarten und verfügbare Beispiele. Kontextbezogene Verwendungen stehen zuerst.",
+    "Wörter offline nachschlagen: britische IPA, englische Bedeutungen, Wortarten und verfügbare Beispiele. Kontextbezogene Verwendungen stehen zuerst.",
     "Durchgehende britische Satz-IPA beim Nachsprechen lesen und Wörterbuchvarianten wählen. Eigene Aufnahmen mit dem Original vergleichen und erkannte Wörter, Timing und experimentelle Tonhöhenkurven ansehen.",
     "Das Phonetiklabor bietet Lautanleitungen, Artikulationsdiagramme, Hörtests, geplante Wiederholungen und einen geführten Kurs.",
     "Bibliothek durchsuchen und filtern, Übungen fortsetzen, fertige Videos wiederholen und Videos nach Bestätigung löschen. Am Desktop bleibt das Video über der scrollbaren Satzliste sichtbar.",

@@ -5,7 +5,7 @@ export const projectCopy = {
   "my-portfolio": {
     title: "Portfolio Engine (cristianarando.dev)",
     description:
-      "Инженерное портфолио на 5 языках и Цифровой двойник на базе Astro 7 SSG, строгой CSP без unsafe-inline, гибридного поиска BM25 + BGE-M3, генерации Open Graph через Satori и автоматического аудита сборки.",
+      "Я создал портфолио на пяти языках с помощью Astro. Ассистент сочетает BM25 и BGE-M3, чтобы находить ответы в моих проектах и статьях.",
   },
   microstore: {
     title: "Microstore by Blueshift",
@@ -13,9 +13,11 @@ export const projectCopy = {
       "Система розничной торговли для магазинов Боливии с размещением на собственном сервере. Клиенты оформляют заказы через WhatsApp, а сотрудники ведут продажи, складской учёт и кассу по каждому филиалу.",
   },
   "onelink-saas": {
-    title: "OneLink SaaS - Платформа Link-in-Bio и Телеметрии",
+    summary:
+      "Все ссылки на одной странице со статистикой переходов и подписками через Stripe.",
+    title: "OneLink SaaS",
     description:
-      "Высокопроизводительная платформа Link-in-Bio на Next.js 16, NestJS 12, PostgreSQL, TimescaleDB, Redis, BullMQ и Docker.",
+      "Разработал облачный сервис (SaaS), где авторы могут собрать свои профили, сайты и публикации на одной странице и поделиться ею по одной ссылке. Подключил Stripe для управления подписками, смены тарифа и скачивания счетов в PDF. Создал панель статистики, которая показывает самые популярные ссылки и страны посетителей.",
   },
   "kerr-spacetime-workstation": {
     title: "Kerr Spacetime Workstation - Численная Относительность и WebGL",
@@ -23,15 +25,24 @@ export const projectCopy = {
       "Интерактивная рабочая станция общей теории относительности и аккреционных дисков вращающихся черных дыр на WebGL 2.0, Three.js и GLSL.",
   },
   "crowdsafe-physics": {
+    summary:
+      "Смоделируйте эвакуацию и узнайте, как планировка влияет на движение людей.",
     title: "CrowdSafe-Physics - Динамика Пешеходов и Эвакуация",
     description:
       "Исследовательская студия для моделирования динамики толпы и эвакуации на основе модели социальных сил HFV на Python и FastAPI.",
   },
-  fluenttube: { title: fluenttube.title, description: fluenttube.description },
+  fluenttube: {
+    summary:
+      "Практикуйте английский на своих видео, предложение за предложением.",
+    title: fluenttube.title,
+    description: fluenttube.description,
+  },
   "reservation-microsystem": {
-    title: "Reservas App - Платформа записи и управления расписанием персонала",
+    summary:
+      "Запись на приём с напоминаниями и добавлением встреч в календарь.",
+    title: "Reservation Microsystem",
     description:
-      "Модульная white-label платформа онлайн-записи и управления расписанием на Next.js 16, TypeScript, Prisma, SSE, нативном RFC 8292/8291 Web Push, PWA и Docker.",
+      "Разработал систему записи, которую компании могут настроить под свои услуги, состав сотрудников и график работы. Добавил обновление расписания в реальном времени и автоматические напоминания о записи. Добавил возможность сохранять записи в Google Календаре или скачивать файл для других календарных приложений.",
   },
   "inside-link": {
     title: "InsideLink - Автономные короткие ссылки, каталог и HUB-карточки",

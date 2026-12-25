@@ -5,6 +5,7 @@ export interface ComparatorProjectEntry {
   id: string;
   title: string;
   categoryLabel: string;
+  tech: string[];
   href: string;
   axes: ComparisonAxes;
 }
@@ -91,6 +92,10 @@ export function setupProjectComparator(
   ) => {
     const short = shortTitle(entry.title);
     if (titleEl) titleEl.textContent = short;
+    const techEl = root.querySelector<HTMLElement>(
+      `[data-compare-tech="${side}"]`,
+    );
+    if (techEl) techEl.textContent = entry.tech.join(" · ");
     if (catEl) catEl.textContent = entry.categoryLabel;
     if (linkEl) linkEl.setAttribute("href", safeInternalHref(entry.href));
     for (const label of mobileLabels) {

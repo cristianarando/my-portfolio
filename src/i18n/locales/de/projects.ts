@@ -5,7 +5,7 @@ export const projectCopy = {
   "my-portfolio": {
     title: "Portfolio Engine (cristianarando.dev)",
     description:
-      "5-sprachiges Engineering-Portfolio mit Digital Twin auf Basis von Astro 7 SSG, strenger CSP ohne unsafe-inline, hybridem BM25 + BGE-M3 Retrieval, Satori-Open-Graph-Karten und automatisierten Build-Audits.",
+      "Mein Portfolio mit Astro ist in fünf Sprachen verfügbar. Der Assistent kombiniert BM25 und BGE-M3, um Antworten in meinen Projekten und Artikeln zu finden.",
   },
   microstore: {
     title: "Microstore by Blueshift",
@@ -13,9 +13,11 @@ export const projectCopy = {
       "Selbst gehostete Handelssoftware für Geschäfte in Bolivien. Kunden bestellen über WhatsApp, während das Personal Verkäufe, Warenbestände und Kassen je Filiale verwaltet.",
   },
   "onelink-saas": {
-    title: "OneLink SaaS - Link-in-Bio & Creator-Telemetrie-Plattform",
+    summary:
+      "Alle Links auf einer Seite, mit Klickstatistiken und Abos über Stripe.",
+    title: "OneLink SaaS",
     description:
-      "Hochleistungsfähige Link-in-Bio-Plattform mit Next.js 16, NestJS 12, PostgreSQL, TimescaleDB, Redis, BullMQ und Docker.",
+      "Ich entwickelte eine Software-as-a-Service-Plattform (SaaS), auf der Kreative ihre Profile, Websites und Beiträge auf einer Seite bündeln und über einen einzigen Link teilen können. Ich integrierte Stripe, damit Nutzer Abos verwalten, Tarife wechseln und Rechnungen als PDF herunterladen können. Ein von mir entwickeltes Dashboard zeigt die meistgeklickten Links und die Herkunftsländer der Besucher.",
   },
   "kerr-spacetime-workstation": {
     title: "Kerr Spacetime Workstation - Numerische Relativität & WebGL",
@@ -23,15 +25,23 @@ export const projectCopy = {
       "Interaktiver Arbeitsplatz für Allgemeine Relativitätstheorie und Akkretionsscheiben um rotierende Schwarze Löcher mit WebGL 2.0, Three.js und GLSL.",
   },
   "crowdsafe-physics": {
+    summary:
+      "Simuliere eine Evakuierung und beobachte, wie der Grundriss die Menschenströme beeinflusst.",
     title: "CrowdSafe-Physics - Fußgängerdynamik & Evakuierungsstudio",
     description:
       "Forschungsstudio für Fußgängerdynamik und Evakuierungssimulationen basierend auf dem HFV-Social-Force-Modell mit Python und FastAPI.",
   },
-  fluenttube: { title: fluenttube.title, description: fluenttube.description },
+  fluenttube: {
+    summary: "Übe Englisch mit deinen eigenen Videos, Satz für Satz.",
+    title: fluenttube.title,
+    description: fluenttube.description,
+  },
   "reservation-microsystem": {
-    title: "Reservas App - Multi-Staff-Terminbuchungsplattform",
+    summary:
+      "Termine buchen, Erinnerungen erhalten und Termine in den Kalender übernehmen.",
+    title: "Reservation Microsystem",
     description:
-      "Modulare White-Label-Plattform für Terminplanung und Online-Buchungen mit Next.js 16, TypeScript, Prisma, SSE-Echtzeitsynchronisation, nativem RFC 8292/8291 Web Push, PWA und Docker.",
+      "Ich entwickelte ein Buchungssystem, das Betriebe an ihre Leistungen, ihr Personal und ihre Öffnungszeiten anpassen können. Ich integrierte Terminaktualisierungen in Echtzeit und automatische Erinnerungen. Kunden können Termine direkt in Google Kalender übernehmen oder für andere Kalender-Apps herunterladen.",
   },
   "inside-link": {
     title:

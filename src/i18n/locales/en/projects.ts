@@ -5,7 +5,7 @@ export const projectCopy = {
   "my-portfolio": {
     title: "Portfolio Engine (cristianarando.dev)",
     description:
-      "5-locale engineering portfolio and Digital Twin powered by Astro 7 SSG, strict zero-unsafe-inline CSP, hybrid BM25 + BGE-M3 retrieval, Satori Open Graph generation, and automated build audits.",
+      "I built my portfolio in five languages with Astro. Its assistant combines BM25 and BGE-M3 to find answers in my projects and writing.",
   },
   microstore: {
     title: "Microstore by Blueshift",
@@ -13,9 +13,11 @@ export const projectCopy = {
       "Self-hosted retail software for Bolivian shops. Customers can place orders through WhatsApp, while staff manage counter sales, stock and cash at each branch.",
   },
   "onelink-saas": {
-    title: "OneLink SaaS - Link-in-Bio & Creator Telemetry Platform",
+    summary:
+      "A single page for all your links, with click analytics and Stripe subscriptions.",
+    title: "OneLink SaaS",
     description:
-      "High-performance, mobile-first Link-in-Bio platform engineered with Next.js 16, NestJS 12, PostgreSQL, TimescaleDB, Redis, BullMQ, and Docker.",
+      "I built a software-as-a-service (SaaS) platform to share profiles, websites and posts on one page with a single link. Users manage subscriptions, change plans and download PDF invoices through Stripe. The dashboard shows the most clicked links and which countries visitors come from.",
   },
   "kerr-spacetime-workstation": {
     title: "Kerr Spacetime Workstation - Numerical Relativity & WebGL",
@@ -23,15 +25,23 @@ export const projectCopy = {
       "Interactive General Relativistic Kerr spacetime solver and radiative accretion workstation in WebGL 2.0, Three.js, and custom GLSL shaders.",
   },
   "crowdsafe-physics": {
+    summary:
+      "Simulate an evacuation and see how a change in the layout affects the crowd.",
     title: "CrowdSafe-Physics - Pedestrian Dynamics & Evacuation Studio",
     description:
       "Research studio for pedestrian dynamics, evacuation experiments, and Helbing-Farkas-Vicsek social force simulations built with Python and FastAPI.",
   },
-  fluenttube: { title: fluenttube.title, description: fluenttube.description },
+  fluenttube: {
+    summary: "Practise English with your own videos, one sentence at a time.",
+    title: fluenttube.title,
+    description: fluenttube.description,
+  },
   "reservation-microsystem": {
-    title: "Reservas App - Multi-Staff Appointment Scheduling Platform",
+    summary:
+      "Book appointments, get reminders and add bookings to your calendar.",
+    title: "Reservation Microsystem",
     description:
-      "Modular white-label appointment scheduling and online booking platform built with Next.js 16, TypeScript, Prisma, SSE live sync, native RFC 8292/8291 Web Push, PWA, and Docker.",
+      "I built a booking system that businesses can configure around their services, staff and schedules. It updates availability in real time and sends automatic reminders. Customers can save appointments to Google Calendar or export them to other calendar apps.",
   },
   "inside-link": {
     title: "InsideLink - Self-Hosted Shortlinks, Directory & Project HUBs",

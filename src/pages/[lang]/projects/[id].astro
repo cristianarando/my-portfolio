@@ -8,7 +8,7 @@ import { getProjectsForLang, type Lang } from "../../../i18n/utils";
 import { chatByLang } from "../../../i18n/chat";
 import { languages } from "../../../i18n/ui";
 import { projectCatalog } from "../../../data/projects";
-import fallbackImage from "../../../assets/images/website.webp";
+import { loadProjectImage } from "../../../utils/project-image";
 
 export function getStaticPaths() {
   return Object.keys(languages).flatMap((lang) =>
@@ -17,12 +17,7 @@ export function getStaticPaths() {
 }
 const { lang, id } = Astro.params;
 const project = getProjectsForLang(lang as Lang).find((p) => p.id === id)!;
-const images = import.meta.glob<{ default: ImageMetadata }>(
-  "/src/assets/images/projects/*.webp",
-);
-const imageImporter = images[project.image];
-const imageModule = imageImporter ? await imageImporter() : null;
-const projectImage = imageModule?.default || fallbackImage;
+const projectImage = await loadProjectImage(project.image);
 const chatCopy = chatByLang[lang as Lang] ?? chatByLang.en;
 const chatContext = {
   label: chatCopy.contextLabel.replace("{title}", project.title),
