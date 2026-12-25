@@ -111,7 +111,7 @@ const intentRules: readonly [Kind, RegExp][] = [
   ],
   [
     "experience",
-    /(?:\b(?:experience|experiencia|internships?|pasantia|freelance|praktikum|berufserfahrung|practicas profesionales)\b|опыт(?:\s+работы)?|стажировк|фриланс|職歴|インターン)/i,
+    /(?:\b(?:experience|experiencia|qhanasoft|dtic|mercosur|pymes|freiberuflich|freiberufler|internships?|pasantia|freelance|praktikum|berufserfahrung|practicas profesionales)\b|опыт(?:\s+работы)?|стажировк|фриланс|職歴|フリーランス|インターン)/i,
   ],
   [
     "education",
@@ -119,7 +119,7 @@ const intentRules: readonly [Kind, RegExp][] = [
   ],
   [
     "language",
-    /(?:\b(?:nivel (?:de )?ingles|nivel (?:de )?espanol|english level|english proficiency|idiomas|native language|native spanish speaker|native english speaker|idioma nativo|englisch\w*|sprachkenntnisse|muttersprache)\b|уровень\s+английского|родной\s+язык|язык(?:и|ами)?|英語レベル|語学|母国語)/i,
+    /(?:\b(?:b2|c1|nivel (?:de )?ingles|nivel (?:de )?espanol|english level|english proficiency|idiomas|native language|native spanish speaker|native english speaker|idioma nativo|englisch\w*|sprachkenntnisse|muttersprache)\b|уровень\s+английского|родной\s+язык|язык(?:и|ами)?|英語レベル|語学|母国語)/i,
   ],
   [
     "article",
@@ -196,6 +196,7 @@ export function lexicalRank(
       if (part.length >= 2) querySet.add(part);
     }
   }
+  if (/\bnode\.?js\b/i.test(question)) querySet.add("backend");
   const query = [...querySet];
   if (!query.length) return [];
 
@@ -231,6 +232,13 @@ export function lexicalRank(
       }
       let multiplier = 1;
       if (kinds.has(passage.kind)) multiplier *= 1.45;
+      if (
+        kinds.has("skill") &&
+        passage.kind === "skill" &&
+        passage.entity !== "skill-catalog"
+      ) {
+        multiplier *= 2.5;
+      }
       if (kinds.has("about") && !kinds.has("article")) {
         if (
           passage.kind === "about" ||
@@ -534,6 +542,96 @@ export function pickEvidence(
     question,
   );
   const { kinds, isCatalogQuery } = intentKinds(question);
+  // Only language records support claims about spoken languages.
+  const plain = normalizeLatin(question);
+  if (
+    !mentioned.size &&
+    !kinds.has("contact") &&
+    !kinds.has("project") &&
+    /(?:\b(?:speak\w*|habla\w*|sprich\w*|idiomas|spoken languages|sprachkenntnisse)\b|говорит|владеет|語を?話|語が話|話せ)/i.test(
+      plain,
+    ) &&
+    /(?:\b(?:japanese|japones|japanisch|russian|ruso|russisch|german|aleman|deutsch|idiomas|spoken languages|sprachkenntnisse)\b|японск|немецк|русск|日本語|ドイツ語|ロシア語)/i.test(
+      plain,
+    )
+  ) {
+    return ranked
+      .filter(({ passage }) => passage.kind === "language")
+      .map(({ passage }) => passage)
+      .slice(0, limit);
+  }
+  if (
+    !mentioned.size &&
+    !kinds.has("credential") &&
+    !kinds.has("project") &&
+    !kinds.has("article")
+  ) {
+    const skills = ranked.filter(
+      ({ passage }) =>
+        passage.kind === "skill" && passage.entity !== "skill-catalog",
+    );
+    if (
+      /\bnode\.?js\b/i.test(plain) &&
+      (kinds.has("experience") ||
+        kinds.has("skill") ||
+        /direct|direkt|直接|напрямую/.test(plain))
+    ) {
+      const backend = skills.find(
+        ({ passage }) => passage.entity === "skill-backend",
+      );
+      if (backend) return [backend.passage];
+    }
+    if (kinds.size === 1 && kinds.has("skill") && skills.length) {
+      for (const { passage } of skills) admit(passage);
+      return picks;
+    }
+  }
+  // A language course and an independently issued certificate have different sources.
+  if (!mentioned.size) {
+    const cambridge = /\bcambridge\b|кембридж|ケンブリッジ/i.test(plain);
+    const efSet = /\bef\s*set\b/i.test(plain);
+    if (cambridge || efSet) {
+      for (const { passage } of ranked) {
+        if (
+          (cambridge && passage.entity === "cambridge") ||
+          (efSet && passage.entity === "efset-b2")
+        )
+          admit(passage);
+      }
+      if (picks.length) return picks;
+    }
+    if (
+      kinds.size === 1 &&
+      kinds.has("education") &&
+      /\b(?:universit\w*|universidad|umss|degrees?)\b|университет|大学/i.test(
+        plain,
+      )
+    ) {
+      for (const { passage } of ranked) {
+        if (passage.kind === "education" && passage.entity.startsWith("umss-"))
+          admit(passage);
+      }
+      if (picks.length) return picks;
+    }
+  }
+  if (kinds.size === 1 && kinds.has("language") && !mentioned.size) {
+    for (const { passage } of ranked) {
+      if (passage.kind === "language") admit(passage);
+    }
+    if (picks.length) return picks;
+  }
+  if (kinds.size === 1 && kinds.has("experience") && !mentioned.size) {
+    const namedRoles = ranked.filter(
+      ({ passage }) =>
+        passage.kind === "experience" &&
+        passage.entity !== "experience-catalog" &&
+        passage.aliases.some((alias) => plain.includes(normalizeLatin(alias))),
+    );
+    if (namedRoles.length) {
+      for (const { passage } of namedRoles) admit(passage);
+      return picks;
+    }
+  }
   const hasNonProjectIntent = [...kinds].some((k) => k !== "project");
   const strictEntities =
     mentioned.size > 0 && !isCatalogQuery && !hasNonProjectIntent

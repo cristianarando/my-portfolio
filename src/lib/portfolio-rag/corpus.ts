@@ -102,6 +102,10 @@ const projectAliases: Record<ProjectId, string[]> = {
     "video transcription",
     "transcripción",
     "dictado",
+    "pronunciación",
+    "Aussprache",
+    "発音",
+    "произношение",
     "tutor",
     "open source",
     "código abierto",
@@ -150,6 +154,10 @@ const projectAliases: Record<ProjectId, string[]> = {
   ],
   "onelink-saas": [
     "onelink",
+    "stripe",
+    "suscripciones",
+    "facturas",
+    "estadísticas",
     "link in bio",
     "vanity profile",
     "telemetry",
@@ -160,6 +168,10 @@ const projectAliases: Record<ProjectId, string[]> = {
   ],
   "reservation-microsystem": [
     "appointments",
+    "Google Calendar",
+    "recordatorios",
+    "reserva de citas",
+    "exportar citas",
     "citas",
     "reservas",
     "booking",
@@ -513,7 +525,12 @@ export function canonicalCorpus(profileMarkdown?: string): Passage[] {
       englishSections.overview,
       [description, study.problem, tech.join(", "), availability].join(" "),
       href,
-      [id.replaceAll("-", " "), homeEn[`projects.${category}`], ...aliases],
+      [
+        id.replaceAll("-", " "),
+        homeEn[`projects.${category}`],
+        ...aliases,
+        ...tech.filter((name) => name !== "Node.js"),
+      ],
       links,
     );
     add(
@@ -590,7 +607,18 @@ export function canonicalCorpus(profileMarkdown?: string): Passage[] {
     homeEn["experience.title"],
     homeEn["experience.title"],
     experienceEn
-      .map((item) => `${item.title} · ${item.company} · ${item.date}`)
+      .map((item) =>
+        [
+          item.title,
+          item.company,
+          item.date,
+          item.workMode,
+          item.location,
+          item.employment,
+        ]
+          .filter(Boolean)
+          .join(" · "),
+      )
       .join("; ") + ".",
     "#experience",
     [
@@ -602,44 +630,99 @@ export function canonicalCorpus(profileMarkdown?: string): Passage[] {
     ],
   );
 
+  const roles = {
+    qhanasoft: {
+      entity: "qhanasoft",
+      aliases: [
+        "QhanaSoft",
+        "implementación con clientes",
+        "soporte",
+        "fixed-term",
+        "plazo fijo",
+        "Kundenbetreuung",
+        "導入支援",
+        "внедрение",
+      ],
+    },
+    "independent-systems-engineer": {
+      entity: "independent-systems-engineer",
+      aliases: [
+        "freelance",
+        "independiente",
+        "pymes",
+        "automatización de flujos",
+        "SMEs",
+        "freiberuflich",
+        "Freiberufler",
+        "фриланс",
+        "фрилансе",
+        "フリーランス",
+      ],
+    },
+    "dtic-fullstack-intern": {
+      entity: "dtic",
+      aliases: [
+        "DTIC",
+        "UMSS",
+        "MERCOSUR",
+        "internship",
+        "pasantía",
+        "Praktikum",
+        "стажировка",
+        "стажировке",
+        "стажировку",
+        "インターンシップ",
+      ],
+    },
+  } satisfies Record<
+    (typeof experienceEn)[number]["id"],
+    { entity: string; aliases: string[] }
+  >;
   for (const item of experienceEn) {
-    const dtic = item.id === "dtic-fullstack-intern";
+    const role = roles[item.id];
     add(
       "experience",
-      dtic ? "dtic" : item.id,
+      role.entity,
       "role",
-      item.title,
+      `${item.company} · ${item.title}`,
       homeEn["experience.title"],
       [
-        item.title,
         item.company,
+        item.title,
         item.date,
+        item.workMode,
+        item.location,
+        item.employment,
         item.description,
         ...item.responsibilities,
         item.tags.join(", "),
-      ].join(" · "),
+      ]
+        .filter(Boolean)
+        .join(" · "),
       `#experience-${item.id}`,
-      dtic
-        ? [
-            "DTIC",
-            "UMSS",
-            "internship",
-            "pasantía",
-            "Praktikum",
-            "стажировка",
-            "стажировке",
-            "インターンシップ",
-          ]
-        : [
-            "freelance",
-            "independiente",
-            "freiberuflich",
-            "фриланс",
-            "フリーランス",
-          ],
+      role.aliases,
     );
   }
 
+  const skillAliases: Record<string, string[]> = {
+    backend: ["backend", "バックエンド", "бэкенд", "бэкенда", "бэкенде"],
+    databases: [
+      "database",
+      "bases de datos",
+      "Datenbanken",
+      "базы данных",
+      "базами данных",
+      "データベース",
+    ],
+    security: [
+      "seguridad",
+      "Sicherheit",
+      "безопасность",
+      "безопасности",
+      "セキュリティ",
+    ],
+    ai: ["IA aplicada", "Angewandte KI", "прикладной ИИ", "AI活用"],
+  };
   add(
     "skill",
     "skill-catalog",
@@ -664,9 +747,9 @@ export function canonicalCorpus(profileMarkdown?: string): Passage[] {
       "list",
       item.name,
       homeEn["skills.title"],
-      [item.description, item.items.join(", ") + "."].filter(Boolean).join(" "),
+      item.items.join(", ") + ".",
       `#skills-${item.id}`,
-      item.items,
+      [...item.items, ...(skillAliases[item.id] ?? [])],
     );
   }
 
@@ -696,9 +779,18 @@ export function canonicalCorpus(profileMarkdown?: string): Passage[] {
         "formación académica",
         "estudios",
         "estudió",
-        "universitarios",
-        "universidad",
-        "licenciatura",
+        ...(item.id === "cambridge"
+          ? ["Cambridge", "ケンブリッジ", "Кембридж", "Кембриджском"]
+          : [
+              "university",
+              "universitarios",
+              "universidad",
+              "UMSS",
+              "Universität",
+              "大学",
+              "университет",
+            ]),
+        ...(item.id === "umss-lic" ? ["licenciatura"] : []),
         "akademischer hintergrund",
         "образование",
         "学歴",
@@ -759,7 +851,11 @@ export function canonicalCorpus(profileMarkdown?: string): Passage[] {
         homeEn["education.tabCerts"],
         [item.title, item.institution, item.date, item.description].join(" · "),
         `#credential-${item.id}`,
-        [item.institution, category.name],
+        [
+          item.institution,
+          category.name,
+          ...(item.id === "efset-b2" ? ["EF SET", "EFSET"] : []),
+        ],
       );
     }
   }
@@ -776,6 +872,13 @@ export function canonicalCorpus(profileMarkdown?: string): Passage[] {
       item.id === "en"
         ? [
             "B2",
+            "C1",
+            "English",
+            "inglés",
+            "inglés B2",
+            "Englisch",
+            "английский",
+            "英語",
             "nivel de inglés",
             "English proficiency",
             "Englischniveau",

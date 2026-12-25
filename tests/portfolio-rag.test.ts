@@ -1,3 +1,4 @@
+import { cases as ragCases } from "../scripts/rag-cases.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -625,6 +626,32 @@ test("Gemini adapter uses retrieval task types and forwards no key in URLs", asy
   assert.equal(retryAfter(null), 60);
 });
 
+test("credential source cards use local records and keep the original evidence intact", async () => {
+  for (const locale of ["en", "es", "de", "ja", "ru"] as const) {
+    const {
+      certifications,
+    }: typeof import("../src/i18n/locales/en/certifications.ts") = await import(
+      `../src/i18n/locales/${locale}/certifications.ts`
+    );
+    for (const group of certifications) {
+      for (const item of group.items) {
+        const record = en.find((p) => p.entity === item.id)!;
+        const evidence = { ...record, quote: record.text };
+        const card = localizeEvidence(evidence, locale);
+        assert.equal(card.title, item.title);
+        assert.equal(
+          card.quote,
+          [item.institution, item.date, item.description]
+            .filter(Boolean)
+            .join(" · "),
+        );
+        assert.equal(card.href, `/${locale}/#credential-${item.id}`);
+        assert.equal(evidence.quote, record.text);
+      }
+    }
+  }
+});
+
 test("all public projects, credentials, SITE contacts, and profile records are covered and localized across all 5 locales", async () => {
   const { projectCatalog } = await import("../src/data/projects.ts");
   const { certifications } =
@@ -653,6 +680,7 @@ test("all public projects, credentials, SITE contacts, and profile records are c
     assert.ok(en.find((p) => p.entity === `skill-${item.id}`));
   }
   for (const id of [
+    "qhanasoft",
     "dtic",
     "independent-systems-engineer",
     "umss-lic",
@@ -948,7 +976,7 @@ test("starter prompt topics resolve newest projects, reading preferences, and ac
   const catalog = en.find((p) => p.entity === "project-catalog")!;
   assert.match(
     catalog.text,
-    /Microstore.*2026-11-28.*Reservas App.*2026-11-07.*FluentTube AI.*2026-10-29/i,
+    /Microstore.*2026-11-28.*Reservation Microsystem.*2026-11-07.*FluentTube AI.*2026-10-29/i,
   );
 
   const ask = makeAssistant();
@@ -1142,4 +1170,133 @@ test("resilient quote validation accepts contracted/Markdown/elliptical quotes a
   const res4 = await unsafeAsk("your favourite book?", "en");
   assert.equal(res4.status, "matches");
   assert.ok(events.includes("invalid_citation"));
+});
+
+test("localised role and skill questions cite the matching section first", async () => {
+  const ask = makeAssistant(undefined, { getCorpus: () => en });
+  const paths = {
+    qhanasoft: "experience-qhanasoft",
+    "independent-systems-engineer": "experience-independent-systems-engineer",
+    dtic: "experience-dtic-fullstack-intern",
+    "skill-backend": "skills-backend",
+    "skill-databases": "skills-databases",
+    "skill-security": "skills-security",
+    "language-en": "language-en",
+  };
+  for (const locale of ragLocales) {
+    const { experience } = await import(
+      `../src/i18n/locales/${locale}/experience.ts`
+    );
+    const { skills } = await import(`../src/i18n/locales/${locale}/skills.ts`);
+    for (const [entity, fragment] of Object.entries(paths)) {
+      const prompt = ragCases.find((row) => row.id === `${locale}-${entity}`);
+      assert.ok(prompt, entity);
+      const { sources } = await ask(prompt.question, locale);
+      const source = sources[0];
+      assert.equal(source.entity, entity, prompt.question);
+      assert.equal(source.href, `/${locale}/#${fragment}`, prompt.question);
+      if (fragment.startsWith("experience-")) {
+        const item = experience.find(
+          (r: { id: string }) => fragment === `experience-${r.id}`,
+        );
+        assert.equal(source.title, `${item.company} · ${item.title}`);
+        assert.ok(source.quote.includes(item.workMode));
+        for (const contribution of item.responsibilities)
+          assert.ok(source.quote.includes(contribution));
+        if (item.location) assert.ok(source.quote.includes(item.location));
+        else
+          assert.doesNotMatch(source.quote, /Bolivi|Bolivien|Болив|ボリビア/);
+      } else if (fragment.startsWith("skills-")) {
+        const group = skills.find(
+          (r: { id: string }) => fragment === `skills-${r.id}`,
+        );
+        assert.equal(source.quote, group.items.join(", "));
+      } else {
+        assert.match(source.quote, /B2/);
+        assert.doesNotMatch(source.quote, /C1|EF\s*SET|Cambridge/i);
+      }
+    }
+  }
+});
+
+test("Cambridge study, university degrees, English proficiency and EF SET use separate evidence", async () => {
+  const ask = makeAssistant();
+  for (const locale of ragLocales) {
+    const { education } = await import(
+      `../src/i18n/locales/${locale}/education.ts`
+    );
+    const course = education.find(
+      (item: { id: string }) => item.id === "cambridge",
+    );
+    const result = await ask(
+      "What does Cristian study at Cambridge English Centre?",
+      locale,
+    );
+    assert.deepEqual(
+      result.sources.map((source) => source.entity),
+      ["cambridge"],
+    );
+    assert.ok(result.sources[0].quote.includes(course.date));
+    assert.ok(result.sources[0].quote.includes(course.description));
+    assert.doesNotMatch(result.sources[0].quote, /EF\s*SET|completed|C1/i);
+    assert.equal(course.link, undefined);
+  }
+  const english = await ask("What is his English level?", "en");
+  assert.deepEqual(
+    english.sources.map((source) => source.entity),
+    ["language-en"],
+  );
+  const certificate = await ask("What is his EF SET certificate?", "en");
+  assert.deepEqual(
+    certificate.sources.map((source) => source.entity),
+    ["efset-b2"],
+  );
+  const university = await ask("¿Qué estudios universitarios tiene?", "es");
+  assert.deepEqual(university.sources.map((source) => source.entity).sort(), [
+    "umss-dip",
+    "umss-lic",
+  ]);
+});
+
+test("training and interface languages cannot imply additional qualifications", async () => {
+  const ask = makeAssistant();
+  for (const question of [
+    "¿Habla japonés?",
+    "Does Cristian speak Japanese?",
+    "Spricht Cristian Japanisch?",
+    "日本語を話せますか？",
+    "Говорит ли Кристиан по-японски?",
+  ]) {
+    const answer = await ask(question, "en");
+    assert.equal(answer.status, "insufficient_evidence", question);
+    assert.deepEqual(answer.sources, []);
+  }
+  const node = await ask(
+    "Does Cristian have direct experience with Node.js?",
+    "en",
+  );
+  assert.deepEqual(
+    node.sources.map((p) => p.entity),
+    ["skill-backend"],
+  );
+  assert.equal(node.sources[0].quote, "NestJS, FastAPI, Express");
+  const dtic = await ask("¿Qué desarrolló en DTIC?", "es");
+  for (const fact of [
+    "MERCOSUR",
+    "UML",
+    "PostgreSQL",
+    "React",
+    "Yii2",
+    "GitLab",
+    "requisitos",
+  ])
+    assert.ok(dtic.sources[0].quote.includes(fact), fact);
+  const qhana = await ask("What did Cristian do at QhanaSoft?", "en");
+  assert.match(qhana.sources[0].quote, /Fixed-term/);
+  assert.ok(
+    qhana.sources[0].quote.includes(
+      "Next.js, React, PostgreSQL, SQLite, Bootstrap, MUI",
+    ),
+  );
+  assert.doesNotMatch(qhana.sources[0].quote, /freelance/i);
 });

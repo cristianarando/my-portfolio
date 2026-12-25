@@ -43,7 +43,7 @@ In video games, I love horror games — particularly psychological horror, atmos
 
 My greatest weakness is overthinking — analysing scenarios, edge cases, and possibilities far longer than necessary. I often relate to Fyodor Dostoevsky's line in _Notes from Underground_ that "to think too much is a disease." In practice, I counterbalance that tendency by bounding decisions with clear structure, modular architecture, and concrete prototypes so analysis leads to shipped work rather than needless hesitation.
 
-My core strengths are systems thinking, meticulous attention to detail, and multidisciplinary curiosity across software architecture, information security, philosophy, and physics.
+I rely on strategic thinking, analytical reasoning and adaptability. I learn independently, drawing on software engineering, information security, philosophy and physics to explore unfamiliar problems.
 
 ## Interests Beyond Code
 

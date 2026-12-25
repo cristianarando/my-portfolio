@@ -183,6 +183,7 @@ The site will be available at `http://localhost:4321`.
 | `pnpm build`                | Build Vercel output to `./.vercel/output/`                                       |
 | `pnpm test`                 | Run content and list interaction regression tests                                |
 | `pnpm rag:eval`             | Evaluate offline multilingual RAG retrieval recall and abstentions               |
+| `pnpm rag:index --check`    | Check vector coverage offline. Missing passages produce a nonzero exit code.     |
 | `pnpm rag:index`            | Generate or update the Int8 BGE-M3 vector snapshot (needs Cloudflare env)        |
 | `pnpm check:build`          | Validate generated HTML/XML after a build                                        |
 | `pnpm preview:secure`       | Preview at localhost:4354 with production security headers                       |

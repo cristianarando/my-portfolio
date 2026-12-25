@@ -1,56 +1,218 @@
 import { SITE } from "../../config/site.ts";
+import { caseStudiesByLang } from "../../data/case-studies.ts";
 import type { ProjectId } from "../../data/projects.ts";
+import { fluenttubeByLang } from "../../i18n/fluenttube.ts";
+import { certifications as certificationsDe } from "../../i18n/locales/de/certifications.ts";
+import { education as educationDe } from "../../i18n/locales/de/education.ts";
+import { experience as experienceDe } from "../../i18n/locales/de/experience.ts";
+import { home as homeDe } from "../../i18n/locales/de/home.ts";
+import { languages as languagesDe } from "../../i18n/locales/de/languages.ts";
 import { projectCopy as projectsDe } from "../../i18n/locales/de/projects.ts";
+import { skills as skillsDe } from "../../i18n/locales/de/skills.ts";
+import { certifications as certificationsEn } from "../../i18n/locales/en/certifications.ts";
+import { education as educationEn } from "../../i18n/locales/en/education.ts";
+import { experience as experienceEn } from "../../i18n/locales/en/experience.ts";
+import { home as homeEn } from "../../i18n/locales/en/home.ts";
+import { languages as languagesEn } from "../../i18n/locales/en/languages.ts";
+import { projectCopy as projectsEn } from "../../i18n/locales/en/projects.ts";
+import { skills as skillsEn } from "../../i18n/locales/en/skills.ts";
+import { certifications as certificationsEs } from "../../i18n/locales/es/certifications.ts";
+import { education as educationEs } from "../../i18n/locales/es/education.ts";
+import { experience as experienceEs } from "../../i18n/locales/es/experience.ts";
+import { home as homeEs } from "../../i18n/locales/es/home.ts";
+import { languages as languagesEs } from "../../i18n/locales/es/languages.ts";
 import { projectCopy as projectsEs } from "../../i18n/locales/es/projects.ts";
+import { skills as skillsEs } from "../../i18n/locales/es/skills.ts";
+import { certifications as certificationsJa } from "../../i18n/locales/ja/certifications.ts";
+import { education as educationJa } from "../../i18n/locales/ja/education.ts";
+import { experience as experienceJa } from "../../i18n/locales/ja/experience.ts";
+import { home as homeJa } from "../../i18n/locales/ja/home.ts";
+import { languages as languagesJa } from "../../i18n/locales/ja/languages.ts";
 import { projectCopy as projectsJa } from "../../i18n/locales/ja/projects.ts";
+import { skills as skillsJa } from "../../i18n/locales/ja/skills.ts";
+import { certifications as certificationsRu } from "../../i18n/locales/ru/certifications.ts";
+import { education as educationRu } from "../../i18n/locales/ru/education.ts";
+import { experience as experienceRu } from "../../i18n/locales/ru/experience.ts";
+import { home as homeRu } from "../../i18n/locales/ru/home.ts";
+import { languages as languagesRu } from "../../i18n/locales/ru/languages.ts";
 import { projectCopy as projectsRu } from "../../i18n/locales/ru/projects.ts";
+import { skills as skillsRu } from "../../i18n/locales/ru/skills.ts";
 import type { Locale } from "./corpus.ts";
 import type { Evidence } from "./service.ts";
 
 type NonEnLocale = Exclude<Locale, "en">;
 
-const projectCopyByLocale: Record<
-  NonEnLocale,
-  Record<ProjectId, { title: string }>
-> = {
-  es: projectsEs,
-  de: projectsDe,
-  ru: projectsRu,
-  ja: projectsJa,
-};
+const profiles = {
+  es: {
+    experience: experienceEs,
+    education: educationEs,
+    certifications: certificationsEs,
+    skills: skillsEs,
+    home: homeEs,
+    languages: languagesEs,
+    projects: projectsEs,
+  },
+  en: {
+    experience: experienceEn,
+    education: educationEn,
+    certifications: certificationsEn,
+    skills: skillsEn,
+    home: homeEn,
+    languages: languagesEn,
+    projects: projectsEn,
+  },
+  de: {
+    experience: experienceDe,
+    education: educationDe,
+    certifications: certificationsDe,
+    skills: skillsDe,
+    home: homeDe,
+    languages: languagesDe,
+    projects: projectsDe,
+  },
+  ja: {
+    experience: experienceJa,
+    education: educationJa,
+    certifications: certificationsJa,
+    skills: skillsJa,
+    home: homeJa,
+    languages: languagesJa,
+    projects: projectsJa,
+  },
+  ru: {
+    experience: experienceRu,
+    education: educationRu,
+    certifications: certificationsRu,
+    skills: skillsRu,
+    home: homeRu,
+    languages: languagesRu,
+    projects: projectsRu,
+  },
+} as const;
+
+function profileSource(evidence: Evidence, locale: Locale) {
+  const {
+    experience,
+    education,
+    certifications,
+    skills,
+    home,
+    languages,
+    projects,
+  } = profiles[locale];
+  const { entity, id } = evidence;
+  const role = experience.find(
+    (item) =>
+      item.id === (entity === "dtic" ? "dtic-fullstack-intern" : entity),
+  );
+  if (role)
+    return {
+      title: `${role.company} · ${role.title}`,
+      section: home["experience.title"],
+      quote: [
+        role.date,
+        role.workMode,
+        role.location,
+        role.employment,
+        role.description,
+        ...role.responsibilities,
+        role.tags.join(", "),
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    };
+  if (entity === "experience-catalog")
+    return {
+      title: home["experience.title"],
+      quote: experience
+        .map((item) => `${item.company} (${item.date})`)
+        .join(" · "),
+    };
+  const program = education.find((item) => item.id === entity);
+  if (program)
+    return {
+      title: program.title,
+      section: home["education.tabAcademic"],
+      quote: [
+        program.institution,
+        program.date,
+        program.gpa && `${home["education.gpa"]} · ${program.gpa}`,
+        program.description,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    };
+  const section = home["education.tabCerts"];
+  if (entity === "credential-catalog") {
+    return {
+      title: section,
+      section,
+      quote: certifications
+        .map((group) => `${group.name} (${group.items.length})`)
+        .join(" · "),
+    };
+  }
+  for (const group of certifications) {
+    if (entity === `credentials-${group.id}`)
+      return {
+        title: group.name,
+        section,
+        quote: group.items.map((item) => item.title).join(" · "),
+      };
+    const item = group.items.find((item) => item.id === entity);
+    if (item)
+      return {
+        title: item.title,
+        section,
+        quote: [item.institution, item.date, item.description]
+          .filter(Boolean)
+          .join(" · "),
+      };
+  }
+  const skill = skills.find((item) => `skill-${item.id}` === entity);
+  if (skill)
+    return {
+      title: skill.name,
+      section: home["skills.title"],
+      quote: skill.items.join(", "),
+    };
+  if (entity === "skill-catalog")
+    return {
+      title: home["skills.title"],
+      quote: skills.map((item) => item.name).join(" · "),
+    };
+  const language = languages.find((item) => `language-${item.id}` === entity);
+  if (language)
+    return {
+      title: language.name,
+      section: home["education.tabLanguages"],
+      quote: language.description,
+    };
+  if (entity === "about")
+    return {
+      title: home["home.name"],
+      section: home["about.title"],
+      quote: [home["about.p1"], home["about.p2"], home["about.p3"]].join(" "),
+    };
+  if (Object.hasOwn(projects, entity)) {
+    const key = entity as ProjectId;
+    const project = projects[key];
+    const study = caseStudiesByLang[locale][key];
+    const quote = id.endsWith(":architecture")
+      ? study.architecture[0]
+      : id.endsWith(":tradeoffs")
+        ? study.lesson
+        : id.endsWith(":features") && key === "fluenttube"
+          ? fluenttubeByLang[locale].features[0]
+          : project.description;
+    return { title: project.title, section: home["projects.title"], quote };
+  }
+  return undefined;
+}
 
 const entityTitleMap: Record<NonEnLocale, Record<string, string>> = {
   es: {
-    about: "Cristian Arando",
     "project-catalog": "Catálogo de proyectos",
-    "experience-catalog": "Experiencia",
-    dtic: "Pasante de Ingeniería Full Stack",
-    "independent-systems-engineer":
-      "Ingeniero de Software y Sistemas Independiente",
-    "skill-catalog": "Habilidades",
-    "skill-languages": "Lenguajes",
-    "skill-frontend": "Frontend",
-    "skill-backend": "Backend",
-    "skill-databases": "Bases de Datos",
-    "skill-devops": "DevOps y Herramientas",
-    "skill-security": "Seguridad",
-    "skill-ai": "IA y Sistemas Agénticos",
-    "skill-soft-skills": "Habilidades Blandas",
-    "umss-lic": "Licenciatura en Ingeniería de Sistemas",
-    "umss-dip": "Diplomado en Seguridad de Tecnologías e Información",
-    cambridge: "Estudiante en Cambridge English Centre",
-    "credential-catalog": "Certificaciones",
-    "credentials-ai": "Inteligencia Artificial",
-    "credentials-fullstack": "Desarrollo Full Stack",
-    "credentials-web-security": "Seguridad Web",
-    "credentials-software-foundations": "Fundamentos de Software",
-    "credentials-networks": "Redes",
-    "credentials-leadership-entrepreneurship": "Liderazgo y Emprendimiento",
-    "credentials-academic-distinctions": "Distinciones Académicas",
-    "credentials-linguistics": "Lingüística",
-    "credentials-methodologies": "Metodologías",
-    "language-es": "Español",
-    "language-en": "Inglés",
     "uses-hardware": "Hardware y Estación de Trabajo",
     "uses-software": "Software y Herramientas",
     "uses-office": "Mobiliario y Entorno",
@@ -64,36 +226,7 @@ const entityTitleMap: Record<NonEnLocale, Record<string, string>> = {
     "profile-favourite-author-impactful-books": "Biblioteca",
   },
   de: {
-    about: "Cristian Arando",
     "project-catalog": "Projektkatalog",
-    "experience-catalog": "Erfahrung",
-    dtic: "Praktikant Full Stack Engineering",
-    "independent-systems-engineer":
-      "Selbstständiger Software- & Systemingenieur",
-    "skill-catalog": "Fähigkeiten",
-    "skill-languages": "Sprachen",
-    "skill-frontend": "Frontend",
-    "skill-backend": "Backend",
-    "skill-databases": "Datenbanken",
-    "skill-devops": "DevOps & Tools",
-    "skill-security": "Sicherheit",
-    "skill-ai": "KI & Agentensysteme",
-    "skill-soft-skills": "Soft Skills",
-    "umss-lic": "Bachelor of Science in Systemtechnik",
-    "umss-dip": "Diplom in Informations- und Technologiesicherheit",
-    cambridge: "Schüler am Cambridge English Centre",
-    "credential-catalog": "Zertifikate",
-    "credentials-ai": "Künstliche Intelligenz",
-    "credentials-fullstack": "Full Stack Entwicklung",
-    "credentials-web-security": "Web-Sicherheit",
-    "credentials-software-foundations": "Software-Grundlagen",
-    "credentials-networks": "Netzwerke",
-    "credentials-leadership-entrepreneurship": "Führung & Unternehmertum",
-    "credentials-academic-distinctions": "Akademische Auszeichnungen",
-    "credentials-linguistics": "Linguistik",
-    "credentials-methodologies": "Methoden",
-    "language-es": "Spanisch",
-    "language-en": "Englisch",
     "uses-hardware": "Hardware & Arbeitsbereich",
     "uses-software": "Software & Tools",
     "uses-office": "Büroausstattung",
@@ -107,38 +240,7 @@ const entityTitleMap: Record<NonEnLocale, Record<string, string>> = {
     "profile-favourite-author-impactful-books": "Bücherregal",
   },
   ru: {
-    about: "Кристиан Арандо",
     "project-catalog": "Каталог проектов",
-    "experience-catalog": "Опыт работы",
-    dtic: "Стажер-инженер Full Stack",
-    "independent-systems-engineer":
-      "Независимый инженер программного обеспечения и систем",
-    "skill-catalog": "Навыки",
-    "skill-languages": "Языки",
-    "skill-frontend": "Фронтенд",
-    "skill-backend": "Бэкенд",
-    "skill-databases": "Базы данных",
-    "skill-devops": "DevOps и инструменты",
-    "skill-security": "Безопасность",
-    "skill-ai": "ИИ и агентные системы",
-    "skill-soft-skills": "Гибкие навыки",
-    "umss-lic": "Бакалавр наук в области системной инженерии",
-    "umss-dip":
-      "Диплом в области информационной и технологической безопасности",
-    cambridge: "Студент Кембриджского английского центра",
-    "credential-catalog": "Сертификаты",
-    "credentials-ai": "Искусственный интеллект",
-    "credentials-fullstack": "Фулстек-разработка",
-    "credentials-web-security": "Веб-безопасность",
-    "credentials-software-foundations": "Основы разработки ПО",
-    "credentials-networks": "Сети",
-    "credentials-leadership-entrepreneurship":
-      "Лидерство и предпринимательство",
-    "credentials-academic-distinctions": "Академические отличия",
-    "credentials-linguistics": "Лингвистика",
-    "credentials-methodologies": "Методологии",
-    "language-es": "Испанский",
-    "language-en": "Английский",
     "uses-hardware": "Оборудование и рабочее место",
     "uses-software": "Программное обеспечение и инструменты",
     "uses-office": "Офисное окружение",
@@ -152,35 +254,7 @@ const entityTitleMap: Record<NonEnLocale, Record<string, string>> = {
     "profile-favourite-author-impactful-books": "Книжная полка",
   },
   ja: {
-    about: "クリスティアン・アランド",
     "project-catalog": "プロジェクト一覧",
-    "experience-catalog": "職歴",
-    dtic: "フルスタックエンジニアリングインターン",
-    "independent-systems-engineer": "独立系ソフトウェア＆システムエンジニア",
-    "skill-catalog": "スキル",
-    "skill-languages": "開発言語",
-    "skill-frontend": "フロントエンド",
-    "skill-backend": "バックエンド",
-    "skill-databases": "データベース",
-    "skill-devops": "DevOps・ツール",
-    "skill-security": "セキュリティ",
-    "skill-ai": "AI・エージェントシステム",
-    "skill-soft-skills": "ソフトスキル",
-    "umss-lic": "システム工学学士",
-    "umss-dip": "情報・技術セキュリティのディプロマ",
-    cambridge: "ケンブリッジ・イングリッシュ・センターの学生",
-    "credential-catalog": "資格",
-    "credentials-ai": "人工知能",
-    "credentials-fullstack": "フルスタック開発",
-    "credentials-web-security": "Webセキュリティ",
-    "credentials-software-foundations": "ソフトウェア基礎",
-    "credentials-networks": "ネットワーク",
-    "credentials-leadership-entrepreneurship": "リーダーシップ・起業",
-    "credentials-academic-distinctions": "学術的表彰",
-    "credentials-linguistics": "語学",
-    "credentials-methodologies": "開発手法",
-    "language-es": "スペイン語",
-    "language-en": "英語",
     "uses-hardware": "ハードウェア & ワークスペース",
     "uses-software": "ソフトウェア & ツール",
     "uses-office": "オフィス環境",
@@ -237,10 +311,6 @@ function localizedTitle(
     const slug = entity.slice("article-".length);
     return articleTitles?.get(slug)?.[locale] ?? fallbackTitle;
   }
-  const projectMap = projectCopyByLocale[locale];
-  if (entity in projectMap) {
-    return projectMap[entity as ProjectId].title;
-  }
   const localized = entityTitleMap[locale][entity];
   if (localized) return localized;
   if (entity.startsWith("bookshelf-")) {
@@ -262,7 +332,7 @@ export function localizeEvidence(
   const links = evidence.links
     ? {
         ...evidence.links,
-        ...(evidence.links.cv ? { cv: SITE.cv[locale] ?? SITE.cv.en } : {}),
+        ...(evidence.links.cv ? { cv: SITE.cv[locale] } : {}),
       }
     : undefined;
 
@@ -276,6 +346,8 @@ export function localizeEvidence(
   return {
     ...evidence,
     title,
+    // Source cards use published locale copy. Verified claim quotes stay canonical.
+    ...profileSource(evidence, locale),
     ...(href ? { href } : {}),
     ...(links ? { links } : {}),
   };

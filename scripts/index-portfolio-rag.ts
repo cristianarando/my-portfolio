@@ -58,7 +58,7 @@ if (checkOnly) {
       2,
     ),
   );
-  process.exit(0);
+  process.exit(pending.length ? 1 : 0);
 }
 
 if (!pending.length) {
