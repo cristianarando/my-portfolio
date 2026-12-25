@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
 import sharp from "sharp";
 import { SITE } from "../src/config/site.ts";
+import { searchEntries as searchProfile } from "../src/utils/search-index.ts";
 import { ui } from "../src/i18n/ui.ts";
 
 const root = path.resolve(".vercel/output/static");
@@ -262,6 +263,11 @@ function checkFooter(route, document) {
     );
   });
 
+  assert.equal(
+    document.querySelector("footer .footer-tagline")?.textContent.trim(),
+    copy["home.tagline"],
+    `${route}: footer repeats the localized hero tagline`,
+  );
   const videos = document.querySelectorAll("footer video");
   assert.equal(videos.length, 1, `${route}: one shared black hole`);
   assert.equal(
@@ -286,6 +292,150 @@ function checkFooter(route, document) {
     copy["footer.contactText"],
     `${route}: contact invitation`,
   );
+}
+
+function checkProfile(route, document) {
+  const { lang } = document.documentElement;
+  const copy = ui[lang];
+  const all = (selector) => Array.from(document.querySelectorAll(selector));
+  const schemas = all('script[type="application/ld+json"]').map((el) =>
+    JSON.parse(el.textContent),
+  );
+  const person = schemas.find(
+    (item) => item["@type"] === "ProfilePage",
+  ).mainEntity;
+  assert.equal(person.name, "Cristian Arando");
+  assert.doesNotMatch(
+    document.querySelector("#about").textContent,
+    /CrowdSafe/i,
+  );
+  assert.ok(person.alternateName.includes("Cristian Arando Quecaña"));
+  assert.ok(person.alternateName.includes("cristianarando"));
+  assert.equal(person.jobTitle, copy["home.subtitle"]);
+  assert.deepEqual(person.knowsLanguage, ["es", "en"]);
+  assert.doesNotMatch(document.title, /Quecaña/);
+  assert.equal(
+    all('meta[name="description"]')[0].content,
+    copy["site.description"],
+  );
+  for (const node of all("body *:not(script,style)")) {
+    for (const child of node.childNodes) {
+      if (child.nodeType === 3)
+        assert.doesNotMatch(child.textContent, /Quecaña/);
+    }
+  }
+  assert.deepEqual(
+    schemas.find((item) => item["@type"] === "WebSite").inLanguage.sort(),
+    Object.keys(ui).sort(),
+  );
+  assert.equal(
+    document.querySelector('#home a[href^="/cv/"]')?.getAttribute("href"),
+    SITE.cv[lang],
+  );
+  assert.equal(
+    document.querySelector("#cmd-palette-modal")?.dataset.cv,
+    SITE.cv[lang],
+  );
+  assert.deepEqual(
+    all("#about p").map((p) => p.textContent.trim()),
+    [copy["about.p1"], copy["about.p2"], copy["about.p3"]],
+  );
+  assert.deepEqual(
+    all("#about .stat-value").map((el) => el.textContent.trim()),
+    ["11+", "100%", "S+"],
+  );
+  assert.deepEqual(
+    all("#about .stat-counter").map((el) => el.dataset.target),
+    ["11", "100"],
+  );
+  assert.deepEqual(
+    all("#about .stat-title").map((el) => el.textContent.trim()),
+    [
+      copy["about.expTitle"],
+      copy["about.passionTitle"],
+      copy["about.stratTitle"],
+    ],
+  );
+  assert.equal(all("#experience-dtic-fullstack-intern a").length, 0);
+  assert.deepEqual(
+    all("#experience-qhanasoft .badge").map((el) => el.textContent.trim()),
+    ["Next.js", "React", "PostgreSQL", "SQLite", "Bootstrap", "MUI"],
+  );
+  const currentMarker = `${new Date().getFullYear()}+`;
+  assert.equal(
+    document.querySelector("[data-exp-year-reticle]").textContent.trim(),
+    currentMarker,
+  );
+  assert.deepEqual(
+    all("[data-exp-item]").map((el) => [el.id, el.dataset.expYear]),
+    [
+      ["experience-independent-systems-engineer", currentMarker],
+      ["experience-qhanasoft", "2026"],
+      ["experience-dtic-fullstack-intern", "2024"],
+    ],
+  );
+  assert.deepEqual(
+    all("#education [id^=academic-]").map((el) => el.id),
+    ["academic-cambridge", "academic-umss-dip", "academic-umss-lic"],
+  );
+  assert.equal(all("#academic-cambridge a").length, 0);
+  assert.match(
+    document.querySelector("#academic-cambridge").textContent,
+    /2025/,
+  );
+  assert.doesNotMatch(
+    document.querySelector("#academic-cambridge").textContent,
+    /EF\s*SET|Completed/i,
+  );
+  assert.match(document.querySelector("#language-en").textContent, /B2/);
+  assert.doesNotMatch(
+    document.querySelector("#language-en").textContent,
+    /EF\s*SET/i,
+  );
+  assert.equal(all("#featured-carousel .carousel-item").length, 3);
+  assert.equal(
+    all('#featured-carousel a[href*="my-most-notable-reads"]').length,
+    0,
+  );
+  assert.ok(
+    document
+      .querySelector("#academic-umss-dip")
+      .textContent.includes(copy["education.gpa"] + " · 90/100"),
+  );
+  assert.ok(
+    document.querySelector("#skills-ai").textContent.includes("AI SDLC"),
+  );
+  assert.ok(
+    document.querySelector(
+      `#featured-slide-0 a[href="${route}blog/strategic-pessimism/"]`,
+    ),
+  );
+  const projects = [
+    [
+      "onelink-saas",
+      ["TypeScript", "Next.js", "NestJS", "PostgreSQL", "Redis", "Stripe"],
+    ],
+    [
+      "crowdsafe-physics",
+      ["Python", "FastAPI", "WebSockets", "NumPy", "Physics Engine", "Uvicorn"],
+    ],
+    ["fluenttube", ["Python", "FastAPI", "React", "TypeScript", "SQLite"]],
+  ];
+  const cards = all("#projects .project-card");
+  assert.equal(cards.length, 3);
+  projects.forEach(([id, tech], i) => {
+    const url = route + "projects/" + id + "/";
+    assert.equal(cards[i].querySelector("h3 a").getAttribute("href"), url);
+    const summary = cards[i].querySelector(".project-desc").textContent.trim();
+    assert.ok(summary.length > 0 && summary.length <= 120, summary);
+    assert.deepEqual(
+      Array.from(cards[i].querySelectorAll(".project-tech span"), (el) =>
+        el.textContent.trim(),
+      ),
+      tech,
+    );
+    assert.equal(pages.get(url)?.documentElement.lang, lang);
+  });
 }
 
 function checkLagrange(route, document) {
@@ -514,6 +664,7 @@ for (const [route, document] of pages) {
     );
     if (/^\/[a-z]{2}\/$/.test(route)) {
       checkLagrange(route, document);
+      checkProfile(route, document);
       const website = jsonLdObjects.find((obj) => obj["@type"] === "WebSite");
       assert.ok(website, `${route}: WebSite schema present on home`);
       assert.equal(website.name, "Cristian Arando", `${route}: WebSite.name`);
@@ -691,6 +842,14 @@ for (const entry of searchEntries) {
   );
 }
 for (const lang of ["en", "es", "de", "ru", "ja"]) {
+  for (const [query, id] of [
+    ["QhanaSoft", "qhanasoft"],
+    ["MERCOSUR", "dtic-fullstack-intern"],
+    [lang === "es" ? "pymes" : "Freelance", "independent-systems-engineer"],
+  ]) {
+    const { matches } = searchProfile(searchEntries, query, { lang });
+    assert.equal(matches[0]?.url, `/${lang}/#experience-${id}`, query);
+  }
   for (const route of ["search", "library", "series", "bookshelf"]) {
     const page = pages.get(`/${lang}/${route}/`);
     assert.ok(page, `${lang}: discovery page ${route}`);
@@ -742,6 +901,8 @@ const secretLeakPattern =
   /monolith|quasar alpha|quasar beta|quiet-north|quiet north|1:4:9|\b2001\b/i;
 for (const textFile of ["llms.txt", "llms-full.txt", "portfolio.json"]) {
   const raw = await readFile(path.join(root, textFile), "utf8");
+  assert.doesNotMatch(raw, /Quecaña|dtic\.umss\.edu\.bo|I completed B2 First/i);
+  if (textFile === "llms-full.txt") assert.ok(raw.includes(ui.en["about.p3"]));
   assert.equal(
     secretLeakPattern.test(raw),
     false,
@@ -760,6 +921,35 @@ assert.ok(
   portfolioSnapshot.articles.length >= 8,
   "portfolio.json must include published English articles",
 );
+assert.deepEqual(portfolioSnapshot.author.bio, [
+  ui.en["about.p1"],
+  ui.en["about.p2"],
+  ui.en["about.p3"],
+]);
+assert.deepEqual(
+  portfolioSnapshot.languages.map(({ id, fluency }) => [id, fluency]),
+  [
+    ["es", "native"],
+    ["en", "B2"],
+  ],
+);
+assert.equal(portfolioSnapshot.experience.length, 3);
+assert.equal(portfolioSnapshot.experience[0].location, undefined);
+assert.equal(portfolioSnapshot.experience[1].company, "QhanaSoft");
+assert.equal(
+  portfolioSnapshot.site.deployedSystemsCount,
+  portfolioSnapshot.projects.length,
+);
+assert.equal(portfolioSnapshot.experience[0].title, "Software Engineer");
+assert.equal(portfolioSnapshot.education[0].id, "cambridge");
+assert.equal(portfolioSnapshot.experience[2].companyUrl, undefined);
+for (const [lang, cv] of Object.entries(SITE.cv)) {
+  assert.equal(portfolioSnapshot.author.cv[lang], origin + cv);
+  assert.deepEqual(
+    await readFile(path.join(root, cv)),
+    await readFile(path.join("public", cv)),
+  );
+}
 // Compare the rendered author portrait on non-home OG cards.
 const portraitSource = await sharp(path.resolve("src/assets/images/me.webp"))
   .resize(56, 56, { fit: "cover" })
