@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import sharp from "sharp";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync, readdirSync } from "node:fs";
 import path from "node:path";
@@ -22,6 +23,22 @@ import {
 } from "../src/utils/seo.ts";
 import { SITE } from "../src/config/site.ts";
 import { ui, locales } from "../src/i18n/ui.ts";
+
+test("manifest and preview assets match the current homepage cover and profile", async () => {
+  const manifest = JSON.parse(readFileSync("public/site.webmanifest", "utf8"));
+  assert.equal(manifest.name, SITE.title);
+  assert.equal(manifest.description, SITE.description);
+  const cover = readFileSync("src/assets/images/projects/my-portfolio.webp");
+  const { width, height } = await sharp(cover).metadata();
+  const preview = manifest.screenshots.find(
+    (item: { src: string }) => item.src === "/screenshot.webp",
+  );
+  assert.equal(preview?.sizes, `${width}x${height}`);
+  assert.ok(
+    cover.equals(readFileSync("public/screenshot.webp")),
+    "Run pnpm generate-assets to refresh the PWA screenshot",
+  );
+});
 
 test("vercel.json CSP enforces strict portfolio-only script-src without unsafe-inline or inside-link proxy rewrites", () => {
   const vercel = JSON.parse(readFileSync("vercel.json", "utf8"));

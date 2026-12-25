@@ -46,7 +46,7 @@ export interface LocaleDict {
 export const I18N_OG: Record<Lang, LocaleDict> = {
   en: {
     helloIm: "HELLO, I'M",
-    role: "Software & Systems Engineer",
+    role: "Software and Systems Engineer",
     downloadCv: "View CV",
     contactMe: "Contact Me",
     orbitalResonance: "ORBITAL.RESONANCE",
@@ -114,9 +114,9 @@ export const I18N_OG: Record<Lang, LocaleDict> = {
   },
   es: {
     helloIm: "HOLA, SOY",
-    role: "Ingeniero de Software y Sistemas",
+    role: "Ingeniero de sistemas y software",
     downloadCv: "Ver CV",
-    contactMe: "Contáctame",
+    contactMe: "Contacto",
     orbitalResonance: "RESONANCIA.ORBITAL",
     activeStatus: "ACTIVO",
     statusText: "SISTEMA: BALANCEADO",
@@ -182,7 +182,7 @@ export const I18N_OG: Record<Lang, LocaleDict> = {
   },
   ru: {
     helloIm: "ПРИВЕТ, Я",
-    role: "Инженер программного обеспечения и систем",
+    role: "Инженер-программист и системный инженер",
     downloadCv: "Посмотреть резюме",
     contactMe: "Связаться со мной",
     orbitalResonance: "ОРБИТАЛЬНЫЙ.РЕЗОНАНС",
@@ -217,6 +217,7 @@ export const I18N_OG: Record<Lang, LocaleDict> = {
     rendererLabel: "РЕНДЕР",
     targetLabel: "ЦЕЛЬ",
     tags: {
+      hardware: "Оборудование",
       personal: "Личное",
       manifesto: "Манифест",
       philosophy: "Философия",
@@ -250,7 +251,7 @@ export const I18N_OG: Record<Lang, LocaleDict> = {
   },
   de: {
     helloIm: "HALLO, ICH BIN",
-    role: "Software- & Systemingenieur",
+    role: "Software- und Systemingenieur",
     downloadCv: "Lebenslauf ansehen",
     contactMe: "Kontaktiere mich",
     orbitalResonance: "ORBITALE.RESONANZ",
@@ -318,7 +319,7 @@ export const I18N_OG: Record<Lang, LocaleDict> = {
   },
   ja: {
     helloIm: "こんにちは、",
-    role: "ソフトウェア＆システムエンジニア",
+    role: "ソフトウェア・システムエンジニア",
     downloadCv: "履歴書を見る",
     contactMe: "お問い合わせ",
     orbitalResonance: "軌道.共鳴",
@@ -353,6 +354,7 @@ export const I18N_OG: Record<Lang, LocaleDict> = {
     rendererLabel: "描画",
     targetLabel: "対象",
     tags: {
+      hardware: "ハードウェア",
       personal: "パーソナル",
       manifesto: "マニフェスト",
       philosophy: "哲学",
@@ -399,6 +401,7 @@ export interface OGCardData {
   date?: string;
   readTime?: string;
   imagePath?: string;
+  imageFit?: "contain" | "cover";
   avatarPath?: string;
 }
 
@@ -722,7 +725,11 @@ export function generateOGSvg(data: OGCardData): string {
   const starsSvg = generateStars(48, 1337);
 
   if (isHome) {
-    const escapedSubtitleLines = wrapText(subtitle, 42, 3).map(escapeXml);
+    const cvWidth =
+      lang === "de" || lang === "ru" ? 210 : lang === "ja" ? 166 : 130;
+    const contactWidth =
+      lang === "de" || lang === "ru" ? 208 : lang === "ja" ? 172 : 146;
+    const escapedSubtitleLines = wrapText(subtitle, 48, 4).map(escapeXml);
     const quoteHeight = Math.max(76, escapedSubtitleLines.length * 26 + 8);
 
     const [statusLabel, statusVal = ""] = loc.statusText.split(":");
@@ -776,10 +783,10 @@ ${orbitalGradients}
   </g>
 
   <!-- Hero Action Buttons -->
-  <g transform="translate(70, 376)">
+  <g transform="translate(70, 399)">
     <!-- Ver CV Button -->
     <g>
-      <rect width="130" height="44" rx="10" fill="#ffffff"/>
+      <rect width="${cvWidth}" height="44" rx="10" fill="#ffffff"/>
       <g transform="translate(18, 12)" stroke="#0f172a" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round">
         <path d="M3 2v16a1 1 0 001 1h10a1 1 0 001-1V7l-5-5H4a1 1 0 00-1 1z"/>
         <path d="M9 2v5h5"/>
@@ -788,8 +795,8 @@ ${orbitalGradients}
     </g>
 
     <!-- Contáctame Button -->
-    <g transform="translate(144, 0)">
-      <rect width="146" height="44" rx="10" fill="#202020" fill-opacity="0.6" stroke="#ffffff" stroke-opacity="0.2" stroke-width="1"/>
+    <g transform="translate(${cvWidth + 14}, 0)">
+      <rect width="${contactWidth}" height="44" rx="10" fill="#202020" fill-opacity="0.6" stroke="#ffffff" stroke-opacity="0.2" stroke-width="1"/>
       <g transform="translate(16, 12)" stroke="#e2e8f0" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round">
         <rect x="2" y="4" width="16" height="12" rx="2"/>
         <path d="M22 6l-10 7L2 6"/>
@@ -1033,20 +1040,34 @@ async function createRoundedThemedImage(
   imagePath: string,
   width = 397,
   height = 265,
+  fit: OGCardData["imageFit"] = "cover",
 ): Promise<Buffer> {
   const mask = Buffer.from(
     `<svg width="${width}" height="${height}"><rect width="${width}" height="${height}" rx="14" fill="#fff"/></svg>`,
   );
   return await sharp(imagePath)
-    .resize(width, height, { fit: "cover" })
+    .resize(width, height, { fit, background: "#0a0a0a" })
     .composite([{ input: mask, blend: "dest-in" }])
     .png()
     .toBuffer();
 }
 
 export async function renderOGPng(data: OGCardData): Promise<Buffer> {
-  const svg = generateOGSvg(data);
-  const basePng = await sharp(Buffer.from(svg)).png().toBuffer();
+  const svg = Buffer.from(generateOGSvg(data));
+  const rasterize = () => sharp(svg).png().toBuffer();
+  const basePng = await rasterize().catch((error: unknown) => {
+    // libvips can fail transiently while rasterizing concurrent SVG previews.
+    // Retry only that failure with a fresh pipeline. A second failure stops the build.
+    if (
+      !(error instanceof Error) ||
+      !error.message.includes("svgload_buffer: SVG rendering failed")
+    )
+      throw error;
+    console.warn(
+      `Retrying Open Graph preview for ${data.lang} / ${data.title}`,
+    );
+    return rasterize();
+  });
 
   const composites: Array<{ input: Buffer; top: number; left: number }> = [];
 
@@ -1069,6 +1090,7 @@ export async function renderOGPng(data: OGCardData): Promise<Buffer> {
         data.imagePath,
         397,
         265,
+        data.imageFit,
       );
       composites.push({ input: themedBuf, top: 120, left: 709 });
     } catch {

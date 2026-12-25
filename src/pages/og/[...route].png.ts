@@ -28,13 +28,15 @@ export async function getStaticPaths() {
         type: "home",
         lang: "en",
         title: "Cristian Arando",
-        role: defaultT("home.subtitle") || "Software & Systems Engineer",
-        subtitle:
-          defaultT("home.tagline") ||
-          "Designing software systems through structure, modularity, and careful decomposition of complexity",
-        cvText: defaultT("home.downloadCv") || "View CV",
-        contactText: defaultT("home.contactMe") || "Contact Me",
-        tags: ["Systems Architecture", "Security", "Philosophy"],
+        role: defaultT("home.subtitle"),
+        subtitle: defaultT("home.tagline"),
+        cvText: defaultT("home.downloadCv"),
+        contactText: defaultT("home.contactMe"),
+        tags: [
+          defaultT("site.software"),
+          defaultT("site.physics"),
+          defaultT("site.books"),
+        ],
       },
     },
   });
@@ -45,14 +47,6 @@ export async function getStaticPaths() {
     const fc = featureCopy(lang);
     const loc = I18N_OG[lang] || I18N_OG.en;
 
-    const tagsByLang: Record<Lang, string[]> = {
-      en: ["Systems Architecture", "Security", "Philosophy"],
-      es: ["Arquitectura de Sistemas", "Seguridad", "Filosofía"],
-      de: ["Systemarchitektur", "Sicherheit", "Philosophie"],
-      ja: ["システム設計", "セキュリティ", "哲学"],
-      ru: ["Архитектура систем", "Безопасность", "Философия"],
-    };
-
     // Home (/og/[lang]/home.png)
     paths.push({
       params: { route: `${lang}/home` },
@@ -60,14 +54,12 @@ export async function getStaticPaths() {
         cardData: {
           type: "home",
           lang,
-          title: t("home.name") || "Cristian Arando",
-          role: t("home.subtitle") || "Software & Systems Engineer",
-          subtitle:
-            t("home.tagline") ||
-            "Designing software systems through structure, modularity, and careful decomposition of complexity",
-          cvText: t("home.downloadCv") || "View CV",
-          contactText: t("home.contactMe") || "Contact Me",
-          tags: tagsByLang[lang],
+          title: t("home.name"),
+          role: t("home.subtitle"),
+          subtitle: t("home.tagline"),
+          cvText: t("home.downloadCv"),
+          contactText: t("home.contactMe"),
+          tags: [t("site.software"), t("site.physics"), t("site.books")],
         },
       },
     });
@@ -80,11 +72,9 @@ export async function getStaticPaths() {
           type: "hub",
           lang,
           title: t("blog.title") || "Blog",
-          subtitle:
-            t("blog.subtitlePage") ||
-            "Reflections on systems, architecture, and philosophy",
+          subtitle: t("blog.subtitlePage"),
           kickerTopic: loc.tags["philosophy"] || "ESSAYS",
-          tags: tagsByLang[lang],
+          tags: [t("site.software"), t("site.physics"), t("site.books")],
           imagePath: path.resolve("src/assets/images/blog/hello-world.webp"),
         },
       },
@@ -98,11 +88,10 @@ export async function getStaticPaths() {
           type: "hub",
           lang,
           title: t("projects.title") || "Projects",
-          subtitle:
-            t("projects.subtitlePage") ||
-            "Production systems, simulations, and engineering case studies",
+          subtitle: t("projects.subtitlePage"),
           kickerTopic: loc.showcaseWork,
-          tags: ["Architecture", "Performance", "Security"],
+          tags: ["architecture", "systems", "security"],
+          imageFit: "contain",
           imagePath: path.resolve(
             "src/assets/images/projects/kerr-spacetime-workstation.webp",
           ),
@@ -117,12 +106,14 @@ export async function getStaticPaths() {
         cardData: {
           type: "hub",
           lang,
-          title: "Hardware, Software & Workstation",
-          subtitle:
-            t("uses.subtitlePage") || "Engineering environment and daily setup",
+          title: t("uses.title"),
+          subtitle: t("uses.subtitlePage"),
           kickerTopic: loc.setupTooling,
-          tags: ["Hardware", "Workstation", "Tooling"],
-          imagePath: path.resolve("src/assets/images/website.webp"),
+          tags: ["Hardware", t("site.software")],
+          imageFit: "contain",
+          imagePath: path.resolve(
+            "src/assets/images/projects/my-portfolio.webp",
+          ),
         },
       },
     });
@@ -134,9 +125,8 @@ export async function getStaticPaths() {
         cardData: {
           type: "hub",
           lang,
-          title: fc.bookshelf || "Bookshelf",
-          subtitle:
-            "Classical literature, philosophy, and software engineering reading archive",
+          title: fc.bookshelf,
+          subtitle: fc.bookshelfDescription,
           kickerTopic: loc.tags["classics"] || "CLASSICS",
           tags: ["literature", "philosophy", "classics"],
           imagePath: path.resolve("src/assets/images/blog/my-bookshelf.webp"),
@@ -151,9 +141,8 @@ export async function getStaticPaths() {
         cardData: {
           type: "hub",
           lang,
-          title: fc.library || "Reading List",
-          subtitle:
-            "Personal reading queue, bookmarks, and offline reading archive",
+          title: fc.library,
+          subtitle: fc.local,
           kickerTopic: loc.tags["reading list"] || "QUEUE",
           tags: ["reading list", "systems", "philosophy"],
           imagePath: path.resolve(
@@ -170,9 +159,8 @@ export async function getStaticPaths() {
         cardData: {
           type: "hub",
           lang,
-          title: fc.series || "Reading Paths",
-          subtitle:
-            "Curated learning paths across systems architecture and philosophy",
+          title: fc.series,
+          subtitle: fc.seriesDescription,
           kickerTopic: loc.curatedRoadmap,
           tags: ["architecture", "systems", "security"],
           imagePath: path.resolve(
@@ -189,12 +177,14 @@ export async function getStaticPaths() {
         cardData: {
           type: "hub",
           lang,
-          title: fc.search || "Search",
-          subtitle:
-            "Full-text index search across all articles, essays, and project case studies",
+          title: fc.search,
+          subtitle: fc.query,
           kickerTopic: loc.discoveryIndex,
-          tags: ["Full-Text", "Index", "Search"],
-          imagePath: path.resolve("src/assets/images/website.webp"),
+          tags: [t("blog.title"), t("projects.title"), t("education.title")],
+          imageFit: "contain",
+          imagePath: path.resolve(
+            "src/assets/images/projects/my-portfolio.webp",
+          ),
         },
       },
     });
@@ -214,6 +204,7 @@ export async function getStaticPaths() {
             kickerTopic: project.tech[0]?.toUpperCase() || "SYSTEM",
             tags: project.tech.slice(0, 3),
             imagePath: projImgPath,
+            imageFit: project.imageFit,
           },
         },
       });

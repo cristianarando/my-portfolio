@@ -191,7 +191,7 @@ The site will be available at `http://localhost:4321`.
 | `pnpm check:i18n`           | Validate all locale files are in sync with the English source of truth           |
 | `pnpm format:check`         | Check code formatting with Prettier                                              |
 | `pnpm generate-brand-icons` | Generate favicon ICO/PNG, Apple touch, and maskable PWA icons from `favicon.svg` |
-| `pnpm generate-assets`      | Generate the 1903×955 WebP manifest preview screenshot from site config          |
+| `pnpm generate-assets`      | Sync the PWA screenshot and manifest from the Portfolio Engine cover             |
 | `pnpm lint`                 | Run Prettier formatting check and strict TypeScript check (`tsc --noEmit`)       |
 | `pnpm lint:fix`             | Auto-fix formatting with Prettier                                                |
 | `pnpm astro ...`            | Run Astro CLI commands (`add`, `check`, etc.)                                    |
@@ -215,13 +215,13 @@ my-portfolio/
 │   ├── icon-192.png           # PWA icon (192×192, purpose: any)
 │   ├── icon-512-maskable.png  # Maskable PWA icon (512×512, 80% safe zone)
 │   ├── icon-512.png           # PWA icon (512×512, purpose: any)
-│   ├── screenshot.webp        # PWA manifest screenshot (1903×955)
+│   ├── screenshot.webp        # PWA manifest screenshot (2160×1215)
 │   ├── robots.txt
 │   └── site.webmanifest
 ├── scripts/
 │   ├── check-build.mjs        # Post-build HTML/XML, CSP, JSON-LD, OG image, and link verifier
 │   ├── check-i18n.ts          # Validates locale key alignment across all 5 languages
-│   ├── generate-assets.ts     # Generates public/screenshot.webp from site metadata
+│   ├── generate-assets.ts     # Syncs the manifest and PWA screenshot
 │   ├── generate-brand-icons.mjs # Generates ICO/PNG/Apple/maskable icons from favicon.svg
 │   └── preview-secure.mjs     # Local preview server with vercel.json security headers
 ├── src/

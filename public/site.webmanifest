@@ -1,7 +1,7 @@
 {
-  "name": "Cristian Arando — Software & Systems Engineer",
+  "name": "Cristian Arando — Software and Systems Engineer",
   "short_name": "Cristian Arando",
-  "description": "Software & Systems Engineer — Portfolio and technical blog by Cristian Arando",
+  "description": "I’m Cristian Arando, a software and systems engineer in Bolivia. I build simulations, write about software and share the books that shape my thinking.",
   "start_url": "/en/",
   "display": "standalone",
   "background_color": "#111319",
@@ -37,7 +37,7 @@
   "screenshots": [
     {
       "src": "/screenshot.webp",
-      "sizes": "1903x955",
+      "sizes": "2160x1215",
       "type": "image/webp",
       "form_factor": "wide",
       "label": "Cristian Arando Portfolio - Desktop View"
