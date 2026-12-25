@@ -623,6 +623,7 @@ export function canonicalCorpus(profileMarkdown?: string): Passage[] {
     "#experience",
     [
       "work history",
+      "professional background",
       "experiencia profesional",
       "berufserfahrung",
       "опыт работы",
@@ -648,6 +649,14 @@ export function canonicalCorpus(profileMarkdown?: string): Passage[] {
       entity: "independent-systems-engineer",
       aliases: [
         "freelance",
+        "current role",
+        "current job",
+        "trabajo actual",
+        "trabaja actualmente",
+        "trabajas actualmente",
+        "aktuelle Tätigkeit",
+        "текущая работа",
+        "現在の仕事",
         "independiente",
         "pymes",
         "automatización de flujos",
@@ -705,6 +714,13 @@ export function canonicalCorpus(profileMarkdown?: string): Passage[] {
   }
 
   const skillAliases: Record<string, string[]> = {
+    languages: [
+      "programming languages",
+      "lenguajes de programación",
+      "Programmiersprachen",
+      "языки программирования",
+      "プログラミング言語",
+    ],
     backend: ["backend", "バックエンド", "бэкенд", "бэкенда", "бэкенде"],
     databases: [
       "database",
@@ -869,29 +885,36 @@ export function canonicalCorpus(profileMarkdown?: string): Passage[] {
       homeEn["education.tabLanguages"],
       `${item.name}: ${item.description}.`,
       `#language-${item.id}`,
-      item.id === "en"
-        ? [
-            "B2",
-            "C1",
-            "English",
-            "inglés",
-            "inglés B2",
-            "Englisch",
-            "английский",
-            "英語",
-            "nivel de inglés",
-            "English proficiency",
-            "Englischniveau",
-            "уровень английского",
-            "英語レベル",
-          ]
-        : [
-            "idioma nativo",
-            "native language",
-            "Muttersprache",
-            "родной язык",
-            "母国語",
-          ],
+      [
+        "spoken languages",
+        "idiomas",
+        "Sprachkenntnisse",
+        "разговорные языки",
+        "話せる言語",
+        ...(item.id === "en"
+          ? [
+              "B2",
+              "C1",
+              "English",
+              "inglés",
+              "inglés B2",
+              "Englisch",
+              "английский",
+              "英語",
+              "nivel de inglés",
+              "English proficiency",
+              "Englischniveau",
+              "уровень английского",
+              "英語レベル",
+            ]
+          : [
+              "idioma nativo",
+              "native language",
+              "Muttersprache",
+              "родной язык",
+              "母国語",
+            ]),
+      ],
     );
   }
 

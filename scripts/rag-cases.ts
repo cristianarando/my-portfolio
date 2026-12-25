@@ -131,7 +131,37 @@ export const cases: {
     id: "en-11",
     locale: "en",
     question: "What experience does Cristian have with FastAPI?",
-    entities: ["fluenttube"],
+    entities: ["fluenttube", "crowdsafe-physics", "skill-backend"],
+  },
+  {
+    id: "es-fastapi",
+    locale: "es",
+    question: "¿Qué experiencia tiene Cristian con FastAPI?",
+    entities: ["fluenttube", "crowdsafe-physics", "skill-backend"],
+  },
+  {
+    id: "es-spoken-languages",
+    locale: "es",
+    question: "¿Qué idiomas hablas?",
+    entities: ["language-es", "language-en"],
+  },
+  {
+    id: "es-programming-languages",
+    locale: "es",
+    question: "¿Qué lenguajes de programación maneja?",
+    entities: ["skill-languages"],
+  },
+  {
+    id: "en-current-role",
+    locale: "en",
+    question: "What is his current role?",
+    entities: ["independent-systems-engineer"],
+  },
+  {
+    id: "en-core-skills",
+    locale: "en",
+    question: "What are his core skills?",
+    entities: ["skill-catalog"],
   },
   {
     id: "en-12",

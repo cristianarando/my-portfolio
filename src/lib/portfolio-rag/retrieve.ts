@@ -1,4 +1,5 @@
 import type { Kind, Locale, Passage } from "./corpus.ts";
+import { technicalSkills } from "../../data/skills.ts";
 
 export type Vector = readonly number[];
 export type Candidate = { passage: Passage; score: number };
@@ -111,7 +112,7 @@ const intentRules: readonly [Kind, RegExp][] = [
   ],
   [
     "experience",
-    /(?:\b(?:experience|experiencia|qhanasoft|dtic|mercosur|pymes|freiberuflich|freiberufler|internships?|pasantia|freelance|praktikum|berufserfahrung|practicas profesionales)\b|опыт(?:\s+работы)?|стажировк|фриланс|職歴|フリーランス|インターン)/i,
+    /(?:\b(?:experience|experiencia|qhanasoft|dtic|mercosur|pymes|freiberuflich|freiberufler|internships?|pasantia|freelance|praktikum|berufserfahrung|practicas profesionales|current (?:role|job)|trabajo actual|trabajas? actualmente|aktuelle tatigkeit)\b|опыт(?:\s+работы)?|текущая работа|стажировк|фриланс|職歴|現在の仕事|フリーランス|インターン)/i,
   ],
   [
     "education",
@@ -197,10 +198,11 @@ export function lexicalRank(
     }
   }
   if (/\bnode\.?js\b/i.test(question)) querySet.add("backend");
+  const { kinds, isCatalogQuery } = intentKinds(question);
+  if (kinds.has("skill")) querySet.add("skills");
   const query = [...querySet];
   if (!query.length) return [];
 
-  const { kinds, isCatalogQuery } = intentKinds(question);
   const nDocs = idx.rows.length;
   const idf = new Map(
     query.map((term) => {
@@ -514,6 +516,13 @@ export function resolveFollowUp(
   };
 }
 
+// Padding preserves word boundaries for Git vs GitLab and Java vs JavaScript.
+function termSequence(text: string) {
+  return ` ${tokens(text).join(" ")} `;
+}
+
+const technologyNames = Object.values(technicalSkills).flat().map(termSequence);
+
 /** Soft-boosted selection: keep explicitly named or carried entities represented alongside top hits. */
 export function pickEvidence(
   ranked: Candidate[],
@@ -542,16 +551,30 @@ export function pickEvidence(
     question,
   );
   const { kinds, isCatalogQuery } = intentKinds(question);
-  // Only language records support claims about spoken languages.
   const plain = normalizeLatin(question);
+  if (
+    !mentioned.size &&
+    !kinds.has("project") &&
+    !kinds.has("credential") &&
+    !kinds.has("contact") &&
+    /programming languages?|lenguajes? de programacion|programmiersprachen?|язык\S* программирования|プログラミング言語/.test(
+      plain,
+    )
+  ) {
+    const programming = ranked.find(
+      ({ passage }) => passage.entity === "skill-languages",
+    );
+    if (programming) return [programming.passage];
+  }
+  // Only language records support claims about spoken languages.
   if (
     !mentioned.size &&
     !kinds.has("contact") &&
     !kinds.has("project") &&
-    /(?:\b(?:speak\w*|habla\w*|sprich\w*|idiomas|spoken languages|sprachkenntnisse)\b|говорит|владеет|語を?話|語が話|話せ)/i.test(
+    /(?:\b(?:speak\w*|habla\w*|sprich\w*|idiomas|spoken languages|sprachkenntnisse)\b|говорит|владеет|разговорные языки|語を?話|語が話|話せ)/i.test(
       plain,
     ) &&
-    /(?:\b(?:japanese|japones|japanisch|russian|ruso|russisch|german|aleman|deutsch|idiomas|spoken languages|sprachkenntnisse)\b|японск|немецк|русск|日本語|ドイツ語|ロシア語)/i.test(
+    /(?:\b(?:japanese|japones|japanisch|russian|ruso|russisch|german|aleman|deutsch|idiomas|languages|sprachkenntnisse)\b|японск|немецк|русск|разговорные языки|日本語|ドイツ語|ロシア語|話せる言語)/i.test(
       plain,
     )
   ) {
@@ -581,9 +604,13 @@ export function pickEvidence(
       );
       if (backend) return [backend.passage];
     }
-    if (kinds.size === 1 && kinds.has("skill") && skills.length) {
+    if (kinds.size === 1 && kinds.has("skill")) {
       for (const { passage } of skills) admit(passage);
-      return picks;
+      if (picks.length) return picks;
+      const catalog = ranked.find(
+        ({ passage }) => passage.entity === "skill-catalog",
+      );
+      if (catalog) return [catalog.passage];
     }
   }
   // A language course and an independently issued certificate have different sources.
@@ -630,6 +657,23 @@ export function pickEvidence(
     if (namedRoles.length) {
       for (const { passage } of namedRoles) admit(passage);
       return picks;
+    }
+    // Keep examples using a named technology ahead of the general work history.
+    const query = termSequence(question);
+    const requested = technologyNames.filter((name) => query.includes(name));
+    if (requested.length) {
+      for (const kind of ["experience", "skill", "project"]) {
+        for (const { passage } of ranked) {
+          if (
+            passage.kind !== kind ||
+            (kind === "project" && !passage.id.endsWith(":overview"))
+          )
+            continue;
+          const text = termSequence(passage.text);
+          if (requested.some((name) => text.includes(name))) admit(passage);
+        }
+      }
+      if (picks.length) return picks;
     }
   }
   const hasNonProjectIntent = [...kinds].some((k) => k !== "project");
