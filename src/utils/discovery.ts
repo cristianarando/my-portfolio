@@ -2,6 +2,7 @@ import { getCollection } from "astro:content";
 import {
   getProjectsForLang,
   getExperienceForLang,
+  getEducationForLang,
   getSkillsForLang,
   useTranslations,
   type Lang,
@@ -58,9 +59,33 @@ export async function discoveryEntries(): Promise<SearchEntry[]> {
       }),
     );
     entries.push(
+      ...getEducationForLang(lang).map((item) => ({
+        title: item.title,
+        text: [
+          item.institution,
+          item.date,
+          item.description,
+          item.gpa && `${t("education.gpa")} · ${item.gpa}`,
+        ]
+          .filter(Boolean)
+          .join(" "),
+        url: `/${lang}/#academic-${item.id}`,
+        lang,
+        kind: "education",
+      })),
       ...getExperienceForLang(lang).map((e) => ({
-        title: e.title,
-        text: `${e.company} ${e.description} ${e.responsibilities.join(" ")} ${e.tags.join(" ")}`,
+        title: `${e.title} · ${e.company}`,
+        text: [
+          e.date,
+          e.workMode,
+          e.location,
+          e.employment,
+          e.description,
+          ...e.responsibilities,
+          ...e.tags,
+        ]
+          .filter(Boolean)
+          .join(" "),
         url: `/${lang}/#experience-${e.id}`,
         lang,
         kind: "experience",

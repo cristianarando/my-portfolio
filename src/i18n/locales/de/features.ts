@@ -33,7 +33,8 @@ export const features = {
   close: "Schließen",
   allLanguages: "Alle Sprachen einbeziehen",
   empty: "Noch keine Ergebnisse.",
-  query: "Artikel, Projekte, Fähigkeiten und Erfahrung suchen",
+  query:
+    "Artikel, Projekte, Fähigkeiten, Berufserfahrung und Bildung durchsuchen",
   caseStudy: "Fallstudie",
   evidence: "Belege ansehen",
   articles: "Artikel",
@@ -82,7 +83,7 @@ export const features = {
     "Im verlinkten Repository finden sich das Datenmodell, automatisierte Tests, Deployment-Konfigurationen und Zugriffskontrollen. Leistungsdaten sollten stets durch Messungen untermauert werden.",
   commandPalette: "Befehlspalette",
   commandPlaceholder:
-    "Befehl eingeben oder Artikel, Projekte, Fähigkeiten suchen...",
+    "Projekte, Artikel oder Bildung suchen oder Befehl eingeben…",
   quickActions: "Schnellaktionen",
   switchTheme: "Thema wechseln",
   viewCv: "Lebenslauf ansehen (PDF)",

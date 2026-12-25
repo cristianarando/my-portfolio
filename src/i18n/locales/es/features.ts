@@ -33,7 +33,7 @@ export const features = {
   close: "Cerrar",
   allLanguages: "Incluir todos los idiomas",
   empty: "Todavía no hay resultados.",
-  query: "Buscar artículos, proyectos, habilidades y experiencia",
+  query: "Buscar artículos, proyectos, habilidades, experiencia y formación",
   caseStudy: "Caso de estudio",
   evidence: "Explorar evidencias",
   articles: "Artículos",
@@ -82,7 +82,7 @@ export const features = {
     "Inspecciona el repositorio enlazado para examinar el modelo de datos real, las pruebas, la configuración de despliegue y los controles de acceso. Las métricas de rendimiento deben incorporarse siempre respaldadas por mediciones.",
   commandPalette: "Paleta de comandos",
   commandPlaceholder:
-    "Escribe un comando o busca artículos, proyectos, habilidades...",
+    "Busca proyectos, artículos o formación, o escribe un comando…",
   quickActions: "Acciones rápidas",
   switchTheme: "Cambiar tema",
   viewCv: "Ver CV (PDF)",

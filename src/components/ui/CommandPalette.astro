@@ -11,7 +11,7 @@ const t = useTranslations(lang);
 const c = featureCopy(lang);
 const m = monolithCopy(lang);
 const homeUrl = getRelativeLocaleUrl(lang, "");
-const cvUrl = SITE.cv[lang] || SITE.cv.en;
+const cvUrl = SITE.cv[lang];
 ---
 
 <dialog
@@ -26,6 +26,7 @@ const cvUrl = SITE.cv[lang] || SITE.cv.en;
   data-quick-actions={c.quickActions}
   data-articles={c.articles}
   data-projects={c.projects}
+  data-education={t("education.title")}
   data-experience={c.experience}
   data-skills={t("nav.skills")}
   data-home-url={homeUrl}

@@ -33,7 +33,7 @@ export const features = {
   close: "閉じる",
   allLanguages: "すべての言語を含める",
   empty: "結果はまだありません。",
-  query: "記事、プロジェクト、スキル、経験を検索",
+  query: "記事、プロジェクト、スキル、職歴、学歴を検索",
   caseStudy: "ケーススタディ",
   evidence: "実例を見る",
   articles: "記事",
@@ -82,8 +82,7 @@ export const features = {
   caseStudyValidateText:
     "リンク先のプロジェクトリポジトリで実際のデータモデル、テスト、デプロイ構成、アクセス制御を確認できます。パフォーマンス指標は実測値に基づいて検証されるべきです。",
   commandPalette: "コマンドパレット",
-  commandPlaceholder:
-    "コマンドを入力、または記事・プロジェクト・スキルを検索...",
+  commandPlaceholder: "プロジェクト、記事、学歴を検索するか、コマンドを入力…",
   quickActions: "クイックアクション",
   switchTheme: "テーマを切り替え",
   viewCv: "履歴書を表示 (PDF)",

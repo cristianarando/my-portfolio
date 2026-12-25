@@ -33,7 +33,7 @@ export const features = {
   close: "Close",
   allLanguages: "Include all languages",
   empty: "No results yet.",
-  query: "Search articles, projects, skills and experience",
+  query: "Search articles, projects, skills, experience and education",
   caseStudy: "Case study",
   evidence: "Explore evidence",
   articles: "Articles",
@@ -81,7 +81,8 @@ export const features = {
   caseStudyValidateText:
     "Inspect the linked repository for the actual data model, tests, deployment configuration, and access controls. Performance and user outcomes should be added only when supported by measurements.",
   commandPalette: "Command palette",
-  commandPlaceholder: "Type a command or search articles, projects, skills...",
+  commandPlaceholder:
+    "Search projects, articles or education, or type a command…",
   quickActions: "Quick actions",
   switchTheme: "Switch theme",
   viewCv: "View CV (PDF)",
