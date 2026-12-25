@@ -1,5 +1,5 @@
 ---
-import { getCollection } from "astro:content";
+import { getCollection, render } from "astro:content";
 import { isPublished } from "@utils/blog";
 import Globe from "../assets/icons/globe.svg";
 import Check from "../assets/icons/check.svg";
@@ -12,15 +12,35 @@ const t = useTranslations(currentLang);
 const pathname = Astro.url.pathname;
 const segments = pathname.split("/").filter(Boolean);
 
-const translatedLocales = Astro.params.slug
-  ? (
-      await getCollection(
-        "blog",
-        (post) =>
-          post.data.slug === Astro.params.slug && isPublished(post.data),
-      )
-    ).map((post) => post.data.lang)
+const translations = Astro.params.slug
+  ? await getCollection(
+      "blog",
+      (post) => post.data.slug === Astro.params.slug && isPublished(post.data),
+    )
   : null;
+const translatedLocales = translations?.map((post) => post.data.lang) ?? null;
+
+// Only match translated sections when the outlines have the same structure.
+const outlines = await Promise.all(
+  (translations ?? []).map(async (post) => ({
+    lang: post.data.lang,
+    headings: (await render(post)).headings,
+  })),
+);
+const source = outlines.find((item) => item.lang === currentLang)?.headings;
+const slugs = new Map<string, string[]>();
+if (source) {
+  for (const { lang, headings } of outlines) {
+    if (
+      source.length === headings.length &&
+      source.every((h, i) => h.depth === headings[i].depth)
+    )
+      slugs.set(
+        lang,
+        headings.map((h) => h.slug),
+      );
+  }
+}
 
 function getPathForLocale(targetLang: string) {
   if (
@@ -36,7 +56,11 @@ function getPathForLocale(targetLang: string) {
 }
 ---
 
-<details title={t("language.title")} class="dropdown dropdown-end">
+<details
+  data-language-selector
+  title={t("language.title")}
+  class="dropdown dropdown-end"
+>
   <summary
     class="language-trigger inline-flex h-10 items-center justify-center gap-1.5 px-2 opacity-70 hover:opacity-100 transition-opacity duration-200 cursor-pointer list-none rounded-lg"
     aria-label={`${t("language.title")}: ${currentLang.toUpperCase()}`}
@@ -65,6 +89,9 @@ function getPathForLocale(targetLang: string) {
               href={getPathForLocale(code)}
               lang={code}
               hreflang={code}
+              data-headings={
+                slugs.has(code) ? JSON.stringify(slugs.get(code)) : undefined
+              }
               title={
                 isUntranslated
                   ? t("blog.fallbackWarning").replace("{lang}", name)
@@ -84,6 +111,47 @@ function getPathForLocale(targetLang: string) {
     </ul>
   </div>
 </details>
+
+<script>
+  import { fragmentId, onPageLoad } from "../scripts/page-lifecycle";
+  import { localizedLocation } from "../utils/language-link";
+
+  onPageLoad((signal) => {
+    for (const selector of document.querySelectorAll<HTMLDetailsElement>(
+      "[data-language-selector]",
+    )) {
+      const links = Array.from(
+        selector.querySelectorAll<HTMLAnchorElement>("a[hreflang]"),
+      ).map((link) => ({
+        link,
+        target: new URL(link.href),
+        headings: JSON.parse(link.dataset.headings ?? "[]") as string[],
+      }));
+      const source = links.find(({ link }) =>
+        link.classList.contains("active"),
+      );
+      const update = () => {
+        const current = new URL(location.href);
+        const id = fragmentId(current.hash);
+        const validId = document.getElementById(id) ? id : "";
+        for (const { link, target, headings } of links) {
+          link.href = localizedLocation(
+            current,
+            target,
+            validId,
+            source?.headings,
+            headings,
+          );
+        }
+      };
+      update();
+      // Search and list filters can change via replaceState without a navigation.
+      selector.addEventListener("toggle", update, { signal });
+      selector.addEventListener("click", update, { signal, capture: true });
+      window.addEventListener("hashchange", update, { signal });
+    }
+  });
+</script>
 
 <style>
   .language-trigger::-webkit-details-marker {
