@@ -26,7 +26,13 @@ const sortedPosts = blogPosts.sort(
 );
 
 // All featured posts (from frontmatter "featured: true")
-const featuredBlogPosts = sortedPosts.filter((p) => p.data.featured);
+const featuredBlogPosts = sortedPosts
+  .filter((p) => p.data.featured)
+  .sort(
+    (a, b) =>
+      Number(b.data.slug === "strategic-pessimism") -
+      Number(a.data.slug === "strategic-pessimism"),
+  );
 // Fall back to latest post if no featured posts are defined
 if (featuredBlogPosts.length === 0 && sortedPosts.length > 0) {
   featuredBlogPosts.push(sortedPosts[0]);
@@ -74,7 +80,7 @@ const recentBlogPosts = sortedPosts
                     type="button"
                     class="carousel-indicator flex items-center justify-center min-w-6 h-7 px-1 rounded cursor-pointer transition-colors hover:bg-base-300/40 focus-visible:outline-2 focus-visible:outline-primary"
                     data-slide-index={idx}
-                    aria-label={`Slide ${idx + 1}: ${post.data.title}`}
+                    aria-label={`${t("blog.featured")} ${idx + 1} · ${post.data.title}`}
                     aria-current={idx === 0 ? "true" : "false"}
                   >
                     <span
@@ -128,7 +134,7 @@ const recentBlogPosts = sortedPosts
               class="carousel-item relative w-full h-full"
               role="group"
               aria-roledescription="slide"
-              aria-label={`${index + 1} of ${featuredBlogPosts.length}: ${post.data.title}`}
+              aria-label={`${index + 1} / ${featuredBlogPosts.length} · ${post.data.title}`}
             >
               <div class="w-full h-full">
                 <BlogCard post={post} isFeatured={true} class="h-full" />
