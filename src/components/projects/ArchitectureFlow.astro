@@ -12,6 +12,7 @@ const { flow, lang } = Astro.props;
 const c = featureCopy(lang);
 const firstScenario = flow.scenarios[0];
 const initialNodes = firstScenario.nodes;
+const inset = 50 / initialNodes.length;
 const initialNode = initialNodes[0];
 const titleId = `arch-flow-title-${flow.projectId}`;
 ---
@@ -121,9 +122,9 @@ const titleId = `arch-flow-title-${flow.projectId}`;
       preserveAspectRatio="none"
     >
       <line
-        x1="12.5"
+        x1={inset}
         y1="6"
-        x2="87.5"
+        x2={100 - inset}
         y2="6"
         stroke="currentColor"
         stroke-opacity="0.18"
@@ -132,8 +133,11 @@ const titleId = `arch-flow-title-${flow.projectId}`;
         class="arch-conduit-dash"
       ></line>
     </svg>
-    <!-- Active Signal Progress Track (aligned cleanly between 12.5% and 87.5%) -->
-    <div class="absolute top-1/2 -translate-y-1/2 left-[12.5%] right-[12.5%] h-[2px] bg-base-content/10 pointer-events-none">
+    <!-- Active Signal Progress Track -->
+    <div
+      class="absolute top-1/2 -translate-y-1/2 h-[2px] bg-base-content/10 pointer-events-none"
+      style={`inset-inline: ${inset}%`}
+    >
       <div
         data-arch-progress-bar
         class="h-full bg-primary transition-[width] duration-300 ease-out"
@@ -144,13 +148,16 @@ const titleId = `arch-flow-title-${flow.projectId}`;
     <span
       data-arch-packet
       class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-primary ring-4 ring-primary/20 shadow-sm transition-[left] duration-300 ease-out"
-      style="left: 12.5%"
+      style={`left: ${inset}%`}
     ></span>
   </div>
 
   <!-- Pipeline Nodes Grid -->
   <div
-    class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 relative"
+    class:list={[
+      "grid grid-cols-1 sm:grid-cols-2 gap-3 relative",
+      initialNodes.length === 5 ? "lg:grid-cols-5" : "lg:grid-cols-4",
+    ]}
     role="list"
   >
     {initialNodes.map((node, i) => (
@@ -162,7 +169,7 @@ const titleId = `arch-flow-title-${flow.projectId}`;
         data-state={i === 0 ? "active" : "idle"}
         aria-current={i === 0 ? "step" : "false"}
         class:list={[
-          "group relative flex flex-col items-start text-left rounded-xl border p-3.5 transition-all duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-primary",
+          "group relative min-w-0 wrap-anywhere flex flex-col items-start text-left rounded-xl border p-3.5 transition-all duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-primary",
           i === 0
             ? "border-primary bg-primary/10 shadow-md"
             : "border-base-content/12 bg-base-100/50 hover:border-primary/40 hover:bg-base-100/80",

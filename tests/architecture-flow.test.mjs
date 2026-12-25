@@ -185,3 +185,18 @@ test("architecture flow steps, switches scenarios, navigates via keyboard, and a
     }
   }
 });
+
+test("the localised booking simulation distinguishes slot conflicts from SQLite lock errors", () => {
+  for (const lang of ["en", "es", "ja", "de", "ru"]) {
+    const { scenarios } = getArchitectureFlow("reservation-microsystem", lang);
+    const { nodes } = scenarios[0];
+    assert.deepEqual(
+      nodes.map((n) => n.id),
+      ["availability", "write-lock", "commit", "conflict", "test"],
+    );
+    assert.match(nodes[1].summary, /SQLite/);
+    assert.match(nodes[3].summary, /409/);
+    assert.match(nodes[4].summary, /BookingConflictError/);
+    assert.match(nodes[4].invariant, /SQLite/);
+  }
+});

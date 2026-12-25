@@ -28,11 +28,56 @@ export interface ProjectArchitectureFlow {
 type ArchFlowProjectId = Extract<
   ProjectId,
   | "my-portfolio"
+  | "reservation-microsystem"
   | "onelink-saas"
   | "fluenttube"
   | "crowdsafe-physics"
   | "kerr-spacetime-workstation"
 >;
+
+// Same transaction and test in every locale. The labels describe a simulation.
+function bookingRace(
+  label: string,
+  badge: string,
+  description: string,
+  steps: [BookingStep, BookingStep, BookingStep, BookingStep, BookingStep],
+): ArchitectureScenario[] {
+  const stages = [
+    ["availability", "Next.js", "A + B", "staffId · date · time"],
+    ["write-lock", "Prisma · SQLite", "A", "withImmediateLock(tx)"],
+    ["commit", "SQLite", "COMMIT", "tx.appointment.create(…)"],
+    ["conflict", "Prisma · SQLite", "HTTP 409", "BookingConflictError"],
+    ["test", "TypeScript", "1 + 1", "Promise.allSettled([A, B])"],
+  ] as const;
+  return [
+    {
+      id: "booking-race",
+      label,
+      badge,
+      description,
+      nodes: steps.map(([layer, title, summary, invariant], i) => {
+        const [id, tech, telemetry, contract] = stages[i];
+        return {
+          id,
+          tech,
+          telemetry,
+          contract,
+          layer,
+          title,
+          summary,
+          invariant,
+        };
+      }),
+    },
+  ];
+}
+
+type BookingStep = [
+  layer: string,
+  title: string,
+  summary: string,
+  invariant: string,
+];
 
 const flowsByLang: Record<
   Lang,
@@ -104,7 +149,7 @@ const flowsByLang: Record<
         label: "Strict CSP & Static Build Audit",
         badge: "Build-Time · Zero Inline JS",
         description:
-          "Every deployment passes static generation, Satori image synthesis, and JSDOM verification before serving at the edge.",
+          "Astro builds the pages, Sharp renders SVG previews as PNGs and JSDOM checks the generated HTML.",
         nodes: [
           {
             id: "astro-ssg",
@@ -121,8 +166,8 @@ const flowsByLang: Record<
           {
             id: "asset-gen",
             layer: "Static Artifacts",
-            title: "Satori OG + llms.txt Feeds",
-            tech: "Sharp · Satori · RSS",
+            title: "Open Graph + llms.txt",
+            tech: "SVG · Sharp · RSS",
             telemetry: "Build-Time Assets",
             summary:
               "Generates 1200x630 Open Graph cards, multi-language RSS/sitemaps, llms.txt, llms-full.txt, and structured portfolio.json.",
@@ -148,16 +193,53 @@ const flowsByLang: Record<
             layer: "Edge CDN",
             title: "Vercel Static & Header Router",
             tech: "vercel.json · Edge Rules",
-            telemetry: "0ms Cold Start",
+            telemetry: "Accept-Language",
             summary:
               "Serves immutable assets and routes root requests via Accept-Language edge header rules without waking serverless compute.",
             contract: "GET / (Accept-Language) -> 307 /{locale}/ + Strict CSP",
             invariant:
-              "script-src enforces same-origin bundles with strict security headers across every response.",
+              "script-src permits scripts from this site and va.vercel-scripts.com and blocks inline JavaScript.",
           },
         ],
       },
     ],
+    "reservation-microsystem": bookingRace(
+      "Two simultaneous bookings",
+      "Simulation · SQLite",
+      "Two people try to book the same time with the same staff member. This walkthrough follows the concurrency test.",
+      [
+        [
+          "Schedule",
+          "One open slot",
+          "Both customers see the same available time before they confirm.",
+          "Viewing availability does not reserve a slot.",
+        ],
+        [
+          "Request A",
+          "Write access",
+          "Inside the transaction, Prisma updates BusinessSettings without changing its values. SQLite grants write access and the service rechecks availability.",
+          "The availability check runs after acquiring write access.",
+        ],
+        [
+          "Booking",
+          "Appointment saved",
+          "The service saves the appointment and commits the transaction.",
+          "The committed appointment occupies the slot.",
+        ],
+        [
+          "Request B",
+          "Slot taken",
+          "Once the second operation gains write access, it checks the updated schedule, detects the overlap and returns HTTP 409.",
+          "The existing booking causes the conflict. Lock waits and database lock errors have different causes.",
+        ],
+        [
+          "Test",
+          "One booking",
+          "The test submits both requests in parallel and expects one successful booking and one BookingConflictError with status 409.",
+          "A SQLite lock error would fail this assertion.",
+        ],
+      ],
+    ),
     "onelink-saas": [
       {
         id: "cache-hit",
@@ -183,7 +265,7 @@ const flowsByLang: Record<
             layer: "Cache Layer",
             title: "Redis 7 Cache-Aside",
             tech: "Redis Stack",
-            telemetry: "Sub-ms Lookup",
+            telemetry: "HIT / MISS",
             summary:
               "Serves the serialized link tree and theme configuration directly from in-memory keyspace before touching Prisma.",
             contract: "HGETALL profile:{slug} -> CachedProfile | MISS",
@@ -239,7 +321,7 @@ const flowsByLang: Record<
             id: "nestjs-hex",
             layer: "App Boundary",
             title: "NestJS 12 Core",
-            tech: "SWC (~70ms) · RBAC",
+            tech: "SWC · RBAC",
             telemetry: "5-Tier Policy",
             summary:
               "Enforces hierarchical RBAC (Owner > Admin > Safety > Editor > Viewer) inside clean application ports.",
@@ -252,7 +334,7 @@ const flowsByLang: Record<
             layer: "Security Gate",
             title: "Sentinel AI Scanner",
             tech: "Lexical Threat Shield",
-            telemetry: "< 25 ms Scan",
+            telemetry: "ALLOW / FLAG / BLOCK",
             summary:
               "Inspects destination URLs and link metadata for phishing, unsafe redirects, and policy violations prior to persistence.",
             contract: "inspectPayload(url, meta) -> ALLOW | FLAG | BLOCK",
@@ -325,7 +407,7 @@ const flowsByLang: Record<
             tech: "SQLite WAL · 67k IPA",
             telemetry: "ACID Local",
             summary:
-              "Stores sentence alignments alongside bundled British IPA (67,000+ spellings) and WordNet entries for instant lookup.",
+              "Stores sentence alignments alongside bundled British IPA and WordNet entries for instant lookup.",
             contract: "TX -> INSERT sentences + SELECT ipa_lexicon",
             invariant:
               "Foreign keys and WAL journaling keep library state durable alongside browser UI drafts.",
@@ -694,7 +776,7 @@ const flowsByLang: Record<
         label: "Auditoría CSP Estricta y Build Estático",
         badge: "Tiempo de Build · Cero JS Inline",
         description:
-          "Cada despliegue atraviesa generación estática, síntesis de imágenes Satori y verificación JSDOM antes de llegar al Edge.",
+          "Astro genera las páginas, Sharp convierte las vistas previas SVG a PNG y JSDOM comprueba el HTML generado.",
         nodes: [
           {
             id: "astro-ssg",
@@ -711,8 +793,8 @@ const flowsByLang: Record<
           {
             id: "asset-gen",
             layer: "Artefactos",
-            title: "Satori OG + llms.txt",
-            tech: "Sharp · Satori · RSS",
+            title: "Open Graph + llms.txt",
+            tech: "SVG · Sharp · RSS",
             telemetry: "Recursos Estáticos",
             summary:
               "Produce tarjetas Open Graph 1200x630, sitemaps/RSS multilingües, llms.txt, llms-full.txt y portfolio.json.",
@@ -738,17 +820,54 @@ const flowsByLang: Record<
             layer: "Red Edge",
             title: "Vercel Edge & Cabeceras",
             tech: "vercel.json · Reglas CDN",
-            telemetry: "0ms Arranque",
+            telemetry: "Accept-Language",
             summary:
               "Entrega activos inmutables y enruta la raíz según Accept-Language directamente en Edge CDN sin cómputo serverless.",
             contract:
               "GET / (Accept-Language) -> 307 /{locale}/ + CSP Estricta",
             invariant:
-              "script-src exige origen propio estricto y cabeceras de endurecimiento en cada respuesta.",
+              "script-src permite scripts del sitio y de va.vercel-scripts.com y bloquea el JavaScript en línea.",
           },
         ],
       },
     ],
+    "reservation-microsystem": bookingRace(
+      "Dos reservas simultáneas",
+      "Simulación · SQLite",
+      "Dos personas intentan reservar la misma hora con el mismo profesional. El recorrido reproduce la prueba de concurrencia.",
+      [
+        [
+          "Agenda",
+          "Una franja libre",
+          "Ambos clientes ven la misma hora disponible antes de confirmar.",
+          "Consultar la agenda no reserva la hora.",
+        ],
+        [
+          "Solicitud A",
+          "Turno de escritura",
+          "Dentro de la transacción, Prisma ejecuta una actualización sin cambiar los datos de BusinessSettings. SQLite concede el turno de escritura y el servicio vuelve a comprobar la disponibilidad.",
+          "La comprobación se hace después de obtener el turno de escritura.",
+        ],
+        [
+          "Reserva",
+          "Cita confirmada",
+          "El servicio guarda la cita y confirma la transacción.",
+          "La franja queda ocupada al confirmar la escritura.",
+        ],
+        [
+          "Solicitud B",
+          "Franja ocupada",
+          "Al obtener su turno, la segunda operación consulta los datos actualizados. Detecta el solapamiento y responde con HTTP 409.",
+          "El conflicto se debe a la cita existente. Una espera o un error de bloqueo tiene otra causa.",
+        ],
+        [
+          "Prueba",
+          "Una sola cita",
+          "La prueba envía las dos solicitudes en paralelo y comprueba una reserva exitosa y un BookingConflictError con estado 409.",
+          "Un error de bloqueo de SQLite no cumple la aserción.",
+        ],
+      ],
+    ),
     "onelink-saas": [
       {
         id: "cache-hit",
@@ -774,7 +893,7 @@ const flowsByLang: Record<
             layer: "Capa Caché",
             title: "Redis 7 Cache-Aside",
             tech: "Redis Stack",
-            telemetry: "Sub-milisegundo",
+            telemetry: "HIT / MISS",
             summary:
               "Entrega el árbol de enlaces serializado y la configuración visual directamente desde memoria antes de consultar Prisma.",
             contract: "HGETALL profile:{slug} -> CachedProfile | MISS",
@@ -830,7 +949,7 @@ const flowsByLang: Record<
             id: "nestjs-hex",
             layer: "Frontera Aplicación",
             title: "Núcleo NestJS 12",
-            tech: "SWC (~70ms) · RBAC",
+            tech: "SWC · RBAC",
             telemetry: "RBAC 5 Niveles",
             summary:
               "Verifica permisos jerárquicos (Owner > Admin > Safety > Editor > Viewer) sobre puertos hexagonales desacoplados.",
@@ -843,7 +962,7 @@ const flowsByLang: Record<
             layer: "Filtro Seguridad",
             title: "Escáner Sentinel AI",
             tech: "Defensa Léxica",
-            telemetry: "Análisis < 25 ms",
+            telemetry: "ALLOW / FLAG / BLOCK",
             summary:
               "Inspecciona URLs de destino y metadatos frente a phishing, redirecciones maliciosas o abuso léxico antes de persistir.",
             contract: "inspectPayload(url, meta) -> ALLOW | FLAG | BLOCK",
@@ -916,7 +1035,7 @@ const flowsByLang: Record<
             tech: "SQLite WAL · 67k IPA",
             telemetry: "ACID Local",
             summary:
-              "Persiste oraciones alineadas junto al léxico británico embebido (67.000+ grafías) y entradas WordNet sin descargas.",
+              "Persiste oraciones alineadas junto al léxico británico embebido y entradas WordNet sin descargas.",
             contract: "TX -> INSERT sentences + SELECT ipa_lexicon",
             invariant:
               "Las claves foráneas y WAL protegen la biblioteca frente a borradores temporales del navegador.",
@@ -1285,7 +1404,7 @@ const flowsByLang: Record<
         label: "Strenge CSP & Statisches Build-Audit",
         badge: "Build-Zeit · Kein Inline-JS",
         description:
-          "Jedes Deployment durchläuft statische Kompilierung, Satori-Bildgenerierung und JSDOM-Prüfung vor der Edge-Auslieferung.",
+          "Astro erstellt die Seiten, Sharp wandelt SVG-Vorschauen in PNGs um und JSDOM prüft das erzeugte HTML.",
         nodes: [
           {
             id: "astro-ssg",
@@ -1302,8 +1421,8 @@ const flowsByLang: Record<
           {
             id: "asset-gen",
             layer: "Build-Artefakte",
-            title: "Satori OG + llms.txt Feeds",
-            tech: "Sharp · Satori · RSS",
+            title: "Open Graph + llms.txt",
+            tech: "SVG · Sharp · RSS",
             telemetry: "Statische Dateien",
             summary:
               "Generiert 1200x630 Open-Graph-Karten, mehrsprachige Sitemaps/RSS, llms.txt, llms-full.txt und portfolio.json.",
@@ -1329,16 +1448,53 @@ const flowsByLang: Record<
             layer: "Edge CDN",
             title: "Vercel Edge & Header-Router",
             tech: "vercel.json · Edge-Regeln",
-            telemetry: "0 ms Kaltstart",
+            telemetry: "Accept-Language",
             summary:
               "Liefert unveränderliche Assets aus und leitet Root-Anfragen über Accept-Language direkt am Edge ohne Compute weiter.",
             contract: "GET / (Accept-Language) -> 307 /{locale}/ + Strenge CSP",
             invariant:
-              "script-src erlaubt ausschließlich Same-Origin-Bundles mit gehärteten Sicherheitsheadern.",
+              "script-src lässt Skripte der eigenen Website und von va.vercel-scripts.com zu und blockiert Inline-JavaScript.",
           },
         ],
       },
     ],
+    "reservation-microsystem": bookingRace(
+      "Zwei gleichzeitige Buchungen",
+      "Simulation · SQLite",
+      "Zwei Personen buchen denselben Termin bei derselben Fachkraft. Die Simulation zeigt den Ablauf des Nebenläufigkeitstests.",
+      [
+        [
+          "Kalender",
+          "Freier Termin",
+          "Beide Kunden sehen vor der Bestätigung denselben freien Termin.",
+          "Die Anzeige hält den Termin noch nicht frei.",
+        ],
+        [
+          "Anfrage A",
+          "Schreibzugriff",
+          "Prisma aktualisiert BusinessSettings innerhalb der Transaktion, ohne Werte zu ändern. SQLite gewährt Schreibzugriff und der Dienst prüft die Verfügbarkeit erneut.",
+          "Die Prüfung erfolgt erst nach Erhalt des Schreibzugriffs.",
+        ],
+        [
+          "Buchung",
+          "Termin gespeichert",
+          "Der Dienst speichert den Termin und schließt die Transaktion ab.",
+          "Mit dem Commit ist der Termin belegt.",
+        ],
+        [
+          "Anfrage B",
+          "Termin belegt",
+          "Sobald die zweite Transaktion schreiben darf, prüft sie den aktualisierten Kalender und meldet die Überschneidung mit HTTP 409.",
+          "Die bestehende Buchung verursacht den Konflikt. Wartezeiten und Sperrfehler sind davon unabhängig.",
+        ],
+        [
+          "Test",
+          "Eine Buchung",
+          "Der Test sendet zwei parallele Anfragen und erwartet eine erfolgreiche Buchung und einen BookingConflictError mit Status 409.",
+          "Ein SQLite-Sperrfehler würde den Test scheitern lassen.",
+        ],
+      ],
+    ),
     "onelink-saas": [
       {
         id: "cache-hit",
@@ -1364,7 +1520,7 @@ const flowsByLang: Record<
             layer: "Cache-Schicht",
             title: "Redis 7 Cache-Aside",
             tech: "Redis Stack",
-            telemetry: "Sub-ms Abruf",
+            telemetry: "HIT / MISS",
             summary:
               "Liefert serialisierte Link-Strukturen direkt aus dem RAM aus, bevor relationale Abfragen ausgelöst werden.",
             contract: "HGETALL profile:{slug} -> CachedProfile | MISS",
@@ -1420,7 +1576,7 @@ const flowsByLang: Record<
             id: "nestjs-hex",
             layer: "Anwendungsgrenze",
             title: "NestJS 12 Kern",
-            tech: "SWC (~70ms) · RBAC",
+            tech: "SWC · RBAC",
             telemetry: "5-Stufen-RBAC",
             summary:
               "Erzwingt hierarchische Rollenrechte (Owner bis Viewer) innerhalb sauberer hexagonaler Ports.",
@@ -1433,7 +1589,7 @@ const flowsByLang: Record<
             layer: "Sicherheits-Gate",
             title: "Sentinel AI Scanner",
             tech: "Lexikalischer Schutz",
-            telemetry: "< 25 ms Scan",
+            telemetry: "ALLOW / FLAG / BLOCK",
             summary:
               "Prüft Ziel-URLs und Metadaten vor der Speicherung auf Phishing-Muster und unsichere Weiterleitungen.",
             contract: "inspectPayload(url, meta) -> ALLOW | FLAG | BLOCK",
@@ -1506,7 +1662,7 @@ const flowsByLang: Record<
             tech: "SQLite WAL · 67k IPA",
             telemetry: "Lokales ACID",
             summary:
-              "Speichert Satzsegmente samt mitgeliefertem britischem IPA-Wortschatz (67.000+) und WordNet-Daten lokal.",
+              "Speichert Satzsegmente samt mitgeliefertem britischem IPA-Wortschatz und WordNet-Daten lokal.",
             contract: "TX -> INSERT sentences + SELECT ipa_lexicon",
             invariant:
               "Fremdschlüssel und WAL schützen die Mediathek getrennt von Browser-Entwürfen.",
@@ -1875,7 +2031,7 @@ const flowsByLang: Record<
         label: "Строгая CSP и Аудит Сборки",
         badge: "Этап Сборки · 0 Inline JS",
         description:
-          "Перед выкладкой каждый релиз проходит статическую генерацию, рендер Satori и полный разбор в JSDOM.",
+          "Astro создаёт страницы, Sharp преобразует SVG в PNG для предпросмотра, а JSDOM проверяет готовый HTML.",
         nodes: [
           {
             id: "astro-ssg",
@@ -1892,8 +2048,8 @@ const flowsByLang: Record<
           {
             id: "asset-gen",
             layer: "Артефакты",
-            title: "Satori OG + llms.txt",
-            tech: "Sharp · Satori · RSS",
+            title: "Open Graph + llms.txt",
+            tech: "SVG · Sharp · RSS",
             telemetry: "Статика CDN",
             summary:
               "Создаёт карточки Open Graph 1200x630, мультиязычные sitemap/RSS, llms.txt, llms-full.txt и portfolio.json.",
@@ -1919,16 +2075,53 @@ const flowsByLang: Record<
             layer: "Edge CDN",
             title: "Роутер и Заголовки Vercel",
             tech: "vercel.json · Edge Правила",
-            telemetry: "0 мс Старт",
+            telemetry: "Accept-Language",
             summary:
-              "Раздаёт неизменяемые ассеты и перенаправляет корень по Accept-Language прямо на Edge без холодного запуска.",
+              "Отдаёт статические ресурсы и перенаправляет запросы к корневой странице по заголовку Accept-Language.",
             contract: "GET / (Accept-Language) -> 307 /{locale}/ + Строгая CSP",
             invariant:
-              "script-src разрешает исключительно скрипты текущего домена со строгими заголовками безопасности.",
+              "script-src разрешает скрипты с этого сайта и va.vercel-scripts.com и блокирует встроенный JavaScript.",
           },
         ],
       },
     ],
+    "reservation-microsystem": bookingRace(
+      "Две одновременные записи",
+      "Моделирование · SQLite",
+      "Два клиента выбирают одно время у одного специалиста. Сценарий повторяет тест параллельных запросов.",
+      [
+        [
+          "Расписание",
+          "Свободное время",
+          "Перед подтверждением оба клиента видят одно и то же свободное время.",
+          "Просмотр расписания не закрепляет время за клиентом.",
+        ],
+        [
+          "Запрос A",
+          "Право записи",
+          "Внутри транзакции Prisma обновляет BusinessSettings без изменения значений. Получив право записи в SQLite, сервис повторно проверяет расписание.",
+          "Проверка выполняется после получения права записи.",
+        ],
+        [
+          "Бронирование",
+          "Запись сохранена",
+          "Сервис сохраняет запись и фиксирует транзакцию.",
+          "После фиксации выбранное время занято.",
+        ],
+        [
+          "Запрос B",
+          "Время занято",
+          "Получив право записи, вторая операция проверяет обновлённое расписание, обнаруживает пересечение и возвращает HTTP 409.",
+          "Конфликт вызван существующей записью. Ожидание блокировки и ошибка блокировки обрабатываются отдельно.",
+        ],
+        [
+          "Тест",
+          "Одна запись",
+          "Тест запускает два запроса одновременно и проверяет, что один успешен, а второй вернул BookingConflictError со статусом 409.",
+          "При ошибке блокировки SQLite проверка не пройдёт.",
+        ],
+      ],
+    ),
     "onelink-saas": [
       {
         id: "cache-hit",
@@ -1954,7 +2147,7 @@ const flowsByLang: Record<
             layer: "Слой Кэша",
             title: "Redis 7 Cache-Aside",
             tech: "Redis Stack",
-            telemetry: "Суб-мс Отклик",
+            telemetry: "HIT / MISS",
             summary:
               "Возвращает дерево ссылок и настройки темы напрямую из памяти до обращения к Prisma.",
             contract: "HGETALL profile:{slug} -> CachedProfile | MISS",
@@ -2010,7 +2203,7 @@ const flowsByLang: Record<
             id: "nestjs-hex",
             layer: "Ядро Приложения",
             title: "NestJS 12 Core",
-            tech: "SWC (~70ms) · RBAC",
+            tech: "SWC · RBAC",
             telemetry: "5 Уровней RBAC",
             summary:
               "Применяет иерархию прав (Owner > Admin > Safety > Editor > Viewer) на границе гексагональных портов.",
@@ -2023,7 +2216,7 @@ const flowsByLang: Record<
             layer: "Контур Защиты",
             title: "Сканер Sentinel AI",
             tech: "Лексический Анализ",
-            telemetry: "Проверка < 25 мс",
+            telemetry: "ALLOW / FLAG / BLOCK",
             summary:
               "Проверяет целевые URL и метаданные на фишинг и вредоносные редиректы до фиксации в базе.",
             contract: "inspectPayload(url, meta) -> ALLOW | FLAG | BLOCK",
@@ -2096,7 +2289,7 @@ const flowsByLang: Record<
             tech: "SQLite WAL · 67k IPA",
             telemetry: "Локальный ACID",
             summary:
-              "Хранит выровненные фразы и встроенный британский словарь IPA (67 000+ слов) с базой WordNet.",
+              "Хранит выровненные фразы и встроенный британский словарь IPA с базой WordNet.",
             contract: "TX -> INSERT sentences + SELECT ipa_lexicon",
             invariant:
               "Внешние ключи и WAL отделяют надежное хранилище библиотеки от черновиков браузера.",
@@ -2465,7 +2658,7 @@ const flowsByLang: Record<
         label: "厳格なCSPと静的ビルド監査",
         badge: "ビルド時検証 · インラインJSゼロ",
         description:
-          "すべてのデプロイは静的生成、Satori画像生成、JSDOM監査を通過した上でEdge CDNから配信されます。",
+          "Astroでページを生成し、Sharpでプレビュー用のSVGをPNGに変換してから、JSDOMでHTMLを検証します。",
         nodes: [
           {
             id: "astro-ssg",
@@ -2482,8 +2675,8 @@ const flowsByLang: Record<
           {
             id: "asset-gen",
             layer: "静的成果物",
-            title: "Satori OG + llms.txt",
-            tech: "Sharp · Satori · RSS",
+            title: "Open Graph + llms.txt",
+            tech: "SVG · Sharp · RSS",
             telemetry: "ビルド時生成",
             summary:
               "1200x630 Open Graph画像、多言語RSS・サイトマップ、llms.txt、llms-full.txt、portfolio.jsonを生成します。",
@@ -2509,16 +2702,53 @@ const flowsByLang: Record<
             layer: "Edge CDN",
             title: "Vercel 静的配信＆ヘッダールーティング",
             tech: "vercel.json · Edgeルール",
-            telemetry: "コールドスタート 0ms",
+            telemetry: "Accept-Language",
             summary:
               "サーバーレス起動なしでAccept-Languageヘッダーに応じたEdgeリダイレクトと不変アセット配信を行います。",
             contract: "GET / (Accept-Language) -> 307 /{locale}/ + 厳格CSP",
             invariant:
-              "script-srcは同一オリジンの外部バンドルのみを許可し全応答にセキュリティヘッダーを付与します。",
+              "script-srcは自サイトとva.vercel-scripts.comのスクリプトを許可し、インラインJavaScriptをブロックします。",
           },
         ],
       },
     ],
+    "reservation-microsystem": bookingRace(
+      "同時予約の処理",
+      "シミュレーション · SQLite",
+      "同じ担当者の同じ時間帯に2人が予約を申し込む場合を、並行処理テストに沿って示します。",
+      [
+        [
+          "予約表",
+          "同じ空き枠",
+          "確定前は、どちらの利用者にも同じ時間帯が空き枠として表示されます。",
+          "空き状況を見ただけでは予約は確定しません。",
+        ],
+        [
+          "リクエストA",
+          "書き込み権の取得",
+          "トランザクション内でPrismaがBusinessSettingsの値を変えずに更新します。SQLiteの書き込み権を得てから空き状況を再確認します。",
+          "書き込み権を得た後に判定します。",
+        ],
+        [
+          "予約処理",
+          "予約確定",
+          "予約を保存し、トランザクションをコミットします。",
+          "コミットした時点で枠が埋まります。",
+        ],
+        [
+          "リクエストB",
+          "予約の重複",
+          "次の処理が書き込み権を得てから最新の予約状況を確認し、重複を検出してHTTP 409を返します。",
+          "原因は先に確定した予約です。ロック待ちやロックエラーとは区別します。",
+        ],
+        [
+          "テスト",
+          "予約は1件",
+          "2件を並行して実行し、成功が1件、ステータス409のBookingConflictErrorが1件であることを検証します。",
+          "SQLiteのロックエラーではテストは失敗します。",
+        ],
+      ],
+    ),
     "onelink-saas": [
       {
         id: "cache-hit",
@@ -2544,7 +2774,7 @@ const flowsByLang: Record<
             layer: "キャッシュ層",
             title: "Redis 7 Cache-Aside",
             tech: "Redis Stack",
-            telemetry: "サブミリ秒応答",
+            telemetry: "HIT / MISS",
             summary:
               "シリアライズ済みのリンクツリーとテーマ設定をメモリから即座に返却します。",
             contract: "HGETALL profile:{slug} -> CachedProfile | MISS",
@@ -2600,7 +2830,7 @@ const flowsByLang: Record<
             id: "nestjs-hex",
             layer: "アプリ境界",
             title: "NestJS 12 コア",
-            tech: "SWC (~70ms) · RBAC",
+            tech: "SWC · RBAC",
             telemetry: "5段階権限",
             summary:
               "クリーン／ヘキサゴナルポート上で階層RBAC（OwnerからViewer）を検証します。",
@@ -2613,7 +2843,7 @@ const flowsByLang: Record<
             layer: "防衛ゲート",
             title: "Sentinel AI スキャナ",
             tech: "字句脅威シールド",
-            telemetry: "25ms未満検査",
+            telemetry: "ALLOW / FLAG / BLOCK",
             summary:
               "保存前に宛先URLとメタデータをスキャンし、フィッシングや不正リダイレクトを検知します。",
             contract: "inspectPayload(url, meta) -> ALLOW | FLAG | BLOCK",
@@ -2686,7 +2916,7 @@ const flowsByLang: Record<
             tech: "SQLite WAL · WordNet",
             telemetry: "ローカル ACID",
             summary:
-              "文データに加え、同梱のイギリス英語IPA辞書（67,000語以上）とWordNetを参照できます。",
+              "文データに加え、同梱のイギリス英語IPA辞書とWordNetを参照できます。",
             contract: "TX -> INSERT sentences + SELECT ipa_lexicon",
             invariant:
               "外部キーとWALによりライブラリデータとブラウザ下書きを明確に分離します。",

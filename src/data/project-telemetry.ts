@@ -48,17 +48,17 @@ const telemetryByLang: Record<Lang, Record<ProjectId, ProjectTelemetry>> = {
         {
           label: "Edge I/O",
           value: "CDN Router",
-          detail: "Accept-Language without cold start",
+          detail: "Accept-Language",
         },
       ],
       axes: {
         persistence: "Static MDX + Int8 vector snapshot + sessionStorage",
         concurrency: "Stateless CDN + IP-rate-limited chat API boundary",
         realtime: "HTTP POST + AbortController client state",
-        security: "Strict CSP (same-origin bundles) + URL allowlist",
+        security: "CSP + URL allowlist",
         footprint: "Edge static HTML + Cloudflare Workers AI inference",
         coreTradeoff:
-          "Heavier JSDOM post-build audit in CI eliminates runtime SSR cost and template XSS exposure.",
+          "Checking the generated HTML with JSDOM adds time to CI and catches inline scripts and broken links before deployment.",
       },
     },
     microstore: {
@@ -109,12 +109,12 @@ const telemetryByLang: Record<Lang, Record<ProjectId, ProjectTelemetry>> = {
         {
           label: "Cache / Queue",
           value: "Redis + BullMQ",
-          detail: "Sub-ms profile cache & workers",
+          detail: "Profile cache and click queue",
         },
         {
-          label: "Safety Gate",
-          value: "Sentinel AI",
-          detail: "5-tier RBAC + <25ms threat scan",
+          label: "Subscriptions",
+          value: "Stripe",
+          detail: "Plan changes and PDF invoices",
         },
       ],
       axes: {
@@ -230,7 +230,7 @@ const telemetryByLang: Record<Lang, Record<ProjectId, ProjectTelemetry>> = {
       metrics: [
         {
           label: "Locking",
-          value: "BEGIN IMMEDIATE",
+          value: "withImmediateLock",
           detail: "SQLite WAL atomic slot booking",
         },
         {
@@ -251,7 +251,8 @@ const telemetryByLang: Record<Lang, Record<ProjectId, ProjectTelemetry>> = {
       ],
       axes: {
         persistence: "SQLite WAL via Prisma 6 + PushDelivery outbox",
-        concurrency: "BEGIN IMMEDIATE serialized writes (zero double-book)",
+        concurrency:
+          "One SQLite writer and a fresh availability check before booking",
         realtime: "Role-filtered SSE (/api/events) without PII leaks",
         security: "HMAC-SHA256 cookies, OAuth CSRF nonces & 2-strike guards",
         footprint: "Single Docker container (node:24-alpine, 650m limit)",
@@ -413,17 +414,17 @@ const telemetryByLang: Record<Lang, Record<ProjectId, ProjectTelemetry>> = {
         {
           label: "Enrutador",
           value: "Edge CDN",
-          detail: "Accept-Language sin arranque frío",
+          detail: "Accept-Language",
         },
       ],
       axes: {
         persistence: "MDX estático + snapshot Int8 + sessionStorage",
         concurrency: "CDN sin estado + API con límite de tasa por IP",
         realtime: "HTTP POST + estado reactivo con AbortController",
-        security: "CSP estricta (mismo origen) + allowlist de URLs",
+        security: "CSP y lista de URL permitidas",
         footprint: "HTML estático en Edge + inferencia Cloudflare Workers AI",
         coreTradeoff:
-          "Auditar todo el HTML con JSDOM en CI aumenta el trabajo en build, pero elimina coste SSR y superficie XSS.",
+          "Revisar el HTML con JSDOM alarga la integración continua y permite detectar scripts en línea y enlaces rotos antes de publicar.",
       },
     },
     microstore: {
@@ -474,12 +475,12 @@ const telemetryByLang: Record<Lang, Record<ProjectId, ProjectTelemetry>> = {
         {
           label: "Caché / Cola",
           value: "Redis + BullMQ",
-          detail: "Lecturas sub-ms y workers",
+          detail: "Caché de perfiles y cola de clics",
         },
         {
-          label: "Defensa",
-          value: "Sentinel AI",
-          detail: "RBAC 5 niveles + escáner <25 ms",
+          label: "Suscripciones",
+          value: "Stripe",
+          detail: "Cambios de plan y facturas en PDF",
         },
       ],
       axes: {
@@ -595,7 +596,7 @@ const telemetryByLang: Record<Lang, Record<ProjectId, ProjectTelemetry>> = {
       metrics: [
         {
           label: "Concurrencia",
-          value: "BEGIN IMMEDIATE",
+          value: "withImmediateLock",
           detail: "Bloqueo atómico en SQLite WAL",
         },
         {
@@ -616,7 +617,8 @@ const telemetryByLang: Record<Lang, Record<ProjectId, ProjectTelemetry>> = {
       ],
       axes: {
         persistence: "SQLite WAL con Prisma 6 + bandeja PushDelivery",
-        concurrency: "Escrituras seriadas BEGIN IMMEDIATE sin solapes",
+        concurrency:
+          "Un escritor en SQLite y una nueva comprobación antes de reservar",
         realtime: "SSE filtrado por rol (/api/events) sin fuga de PII",
         security: "Cookies HMAC-SHA256, nonces OAuth y guardia 2-strikes",
         footprint: "Contenedor Docker único (node:24-alpine, 650m)",
@@ -778,17 +780,17 @@ const telemetryByLang: Record<Lang, Record<ProjectId, ProjectTelemetry>> = {
         {
           label: "Routing",
           value: "Edge CDN",
-          detail: "Accept-Language ohne Kaltstart",
+          detail: "Accept-Language",
         },
       ],
       axes: {
         persistence: "Statisches MDX + Int8-Vektor-Snapshot + sessionStorage",
         concurrency: "Zustandsloses CDN + IP-Rate-Limit an der Chat-API",
         realtime: "HTTP POST + reaktiver Zustand mit AbortController",
-        security: "Strenge Same-Origin-CSP + geprüfte URL-Allowlist",
+        security: "CSP und URL-Freigabeliste",
         footprint: "Statisches Edge-HTML + Cloudflare Workers AI",
         coreTradeoff:
-          "Die JSDOM-Prüfung im Build verlängert CI, eliminiert jedoch SSR-Laufzeitkosten und Inline-XSS-Risiken.",
+          "Die HTML-Prüfung mit JSDOM verlängert die CI-Laufzeit und erkennt Inline-Skripte und defekte Links vor der Veröffentlichung.",
       },
     },
     microstore: {
@@ -839,12 +841,12 @@ const telemetryByLang: Record<Lang, Record<ProjectId, ProjectTelemetry>> = {
         {
           label: "Cache / Queue",
           value: "Redis + BullMQ",
-          detail: "Sub-ms Cache & Async-Worker",
+          detail: "Profilcache und Klickwarteschlange",
         },
         {
-          label: "Schutzschild",
-          value: "Sentinel AI",
-          detail: "5-Stufen-RBAC + Scan <25 ms",
+          label: "Abos",
+          value: "Stripe",
+          detail: "Tarifwechsel und PDF-Rechnungen",
         },
       ],
       axes: {
@@ -960,7 +962,7 @@ const telemetryByLang: Record<Lang, Record<ProjectId, ProjectTelemetry>> = {
       metrics: [
         {
           label: "Sperren",
-          value: "BEGIN IMMEDIATE",
+          value: "withImmediateLock",
           detail: "Atomare SQLite-WAL-Buchung",
         },
         {
@@ -981,7 +983,7 @@ const telemetryByLang: Record<Lang, Record<ProjectId, ProjectTelemetry>> = {
       ],
       axes: {
         persistence: "SQLite WAL über Prisma 6 + PushDelivery-Outbox",
-        concurrency: "Serialisierte Schreibsperren (keine Doppelbuchung)",
+        concurrency: "Ein SQLite-Schreibzugriff mit erneuter Terminprüfung",
         realtime: "Rollengefiltertes SSE (/api/events) ohne PII-Leak",
         security: "HMAC-SHA256-Cookies, OAuth-CSRF & 2-Strike-Schutz",
         footprint: "Einzelner Docker-Container (node:24-alpine, 650m)",
@@ -1143,17 +1145,17 @@ const telemetryByLang: Record<Lang, Record<ProjectId, ProjectTelemetry>> = {
         {
           label: "Маршрутизация",
           value: "Edge CDN",
-          detail: "Accept-Language без холодного старта",
+          detail: "Accept-Language",
         },
       ],
       axes: {
         persistence: "Статический MDX + Int8-векторы + sessionStorage",
         concurrency: "Stateless CDN + IP rate-limit на эндпоинте чата",
         realtime: "HTTP POST + AbortController на клиенте",
-        security: "Строгая CSP (same-origin) + белый список URL",
+        security: "CSP и список разрешённых URL",
         footprint: "Статический HTML на Edge + Cloudflare Workers AI",
         coreTradeoff:
-          "Глубокий JSDOM-аудит после сборки удлиняет CI, но убирает затраты SSR и риск XSS.",
+          "Проверка HTML с помощью JSDOM увеличивает время сборки в CI и выявляет встроенные скрипты и неработающие ссылки до публикации.",
       },
     },
     microstore: {
@@ -1204,12 +1206,12 @@ const telemetryByLang: Record<Lang, Record<ProjectId, ProjectTelemetry>> = {
         {
           label: "Кэш / Очереди",
           value: "Redis + BullMQ",
-          detail: "Суб-мс кэш и фоновые воркеры",
+          detail: "Кеш профилей и очередь кликов",
         },
         {
-          label: "Щит",
-          value: "Sentinel AI",
-          detail: "RBAC 5 ролей + проверка <25 мс",
+          label: "Подписки",
+          value: "Stripe",
+          detail: "Смена тарифа и счета в PDF",
         },
       ],
       axes: {
@@ -1325,7 +1327,7 @@ const telemetryByLang: Record<Lang, Record<ProjectId, ProjectTelemetry>> = {
       metrics: [
         {
           label: "Блокировки",
-          value: "BEGIN IMMEDIATE",
+          value: "withImmediateLock",
           detail: "Атомарная бронь в SQLite WAL",
         },
         {
@@ -1346,7 +1348,7 @@ const telemetryByLang: Record<Lang, Record<ProjectId, ProjectTelemetry>> = {
       ],
       axes: {
         persistence: "SQLite WAL через Prisma 6 + очередь PushDelivery",
-        concurrency: "Сериализованная запись без накладок слотов",
+        concurrency: "Один писатель SQLite и повторная проверка времени",
         realtime: "SSE с фильтрацией ролей (/api/events) без утечки PII",
         security: "HMAC-SHA256 куки, OAuth CSRF и блокировка после 2 неявок",
         footprint: "Один Docker-контейнер (node:24-alpine, 650m)",
@@ -1503,22 +1505,22 @@ const telemetryByLang: Record<Lang, Record<ProjectId, ProjectTelemetry>> = {
         {
           label: "セキュリティ",
           value: "厳格な CSP",
-          detail: "unsafe-inline ゼロ設計",
+          detail: "インラインJavaScriptをブロック",
         },
         {
           label: "ルーティング",
           value: "Edge CDN",
-          detail: "コールドスタート0msの言語判定",
+          detail: "Accept-Language",
         },
       ],
       axes: {
         persistence: "静的MDX + Int8ベクトル + sessionStorage",
         concurrency: "ステートレスCDN + IPレート制限付きAPI境界",
         realtime: "HTTP POST + AbortController制御クライアント状態",
-        security: "厳格なSame-Origin CSP + 検証済みURL許可リスト",
+        security: "CSPとURL許可リスト",
         footprint: "Edge静的HTML + Cloudflare Workers AI推論",
         coreTradeoff:
-          "ビルド後JSDOM監査でCI負荷は増えますが、実行時SSRコストとXSSリスクを根絶できます。",
+          "JSDOMによるHTML検証でCIの処理時間は増えますが、公開前にインラインスクリプトやリンク切れを検出できます。",
       },
     },
     microstore: {
@@ -1569,12 +1571,12 @@ const telemetryByLang: Record<Lang, Record<ProjectId, ProjectTelemetry>> = {
         {
           label: "キャッシュ",
           value: "Redis + BullMQ",
-          detail: "サブミリ秒応答 & 非同期キュー",
+          detail: "プロフィールのキャッシュとクリック記録キュー",
         },
         {
-          label: "防衛ゲート",
-          value: "Sentinel AI",
-          detail: "5段階RBAC + 25ms未満脅威検査",
+          label: "定期購入",
+          value: "Stripe",
+          detail: "プラン変更と請求書PDF",
         },
       ],
       axes: {
@@ -1690,7 +1692,7 @@ const telemetryByLang: Record<Lang, Record<ProjectId, ProjectTelemetry>> = {
       metrics: [
         {
           label: "排他制御",
-          value: "BEGIN IMMEDIATE",
+          value: "withImmediateLock",
           detail: "SQLite WAL 原子的予約ロック",
         },
         {
@@ -1711,7 +1713,7 @@ const telemetryByLang: Record<Lang, Record<ProjectId, ProjectTelemetry>> = {
       ],
       axes: {
         persistence: "SQLite WAL (Prisma 6) + PushDeliveryアウトボックス",
-        concurrency: "BEGIN IMMEDIATE直列化で二重予約をゼロ化",
+        concurrency: "SQLiteの書き込み権取得後に空き状況を再確認",
         realtime: "役割別サーバーフィルタSSE（/api/events）でPII遮断",
         security: "HMAC-SHA256 Cookie・OAuth CSRF・無断キャンセル制御",
         footprint: "単一Dockerコンテナ（node:24-alpine・650m上限）",

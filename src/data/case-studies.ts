@@ -20,13 +20,13 @@ export const caseStudiesByLang: Record<
       problem:
         "A personal engineering portfolio often becomes a static brochure that hides architectural decisions, mixes localized content incoherently, or opens XSS surfaces through unsafe inline scripts. cristianarando.dev addresses this as a deterministic 5-locale publishing engine combined with an evidence-grounded Digital Twin.",
       architecture: [
-        "Astro 7 SSG generates all localized routes (/en/, /es/, /de/, /ru/, /ja/), MDX essays, Satori Open Graph PNGs (1200x630), RSS feeds, /llms.txt, and static search indexes without client-side routing lock-in.",
-        "Strict Content-Security-Policy with zero unsafe-inline scripts and external script bundling paired with Vercel Edge Accept-Language redirects (0-5 ms overhead).",
+        "Astro generates static pages in five languages, MDX articles, RSS feeds, /llms.txt and search indexes. Sharp renders 1200 × 630 Open Graph images from SVG templates.",
+        "The Content Security Policy blocks inline JavaScript. Vercel uses Accept-Language to redirect visitors from the root URL.",
         "Hybrid RAG Digital Twin backend uniting BM25 lexical scoring with Int8 quantized BGE-M3 dense vectors and Cloudflare Workers AI claim-quote verification.",
         "Build-time and CI safeguards (check-i18n, tsc --noEmit, rag:eval offline recall harness, and JSDOM post-build HTML/XML/CSP auditor) enforcing structural invariants on every change.",
       ],
       tradeoff:
-        "Compiling all 5 locales statically and validating HTML output with JSDOM after every build increases build work compared to unverified SPAs, but eliminates runtime template bottlenecks and guarantees deterministic CSP and metadata integrity at the edge.",
+        "Building five languages and checking each page with JSDOM takes extra time in CI. The checks catch broken links, missing metadata and inline scripts before publication.",
       lesson:
         "Treat a portfolio with the same architectural rigor as production systems: keep content, i18n, telemetry, and grounded retrieval verifiable through reproducible tests rather than hand-waved assertions.",
     },
@@ -45,13 +45,13 @@ export const caseStudiesByLang: Record<
     },
     "onelink-saas": {
       problem:
-        "A high-concurrency Link-in-Bio platform requiring sub-millisecond vanity profile delivery, real-time click telemetry with time-series partitioning, multi-tenant creator dashboard controls, and automated lexical threat interception (Sentinel AI).",
+        "I wanted creators to share one page, see visits by country and manage subscriptions while keeping click tracking off the navigation path.",
       architecture: [
         "Turborepo monorepo orchestrating Next.js 16 (React 19 App Router) with Server Components and ISR for vanity profiles.",
-        "NestJS 12 backend with SWC compilation (~70ms) structured via Hexagonal/Clean Architecture and OpenAPI 3.0.",
+        "NestJS handles plans and subscriptions through Stripe and provides links to PDF invoices.",
         "Dual-database persistence: PostgreSQL 16 with Prisma 6 for relational core schemas, combined with TimescaleDB hypertables for telemetry.",
         "Redis 7 Stack for cache-aside profile delivery, backed by BullMQ for asynchronous click beacon and audit log ingestion.",
-        "Enterprise RBAC (Owner > Admin > Safety > Editor > Viewer) with Sentinel AI lexical threat detection in <25ms.",
+        "The dashboard groups clicks by link and visits by country.",
       ],
       tradeoff:
         "Using TimescaleDB Hypertables provides automatic chunk partitioning and rapid aggregate rollups for analytics, but requires dedicated schema management alongside standard Prisma migrations. Cache-aside Redis guarantees fast lookups while requiring strict invalidation on profile updates.",
@@ -91,18 +91,18 @@ export const caseStudiesByLang: Record<
     fluenttube: fluenttubeByLang.en.study,
     "reservation-microsystem": {
       problem:
-        "Multi-professional service businesses (clinics, salons, studios) need a white-label online booking and staff scheduling platform with real-time slot availability, role-scoped operations (ADMIN and PROVIDER), atomic conflict prevention, and reliable reminders on low-memory single-node infrastructure.",
+        "Two people can see the same available time. Only one should be able to book it.",
       architecture: [
         "Next.js 16 App Router and React 19 powering a 4-step customer booking wizard (with OAuth draft persistence, load-balanced auto-assignment, ISO/IEC 18004 SVG QR pass, and .ics/Google Calendar export) alongside a role-protected /admin portal.",
-        "Modular service layer (booking-service, schedule-service, staff-service, reminder-service) over Prisma 6 and SQLite WAL wrapped in BEGIN IMMEDIATE write locks with IANA timezone arithmetic.",
+        "Inside the Prisma transaction, withImmediateLock acquires SQLite write access with a no-op update to BusinessSettings. I then recheck availability.",
         "Server-side filtered SSE (/api/events) preventing cross-role PII leaks, paired with zero-dependency RFC 8292 VAPID ES256 and RFC 8291 aes128gcm Web Push over node:crypto backed by a persistent PushDelivery outbox with automated 24h/2h reminders.",
         "Hardened HMAC-SHA256 HttpOnly sessions with sessionVersion revocation, Google OAuth CSRF state nonces, SSRF guards, proxy-aware rate limiting, anti-hoarding booking caps, and 2-strike no-show protection.",
         "Low-memory node:24-alpine Docker deployment (650m limit, 127.0.0.1:3000) with rotating preventive SQLite backups and prisma migrate deploy startup recovery.",
       ],
       tradeoff:
-        "Running SQLite WAL with BEGIN IMMEDIATE locks and zero-dependency native Web Push keeps infrastructure self-contained and predictable on 1 GB RAM VMs without external brokers, at the cost of single-node write concurrency unless switched to PostgreSQL via Prisma.",
+        "SQLite allows one writer at a time. Keeping the transaction short reduces waiting for other bookings.",
       lesson:
-        "Enforce availability invariants, role-scoped SSE filtering, and push delivery idempotency (eventKey outbox) inside transactional server boundaries rather than relying on client refreshes or optimistic UI state.",
+        "In the concurrency test, two requests for one slot produce one booking and one BookingConflictError with HTTP status 409. A SQLite lock error would fail the test.",
     },
     "inside-link": {
       problem:
@@ -164,13 +164,13 @@ export const caseStudiesByLang: Record<
       problem:
         "Un portafolio de ingeniería suele reducirse a un folleto estático que oculta decisiones arquitectónicas, desalinea traducciones o introduce riesgos XSS mediante scripts en línea. cristianarando.dev resuelve esto como un motor editorial determinista en 5 idiomas con un Gemelo Digital respaldado por evidencias.",
       architecture: [
-        "Astro 7 SSG compila todas las rutas localizadas (/en/, /es/, /de/, /ru/, /ja/), ensayos MDX, tarjetas Open Graph con Satori (1200x630), fuentes RSS, /llms.txt e índices estáticos de búsqueda.",
-        "Content-Security-Policy estricta sin scripts unsafe-inline y redirecciones por cabecera Accept-Language en el enrutador Edge de Vercel sin arranque en frío.",
+        "Astro genera páginas estáticas en cinco idiomas, artículos MDX, canales RSS, /llms.txt e índices de búsqueda. Sharp convierte plantillas SVG en imágenes Open Graph de 1200 × 630.",
+        "La política de seguridad de contenido bloquea el JavaScript en línea. Vercel usa Accept-Language para redirigir las visitas a la raíz del sitio.",
         "Motor Hybrid RAG del Gemelo Digital que combina puntuación léxica BM25 con vectores cuantizados BGE-M3 (Int8) y verificación de citas textuales en Cloudflare Workers AI.",
         "Salvaguardas automatizadas en CI (check-i18n, tsc --noEmit, evaluación rag:eval sin conexión y auditor JSDOM post-build) verificando enlaces, metadatos e invariantes CSP.",
       ],
       tradeoff:
-        "Compilar estáticamente 5 idiomas y auditar el árbol HTML generado con JSDOM exige más trabajo en tiempo de build que una SPA convencional, pero elimina latencia de renderizado en servidor y garantiza cumplimiento estricto de CSP y metadatos.",
+        "Generar las cinco versiones y revisar cada página con JSDOM alarga la integración continua. Estas comprobaciones detectan enlaces rotos, metadatos faltantes y scripts en línea antes de publicar.",
       lesson:
         "Aplicar la misma disciplina arquitectónica al portafolio que a un sistema de producción —tratando i18n, SEO y recuperación RAG como contratos verificables— convierte la documentación técnica en evidencia viva.",
     },
@@ -189,13 +189,13 @@ export const caseStudiesByLang: Record<
     },
     "onelink-saas": {
       problem:
-        "Plataforma Link-in-Bio de alta concurrencia diseñada para entregar perfiles en submilisegundos, registrar telemetría de clics en tiempo real con particionado temporal, panel de control multi-inquilino y mitigación léxica automatizada de amenazas (Sentinel AI).",
+        "Quería que los creadores pudieran compartir una sola página, consultar las visitas por país y gestionar sus suscripciones sin que el registro de clics retrasara la navegación.",
       architecture: [
         "Monorepositorio Turborepo con Next.js 16 (React 19 App Router), Server Components y regeneración estática incremental (ISR).",
-        "Backend en NestJS 12 compilado con SWC (~70ms) bajo Arquitectura Limpia/Hexagonal y contratos OpenAPI 3.0.",
+        "NestJS gestiona los planes y las suscripciones con Stripe y ofrece enlaces a las facturas en PDF.",
         "Persistencia dual: PostgreSQL 16 con Prisma 6 para modelos relacionales junto a hypertables de TimescaleDB para series temporales.",
         "Redis 7 Stack bajo patrón cache-aside para lectura veloz de perfiles, respaldado por colas asíncronas BullMQ para analítica y auditoría.",
-        "Control de acceso basado en roles empresarial (RBAC) con detección léxica preventiva en Sentinel AI en menos de 25 ms.",
+        "El panel agrupa los clics por enlace y las visitas por país.",
       ],
       tradeoff:
         "TimescaleDB Hypertables brinda particionado automático de chunks y agregaciones ultra rápidas, pero exige migraciones dedicadas junto a Prisma. Redis como cache-aside acelera lecturas pero requiere invalidación rigurosa al actualizar perfiles.",
@@ -235,18 +235,18 @@ export const caseStudiesByLang: Record<
     fluenttube: fluenttubeByLang.es.study,
     "reservation-microsystem": {
       problem:
-        "Los negocios de servicios con múltiples profesionales (clínicas, salones, estudios) necesitan una plataforma marca blanca de reservas en línea y gestión de agenda con disponibilidad en tiempo real, operaciones aisladas por rol (ADMIN y PROVIDER), prevención atómica de conflictos y recordatorios confiables sobre infraestructura de baja memoria.",
+        "Dos personas pueden ver la misma hora libre. Al confirmar, solo una debe obtener la cita.",
       architecture: [
         "Next.js 16 App Router y React 19 impulsan un asistente de reserva en 4 pasos (con persistencia de borrador tras OAuth, autoasignación balanceada, pase QR SVG ISO/IEC 18004 y exportación .ics/Google Calendar) junto a un portal /admin protegido por rol.",
-        "Capa de servicios modular (booking-service, schedule-service, staff-service, reminder-service) sobre Prisma 6 y SQLite WAL protegida con bloqueos de escritura BEGIN IMMEDIATE y aritmética de zonas horarias IANA.",
+        "Dentro de la transacción de Prisma, withImmediateLock obtiene el turno de escritura de SQLite con una actualización sin cambios en BusinessSettings. Después compruebo de nuevo la disponibilidad.",
         "Eventos SSE filtrados en servidor (/api/events) para evitar filtraciones de PII entre roles, junto con Web Push nativo sin dependencias (RFC 8292 VAPID ES256 y RFC 8291 aes128gcm sobre node:crypto) respaldado por una bandeja persistente PushDelivery con recordatorios automáticos de 24h y 2h.",
         "Sesiones HttpOnly HMAC-SHA256 con revocación por sessionVersion, nonces CSRF en Google OAuth, protección SSRF, limitación de tasa consciente de proxies, tope de reservas activas y bloqueo automático tras 2 inasistencias.",
         "Despliegue Docker ligero sobre node:24-alpine (límite de 650m en 127.0.0.1:3000) con respaldos rotativos preventivos de SQLite y recuperación automática con prisma migrate deploy al iniciar.",
       ],
       tradeoff:
-        "Ejecutar SQLite WAL con bloqueos BEGIN IMMEDIATE y Web Push nativo sin dependencias mantiene la infraestructura autocontenida y predecible en VMs de 1 GB de RAM sin brókers externos, a cambio de limitar las escrituras concurrentes a un solo nodo salvo que se cambie el proveedor de Prisma a PostgreSQL.",
+        "SQLite permite un escritor a la vez. Mantener corta la transacción reduce la espera de otras reservas.",
       lesson:
-        "Garantizar los invariantes de disponibilidad, el filtrado SSE por rol y la idempotencia de notificaciones (outbox con eventKey) dentro de fronteras transaccionales en servidor evita depender de recargas en el cliente o estados optimistas.",
+        "En la prueba de concurrencia, dos solicitudes para la misma franja producen una cita y un BookingConflictError con estado HTTP 409. Un error de bloqueo de SQLite haría fallar la prueba.",
     },
     "inside-link": {
       problem:
@@ -308,13 +308,13 @@ export const caseStudiesByLang: Record<
       problem:
         "Viele Entwickler-Portfolios bleiben statische Broschüren ohne nachvollziehbare Architekturentscheidungen, inkonsistente Übersetzungen oder unsichere Inline-Skripte. cristianarando.dev begegnet dem als deterministische 5-Sprachen-Plattform mit einem beleggestützten Digital Twin.",
       architecture: [
-        "Astro 7 SSG erzeugt sämtliche Sprachrouten (/en/, /es/, /de/, /ru/, /ja/), MDX-Essays, Satori-Open-Graph-Grafiken (1200x630), RSS-Feeds, /llms.txt und statische Suchindizes.",
-        "Strenge Content-Security-Policy ohne unsafe-inline und latenzfreie Accept-Language-Weiterleitungen im Vercel-Edge-Router.",
+        "Astro erzeugt statische Seiten in fünf Sprachen, MDX-Artikel, RSS-Feeds, /llms.txt und Suchindizes. Sharp rendert Open-Graph-Bilder mit 1200 × 630 Pixeln aus SVG-Vorlagen.",
+        "Die Content Security Policy blockiert Inline-JavaScript. Vercel leitet Anfragen an die Startadresse anhand von Accept-Language weiter.",
         "Hybride RAG-Pipeline aus lexikalischem BM25-Ranking, Int8-quantisierten BGE-M3-Vektoren und Zitat-Verifikation über Cloudflare Workers AI.",
         "Automatisierte CI-Prüfungen (check-i18n, tsc --noEmit, rag:eval sowie Post-Build-JSDOM-Auditor) zur Absicherung aller HTML-, XML- und CSP-Invarianten.",
       ],
       tradeoff:
-        "Die statische Kompilierung aller fünf Sprachen samt JSDOM-Post-Build-Prüfung verlängert den Build-Schritt gegenüber einfachen SPAs, verhindert jedoch Laufzeitfehler und garantiert durchgängige CSP- und Metadaten-Integrität.",
+        "Der Build für fünf Sprachen und die Prüfung jeder Seite mit JSDOM kosten zusätzliche Zeit in der CI. Die Prüfungen erkennen defekte Links, fehlende Metadaten und Inline-Skripte vor der Veröffentlichung.",
       lesson:
         "Dieselben Ingenieursmaßstäbe wie bei Produktivsystemen anzulegen — mit testbaren i18n-, Sicherheits- und Retrieval-Verträgen — macht Architekturqualität unmittelbar prüfbar.",
     },
@@ -333,13 +333,13 @@ export const caseStudiesByLang: Record<
     },
     "onelink-saas": {
       problem:
-        "Hochperformante Link-in-Bio-Plattform für die Bereitstellung von Profilen im Sub-Millisekundenbereich, Klick-Telemetrie in Echtzeit mit TimescaleDB-Hypertables, Multi-Tenant-Verwaltung und automatisierte Bedrohungserkennung (Sentinel AI).",
+        "Ich wollte eine Profilseite mit Länderstatistiken und Aboverwaltung anbieten, ohne dass die Klickauswertung die Navigation verzögert.",
       architecture: [
         "Turborepo-Monorepo mit Next.js 16 (React 19 App Router), Server-Komponenten und ISR für personalisierte Profile.",
-        "NestJS 12 Backend mit SWC-Kompilierung (~70ms) nach Clean-Architecture-Prinzipien und OpenAPI 3.0.",
+        "NestJS verwaltet Tarife und Abos über Stripe und stellt Links zu PDF-Rechnungen bereit.",
         "Duale Datenbankarchitektur: PostgreSQL 16 mit Prisma 6 für relationale Daten und TimescaleDB-Hypertables für Telemetrie.",
         "Redis 7 Stack für Cache-Aside-Leseoperationen und BullMQ für asynchrone Klick- und Audit-Log-Verarbeitung.",
-        "Unternehmensweites Rollenkonzept (RBAC) mit Sentinel AI für semantische Bedrohungserkennung in unter 25 ms.",
+        "Das Dashboard gruppiert Klicks nach Link und Besuche nach Land.",
       ],
       tradeoff:
         "TimescaleDB-Hypertables ermöglichen automatische Partitionierung und schnelle Aggregationen, verlangen aber separates Schema-Management neben Prisma. Cache-Aside mit Redis garantiert minimale Latenz, erfordert aber strikte Invalidierung bei Profilaktualisierungen.",
@@ -379,18 +379,18 @@ export const caseStudiesByLang: Record<
     fluenttube: fluenttubeByLang.de.study,
     "reservation-microsystem": {
       problem:
-        "Dienstleistungsunternehmen mit mehreren Fachkräften (Kliniken, Salons, Studios) benötigen eine White-Label-Plattform für Online-Buchungen und Terminplanung mit Echtzeit-Verfügbarkeit, rollenbasierter Trennung (ADMIN und PROVIDER), atomarer Konfliktvermeidung und zuverlässigen Erinnerungen auf speicherarmer Infrastruktur.",
+        "Zwei Personen können denselben freien Termin sehen. Nur eine darf ihn buchen.",
       architecture: [
         "Next.js 16 App Router und React 19 steuern einen 4-stufigen Buchungsassistenten (mit OAuth-Entwurfspersistenz, automatischer Lastverteilung, ISO/IEC-18004-SVG-QR-Pass und .ics-/Google-Calendar-Export) sowie ein rollengeschütztes /admin-Portal.",
-        "Modulare Serviceschicht (booking-service, schedule-service, staff-service, reminder-service) über Prisma 6 und SQLite WAL mit BEGIN-IMMEDIATE-Schreibsperren und IANA-Zeitzonenarithmetik.",
+        "Innerhalb der Prisma-Transaktion sichert sich withImmediateLock den Schreibzugriff in SQLite durch ein Update von BusinessSettings ohne Wertänderung. Erst danach prüfe ich die Verfügbarkeit erneut.",
         "Serverseitig gefiltertes SSE (/api/events) gegen rollenübergreifende PII-Lecks, kombiniert mit abhängigkeitsfreiem nativem RFC-8292-VAPID-ES256- und RFC-8291-aes128gcm-Web-Push über node:crypto und einer persistenten PushDelivery-Outbox für automatische 24h-/2h-Erinnerungen.",
         "Gehärtete HMAC-SHA256-HttpOnly-Sitzungen mit sessionVersion-Widerruf, Google-OAuth-CSRF-Nonces, SSRF-Schutz, Proxy-bewusstem Rate-Limiting, Anti-Hoarding-Buchungslimits und 2-Strike-No-Show-Sperre.",
         "Speicherschonendes node:24-alpine-Docker-Deployment (650m Limit, 127.0.0.1:3000) mit rotierenden SQLite-Backups und prisma-migrate-deploy-Wiederherstellung beim Start.",
       ],
       tradeoff:
-        "SQLite WAL mit BEGIN-IMMEDIATE-Sperren und nativem Web Push ohne externe Broker hält die Infrastruktur auf 1-GB-RAM-VMs vollständig eigenständig und vorhersehbar, begrenzt jedoch die Schreibparallelität auf einen Knoten, solange Prisma nicht auf PostgreSQL umgestellt wird.",
+        "SQLite erlaubt jeweils nur einen Schreibzugriff. Kurze Transaktionen verkürzen die Wartezeit für andere Buchungen.",
       lesson:
-        "Verfügbarkeitsinvarianten, rollenbasierte SSE-Filterung und Push-Idempotenz (eventKey-Outbox) gehören in transaktionale Server-Grenzen statt in optimistische UI-Aktualisierungen.",
+        "Der Test mit zwei gleichzeitigen Anfragen erwartet eine Buchung und einen BookingConflictError mit HTTP-Status 409. Ein SQLite-Sperrfehler würde den Test scheitern lassen.",
     },
     "inside-link": {
       problem:
@@ -452,13 +452,13 @@ export const caseStudiesByLang: Record<
       problem:
         "Портфолио инженеров часто остаются статичными визитками со скрытыми архитектурными решениями, рассинхронизированными переводами или небезопасными встроенными скриптами. cristianarando.dev решает эту задачу как детерминированная система на 5 языков с Цифровым двойником, опирающимся на проверяемые источники.",
       architecture: [
-        "Astro 7 SSG генерирует все локализованные маршруты (/en/, /es/, /de/, /ru/, /ja/), MDX-статьи, Open Graph-карточки через Satori (1200x630), RSS-ленты, /llms.txt и статический индекс поиска.",
-        "Строгая политика Content-Security-Policy без unsafe-inline и мгновенная маршрутизация Accept-Language на уровне Edge-роутера Vercel без холодного старта.",
+        "Astro генерирует статические страницы на пяти языках, статьи MDX, RSS-ленты, /llms.txt и поисковые индексы. Sharp создаёт изображения Open Graph размером 1200 × 630 из SVG-шаблонов.",
+        "Политика безопасности контента блокирует встроенный JavaScript. Vercel перенаправляет запросы к корневому адресу по заголовку Accept-Language.",
         "Гибридный движок RAG, объединяющий лексический поиск BM25, квантованные эмбеддинги BGE-M3 (Int8) и верификацию цитат через Cloudflare Workers AI.",
         "Автоматизированный контроль качества в CI (check-i18n, tsc --noEmit, оффлайн-оценка rag:eval и пост-сборочный JSDOM-аудитор HTML/XML/CSP).",
       ],
       tradeoff:
-        "Статическая сборка пяти языковых версий с полной JSDOM-проверкой выходного HTML увеличивает время сборки по сравнению с обычной SPA, но гарантирует нулевые накладные расходы в рантайме и строгую целостность CSP.",
+        "Сборка пяти языковых версий и проверка каждой страницы через JSDOM требуют дополнительного времени в CI. Проверки выявляют неработающие ссылки, недостающие метаданные и встроенные скрипты до публикации.",
       lesson:
         "Применение тех же инженерных стандартов и автотестов к собственному портфолио превращает документацию системных компромиссов в проверяемый артефакт.",
     },
@@ -477,13 +477,13 @@ export const caseStudiesByLang: Record<
     },
     "onelink-saas": {
       problem:
-        "Высоконагруженная Link-in-Bio платформа с субмиллисекундной отдачей профилей, аналитикой кликов реального времени на гипертаблицах TimescaleDB, многопользовательским кабинетом создателя и автоматическим перехватом угроз (Sentinel AI).",
+        "Я хотел, чтобы авторы делились одной страницей, видели статистику по странам и управляли подписками, а учёт кликов не задерживал переходы.",
       architecture: [
         "Монорепозиторий Turborepo на базе Next.js 16 (React 19 App Router) с Server Components и ISR для профилей.",
-        "Бэкенд на NestJS 12 с компиляцией SWC (~70ms) по принципам Чистой / Гексагональной архитектуры и OpenAPI 3.0.",
+        "NestJS управляет тарифами и подписками через Stripe и предоставляет ссылки на счета в PDF.",
         "Двухуровневая база данных: PostgreSQL 16 с Prisma 6 для бизнес-сущностей и TimescaleDB для временных рядов кликов.",
         "Redis 7 Stack с паттерном cache-aside для чтения профилей и очередями BullMQ для асинхронной аналитики и аудита.",
-        "Корпоративная ролевая модель (RBAC) с лексическим анализатором Sentinel AI для обнаружения угроз за <25 мс.",
+        "Панель группирует клики по ссылкам и посещения по странам.",
       ],
       tradeoff:
         "TimescaleDB Hypertables обеспечивает автоматическое секционирование и быструю агрегацию, но требует отдельного управления схемой параллельно с Prisma. Redis гарантирует минимальную задержку, требуя четкой инвалидации при обновлении профиля.",
@@ -523,18 +523,18 @@ export const caseStudiesByLang: Record<
     fluenttube: fluenttubeByLang.ru.study,
     "reservation-microsystem": {
       problem:
-        "Сервисным компаниям с несколькими специалистами (клиникам, салонам, студиям) нужна модульная white-label платформа онлайн-записи и управления расписанием с проверкой слотов в реальном времени, разделением ролей (ADMIN и PROVIDER), атомарной защитой от конфликтов и надежными напоминаниями на маломощных серверах.",
+        "Два человека могут видеть одно свободное время. Подтвердить запись должен только один.",
       architecture: [
         "Next.js 16 App Router и React 19 реализуют 4-шаговый мастер записи клиентов (с сохранением черновика через OAuth, балансировкой автоназначения, цифровым QR-пропуском ISO/IEC 18004 SVG и экспортом в .ics/Google Calendar) и защищенный ролями портал /admin.",
-        "Модульный сервисный слой (booking-service, schedule-service, staff-service, reminder-service) поверх Prisma 6 и SQLite WAL с блокировками записи BEGIN IMMEDIATE и точной арифметикой часовых поясов IANA.",
+        "В транзакции Prisma функция withImmediateLock получает право записи в SQLite, обновляя BusinessSettings без изменения значений. Затем я повторно проверяю доступность времени.",
         "Серверная фильтрация SSE (/api/events) для изоляции персональных данных по ролям и нативный Web Push без внешних зависимостей (RFC 8292 VAPID ES256 и RFC 8291 aes128gcm на node:crypto) с персистентной очередью PushDelivery и автонапоминаниями за 24ч и 2ч.",
         "Защищенные HMAC-SHA256 HttpOnly-сессии с отзывом через sessionVersion, CSRF-нонсы Google OAuth, SSRF-фильтры, rate limiting с учетом прокси, лимит активных записей и блокировка после 2 неявок.",
         "Экономичный Docker-контейнер node:24-alpine (лимит 650m, привязка 127.0.0.1:3000) с ротацией превентивных бэкапов SQLite и автоматическим применением миграций prisma migrate deploy при старте.",
       ],
       tradeoff:
-        "Использование SQLite WAL с блокировками BEGIN IMMEDIATE и нативного Web Push без сторонних брокеров сохраняет инфраструктуру полностью автономной на ВМ с 1 ГБ ОЗУ, ограничивая параллельную запись одним узлом до переключения Prisma на PostgreSQL.",
+        "SQLite допускает только одну операцию записи одновременно. Короткие транзакции сокращают ожидание для других клиентов.",
       lesson:
-        "Инварианты доступности, ролевая фильтрация SSE и идемпотентность отправки push-уведомлений (outbox по eventKey) должны обеспечиваться в транзакционных границах сервера, а не на стороне клиента.",
+        "В тесте два параллельных запроса на одно время дают одну запись и один BookingConflictError с кодом HTTP 409. При ошибке блокировки SQLite тест не пройдёт.",
     },
     "inside-link": {
       problem:
@@ -596,13 +596,13 @@ export const caseStudiesByLang: Record<
       problem:
         "一般的なエンジニア向けポートフォリオは設計判断が読み取れない静的パンフレットに留まりやすく、翻訳のずれやインラインスクリプトによるXSSリスクを抱えがちです。cristianarando.dev は検証可能な根拠に基づくデジタルツインを備えた5言語対応の決定論的Webシステムとして構築しました。",
       architecture: [
-        "Astro 7 SSG が5言語の全ルート（/en/、/es/、/de/、/ru/、/ja/）、MDX技術記事、SatoriによるOpen Graph画像（1200x630）、RSSフィード、/llms.txt、検索インデックスを一括生成します。",
-        "unsafe-inlineを完全に排除した厳格なContent-Security-Policyと、コールドスタートゼロのVercel Edge Accept-Languageリダイレクトを組み合わせました。",
+        "Astroで5言語の静的ページ、MDX記事、RSSフィード、/llms.txt、検索インデックスを生成します。SharpでSVGテンプレートから1200 × 630ピクセルのOpen Graph画像を作成します。",
+        "CSPでインラインJavaScriptをブロックします。VercelはAccept-Languageに基づいてルートURLから各言語のページへ転送します。",
         "BM25の語彙検索とInt8量子化BGE-M3ベクトルを融合し、Cloudflare Workers AIで出典引用を検証するハイブリッドRAGデジタルツインを搭載しています。",
         "CIパイプライン（check-i18n、tsc --noEmit、オフラインrag:eval、JSDOMによるビルド後HTML/XML/CSP監査）が設計不変条件を継続的に検証します。",
       ],
       tradeoff:
-        "5言語すべての静的ビルドとJSDOMによる全出力ページ検証は単純なSPAよりビルド負荷が増えるものの、エッジ配信時の実行コストをなくしCSPおよびメタデータの整合性を保証できます。",
+        "5言語のページを生成し、JSDOMで各ページを検証するため、CIの処理時間が増えます。公開前にリンク切れ、メタデータの欠落、インラインスクリプトを検出できます。",
       lesson:
         "ポートフォリオ自体にも本番システムと同等の自動テストと境界検証を適用することで、i18n・セキュリティ・RAG精度を客観的に維持できます。",
     },
@@ -621,13 +621,13 @@ export const caseStudiesByLang: Record<
     },
     "onelink-saas": {
       problem:
-        "毎秒数万アクセスを処理する高並行性リンクインバイオプラットフォーム。マイクロ秒単位のプロフィール配信、TimescaleDBによる時系列クリック分析、マルチテナント権限管理、Sentinel AIによるリアルタイム脅威検知を実装。",
+        "プロフィールを1ページで共有し、国別の訪問数や定期購入を管理できるようにしました。クリックの記録が画面遷移を遅らせないことも重視しました。",
       architecture: [
         "Next.js 16 (React 19 App Router)、Server Components、およびISRを活用したTurborepoモノレポ構成。",
-        "クリーン／ヘキサゴナルアーキテクチャおよびOpenAPI 3.0に基づくNestJS 12バックエンド（SWC高速ビルド）。",
+        "NestJSでStripeのプランや定期購入を管理し、請求書のPDFへのリンクを提供します。",
         "PostgreSQL 16（Prisma 6）のリレーショナル構造とTimescaleDBハイパーテーブルによるデュアルデータ永続化。",
         "Redis 7 Stackを用いたキャッシュアサイド設計とBullMQ非同期キューによる安全なログ集約。",
-        "エンタープライズRBAC（所有者／管理者／安全管理／編集者／閲覧者）と25ms以内のSentinel AI脅威判定。",
+        "ダッシュボードはリンク別のクリック数と国別の訪問数を集計します。",
       ],
       tradeoff:
         "TimescaleDBは時系列の自動パーティション分割と高速集計を実現しますが、Prismaとは別にスキーマ管理が必要です。Redisキャッシュは高速配信を保証する一方、更新時の厳格なキャッシュ破棄が必須となります。",
@@ -666,19 +666,18 @@ export const caseStudiesByLang: Record<
     },
     fluenttube: fluenttubeByLang.ja.study,
     "reservation-microsystem": {
-      problem:
-        "複数の専門スタッフが在籍するサービス業（クリニック、サロン、スタジオなど）では、リアルタイムの空き枠計算、役割ごとの厳格な権限分離（ADMIN / PROVIDER）、競合を防ぐ排他制御、そして省メモリな単一ノード環境でも確実に届くリマインダーを備えたホワイトラベル予約基盤が求められます。",
+      problem: "2人が同じ空き枠を見ていても、予約を確定できるのは1人だけです。",
       architecture: [
         "Next.js 16 App RouterとReact 19による4ステップの顧客予約ウィザード（OAuth下書き復元、負荷分散自動割り当て、ISO/IEC 18004 SVG QRパス、.ics/Googleカレンダー出力）および役割保護された/adminポータル。",
-        "Prisma 6とSQLite WAL上で動作するモジュラーサービス層（booking-service、schedule-service、staff-service、reminder-service）をBEGIN IMMEDIATE書き込みロックとIANAタイムゾーン演算で保護。",
+        "Prismaのトランザクション内でwithImmediateLockがBusinessSettingsの値を変えずに更新し、SQLiteの書き込み権を取得します。その後で空き状況を再確認します。",
         "役割横断のPII漏洩を防ぐサーバー側フィルタ付きSSE（/api/events）と、node:cryptoのみで実装したRFC 8292 VAPID ES256 / RFC 8291 aes128gcmネイティブWeb Push（永続PushDeliveryアウトボックスによる24時間前・2時間前自動通知）。",
         "sessionVersion失効機能付きHMAC-SHA256 HttpOnlyセッション、Google OAuth CSRFノンス、SSRF防御、プロキシ対応レート制限、重複予約上限、および2回無断キャンセル時の自動ロック機能。",
         "650mメモリ制限・127.0.0.1:3000バインドのnode:24-alpine Docker構成と、起動時のローテーションSQLiteバックアップおよびprisma migrate deploy自動復旧。",
       ],
       tradeoff:
-        "BEGIN IMMEDIATEロックを備えたSQLite WALと外部ブローカー不要のネイティブWeb Pushを採用することで1GB RAMのVMでも自己完結的かつ予測可能に動作しますが、高並列書き込みが必要な場合はPrismaの設定変更によるPostgreSQL移行を前提としています。",
+        "SQLiteで同時に書き込めるのは1件だけです。トランザクションを短くするとほかの予約の待ち時間を減らせます。",
       lesson:
-        "予約枠の不変条件、役割別SSEフィルタリング、通知配信のべき等性（eventKeyアウトボックス）はクライアント側の状態更新に頼らず、サーバーのトランザクション境界内で強制すべきです。",
+        "同じ枠に2件を並行して申し込むテストで、成功が1件、HTTP 409のBookingConflictErrorが1件になることを確認します。SQLiteのロックエラーではテストが失敗します。",
     },
     "inside-link": {
       problem:
