@@ -16,9 +16,13 @@ export function initSearchPage(): void {
     const params = new URLSearchParams(location.search);
     input.value = params.get("q") || "";
     all.checked = params.get("all") === "1";
-    let entries: ValidatedSearchEntry[] = [];
+    const retry =
+      document.querySelector<HTMLButtonElement>("#discovery-retry")!;
+    let entries: ValidatedSearchEntry[] | undefined;
+    let loading = false;
 
     const render = () => {
+      if (!entries) return;
       const { words, matches } = searchEntries(entries, input.value, {
         lang: all.checked ? undefined : root.dataset.lang,
         evidence: params.get("evidence") === "1",
@@ -70,25 +74,37 @@ export function initSearchPage(): void {
       render();
     };
 
+    const load = async () => {
+      if (loading) return;
+      loading = true;
+      retry.hidden = true;
+      status.textContent = status.dataset.loading!;
+      try {
+        const data = await loadSearchIndex();
+        if (signal.aborted) return;
+        entries = data;
+        render();
+      } catch {
+        if (signal.aborted) return;
+        status.textContent = status.dataset.error!;
+        retry.hidden = false;
+      } finally {
+        loading = false;
+      }
+    };
+
     document.getElementById("discovery-form")!.addEventListener(
       "submit",
       (e) => {
         e.preventDefault();
         update();
+        if (!entries) void load();
       },
       { signal },
     );
+    retry.addEventListener("click", load, { signal });
     input.addEventListener("input", update, { signal });
     all.addEventListener("change", update, { signal });
-    loadSearchIndex()
-      .then((data) => {
-        if (signal.aborted) return;
-        entries = data;
-        render();
-      })
-      .catch(() => {
-        if (signal.aborted) return;
-        status.textContent = status.dataset.error || status.dataset.empty || "";
-      });
+    void load();
   });
 }

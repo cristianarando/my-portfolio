@@ -32,6 +32,9 @@ export const features = {
   dismiss: "Verwerfen",
   close: "Schließen",
   allLanguages: "Alle Sprachen einbeziehen",
+  searchLoading: "Suche wird geladen…",
+  searchError: "Der Suchindex konnte nicht geladen werden.",
+  searchRetry: "Erneut versuchen",
   empty: "Noch keine Ergebnisse.",
   query:
     "Artikel, Projekte, Fähigkeiten, Berufserfahrung und Bildung durchsuchen",

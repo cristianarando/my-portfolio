@@ -33,9 +33,18 @@ const c = featureCopy(lang);
     aria-live="polite"
     data-empty={c.empty}
     data-count={c.results}
-    data-error={c.empty}
+    data-loading={c.searchLoading}
+    data-error={c.searchError}
     class="text-xs md:text-sm opacity-75"
   ></p>
+  <button
+    id="discovery-retry"
+    type="button"
+    class="btn btn-sm btn-outline justify-self-start"
+    hidden
+  >
+    {c.searchRetry}
+  </button>
   <div
     id="discovery-results"
     class="grid gap-4"
