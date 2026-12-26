@@ -1,3 +1,4 @@
+import { firstPlate, photograph } from "./photograph.js";
 import { unlock } from "./north-exit.js";
 import { QN } from "./world.js";
 import { pineCues } from "./geography.js";
@@ -142,12 +143,12 @@ function threshold(ctx) {
   fx(0.44, "door");
   fx(1.112, "jamb", [0.09, 4.879, 1.467]);
   fx(1.243, "handShock");
-  fx(1.403, "breath");
+  fx(1.25, "doorFright");
   fx(1.821, "gustDoor");
   fx(2.197, "cloth");
   beat(1.15, 1.567, 2.468, 3.019, 3.554, 4.039, 4.54, 5.063, 5.554, 6.114);
-  say(1.926, "whoThere");
-  say(4.093, r.closed ? "outside" : "outsideSeen");
+  say(2.26, "whoThere");
+  say(4.32, r.closed ? "outside" : "outsideSeen");
 }
 
 function prints(ctx) {
@@ -381,9 +382,11 @@ function span(ctx) {
   view.focus = lerp(lerp(4.67, 1.25, down), 0.547, examine) + 3.5 * glimpse;
   view.stop = 0.004 * strain + 0.009 * glimpse;
   fx(0.113, "wood");
+  fx(0.185, "breath");
   fx(0.324, "cable", [-0.423, 102.6, 2.1]);
   fx(0.378, "watch", [-1.124, 105.53, 3.08]);
   fx(0.584, "wood");
+  say(0.786, b.sawCoat ? "backAgain" : "onSpan");
   fx(0.756, "boltShear", [-1.84, 102.74, 1.4]);
   fx(1.143, "plank", [-1.2, 102.42, 1.3]);
   fx(1.548, "wood");
@@ -397,7 +400,6 @@ function span(ctx) {
   fx(3.16, "dropWood", [-1.18, 101, -1]);
   fx(3.752, "cloth");
   fx(4.236, "railStep");
-  fx(4.635, "breath");
   fx(5.282, "wood");
   say(4.717, "slip");
 }
@@ -557,8 +559,9 @@ function guest(ctx) {
       -0.021 + 0.042 * k,
     );
   }
-  fx(2.364, "shutter", [-1.39, 205.82, 4.93]);
-  say(2.19, w.reduced ? "presence" : "keys");
+  if (cue(firstPlate)) photograph(w, g, NightShift.pose(g), !w.reduced);
+  // Give the mechanical click a clear beat before the player speaks.
+  say(firstPlate + 0.43, w.reduced ? "presence" : "keys");
 }
 
 function salon(ctx) {

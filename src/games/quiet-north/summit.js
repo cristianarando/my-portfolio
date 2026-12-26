@@ -1,35 +1,39 @@
 import { QN } from "./world.js";
-import * as QNOptics from "./optics.js";
-import * as QNTiming from "./timeline.js";
+import { kilonova } from "./timeline.js";
 import { clamp, lcg32, mix, smoothRange as smooth } from "./math.js";
 import { disposeTree } from "./dispose.js";
 import { common, skycode, snowpack, surface } from "./summit-shaders.js";
 
-// The Quiet North · 25–28. Metric, camera-independent landscape and rigid break-up.
-// +Y north, +Z up. Every point on the initial surface has one owner and every
-// cut shares its resting boundary with its neighbour. All animation is seekable.
+// The Quiet North · the basin above the pass. +Y north, +Z up.
 const Summit04 = (() => {
   const { abs, PI, sin, cos, min, max, pow, hypot, floor, exp } = Math;
-  function create(T, scene, camera, road = {}) {
+  function create(T, scene, road = {}) {
     const moonMap = road.skyMap?.value;
-    const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
-      Q = () => new T.Quaternion();
+    const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
     const root = new T.Group();
-    root.name = "Summit · fractured basin";
+    root.name = "Summit · basin under the kilonova";
     root.visible = false;
     scene.add(root);
     const worldX = QN.trail(405),
       worldZ = QN.ground(worldX, 405);
     const origin = V(worldX, 405, worldZ);
     root.position.copy(origin);
-    const eye = V(0, 0, 1.62);
     const marker = V(-0.111, 0.945, 0.31).normalize();
-    const focus = marker.clone().multiplyScalar(165).add(eye);
+    const { yaw, pitch } = kilonova;
+    const pole = V(sin(yaw) * cos(pitch), cos(yaw) * cos(pitch), sin(pitch));
     const rng = (n = 314159) => lcg32(n);
     const rnd = rng();
     const noise = new Uint8Array(256 * 256);
     for (let i = 0; i < noise.length; i++) noise[i] = floor(rnd() * 256);
-    const field = new T.DataTexture(noise, 256, 256, T.RedFormat);
+    // Red is the terrain noise. Green stores the next slice of the same
+    // lattice, so a single bilinear lookup interpolates all eight corners.
+    const slices = new Uint8Array(noise.length * 2);
+    for (let i = 0; i < noise.length; i++) {
+      slices[2 * i] = noise[i];
+      slices[2 * i + 1] =
+        noise[((i + 37) & 255) + ((((i >> 8) + 17) & 255) << 8)];
+    }
+    const field = new T.DataTexture(slices, 256, 256, T.RGFormat);
     field.wrapS = field.wrapT = T.RepeatWrapping;
     field.magFilter = field.minFilter = T.LinearFilter;
     field.needsUpdate = true;
@@ -43,31 +47,26 @@ const Summit04 = (() => {
       st[y * 2048 + x] = Math.round(b * (w < 0.83 ? 0.77 + 0.23 * scale : 1));
     }
     const stars = new T.DataTexture(st, 2048, 1024, T.RedFormat);
-    stars.wrapS = T.RepeatWrapping;
+    stars.wrapS = stars.wrapT = T.RepeatWrapping;
     stars.generateMipmaps = true;
     stars.minFilter = T.LinearMipmapLinearFilter;
     stars.magFilter = T.LinearFilter;
     stars.needsUpdate = true;
     const u = {
-      attractor: { value: focus.clone().add(origin) },
-      radiusWorld: { value: 0 },
+      gentle: { value: 0 },
+      fine: { value: 1 },
+      ignition: { value: kilonova.ignition },
       tm: { value: 0 },
       age: { value: -1 },
       field: { value: field },
       marker: { value: marker },
-      pole: { value: V() },
+      pole: { value: pole },
       stars: { value: stars },
-      sizeR: { value: 0 },
-      train: { value: Array.from({ length: 19 }, () => new T.Vector2()) },
-      poleLocal: { value: focus },
-      uAlpha: { value: QNOptics.lensTexture(T) },
-    };
-    Object.assign(u, {
       storm: { value: 0 },
       veilMix: { value: 1 },
       moonStrength: { value: moonMap ? 1 : 0 },
       moonMap: { value: moonMap || field },
-    });
+    };
     const defaults = {
       windMap: field,
       powder: field,
@@ -113,7 +112,7 @@ const Summit04 = (() => {
         blendSrc: T.SrcAlphaFactor,
         blendDst: T.OneMinusSrcAlphaFactor,
         vertexShader: `varying vec3 ray;void main(){ray=position;vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*ray,1.);gl_Position=p.xyww;}`,
-        fragmentShader: QNOptics.lensGLSL + common + skycode,
+        fragmentShader: common + skycode,
       }),
     );
     sky.renderOrder = -300;
@@ -283,31 +282,6 @@ const Summit04 = (() => {
           .sub(grid[j ? k - nx : k]);
         norm.push(tangent.cross(bitangent).normalize());
       }
-    const solids = [];
-    function moving(mesh, name, pivot, start, end, hinge, kick, swirl = 0) {
-      mesh.name = name;
-      root.add(mesh);
-      const axis = V(0.29 + rnd(), rnd() - 0.58, rnd() - 0.5).normalize();
-      const spin = (rnd() - 0.5) * 1.08;
-      const destination = focus.clone().sub(pivot);
-      const hingeTime = min(1.27, (end - start) * 0.28);
-      const movingPart = {
-        mesh,
-        pivot,
-        start,
-        end,
-        axis,
-        kick,
-        swirl,
-        hinge,
-        hingeTime,
-        destination,
-        spin,
-      };
-      solids.push(movingPart);
-      return movingPart;
-    }
-    // Fir silhouette, tapering sprays and separate irregular snow shelves.
     function pineMesh(near) {
       const geo = buffer(),
         tier = near ? 11 : 6;
@@ -390,22 +364,16 @@ const Summit04 = (() => {
       block.add(tree);
       groves.push(tree);
     }
-    function plate(col, row, i1, i2, j1, j2, ice, kind) {
+    function plate(col, row, i1, i2, j1, j2, ice) {
       const g = buffer();
-      let low = 100,
-        top = -999;
       const w = i2 - i1 + 1;
-      const centre = grid[floor((i1 + i2) / 2) + nx * floor((j1 + j2) / 2)];
       const near = [],
         far = [];
-      const boundary = [];
       for (let j = j1; j <= j2; j++)
         for (let i = i1; i <= i2; i++) {
           const k = j * nx + i,
             p = grid[k],
             n = norm[k];
-          low = min(low, p.z);
-          top = max(top, p.z);
           const ao = clamp(
             0.44 + 0.81 * noiseAt(p.x * 0.43, p.y * 0.36) + 0.24 * n.z,
             0.44,
@@ -440,119 +408,16 @@ const Summit04 = (() => {
             ]);
           }
         }
-      const surfaceCount = g.index.length;
-      // Counterclockwise ring. Every edge joins a vertical wall, closed by a cap.
-      for (let i = i1; i < i2; i++) boundary.push(grid[j1 * nx + i]);
-      for (let j = j1; j < j2; j++) boundary.push(grid[j * nx + i2]);
-      for (let i = i2; i > i1; i--) boundary.push(grid[j2 * nx + i]);
-      for (let j = j2; j > j1; j--) boundary.push(grid[j * nx + i1]);
-      const depth = ice ? 1.08 : kind === "foot" ? 2.4 : 4.9;
-      const mid = V(centre.x, centre.y, low - depth * (ice ? 1 : 1.93));
-      // Chipped shoulder, exposed strata and basal bevel. Keep the exact
-      // survey coordinates on the top edge and loft down into the solid.
-      let prior = boundary,
-        priorDepth = boundary.map(() => 0);
-      for (const t of ice
-        ? [0.13, 0.78, 1]
-        : [0.051, 0.14, 0.36, 0.57, 0.85, 1]) {
-        const height = [];
-        const band = boundary.map((p) => {
-          const n = rockNoise(p.x * 0.32, p.y * 0.31);
-          const g = noiseAt(p.x * 0.53 + 3.13 * t, p.y * 0.69 + 2.61 * t);
-          const retreat = ice
-            ? 0.026 * t
-            : (0.19 + 0.28 * n + 0.22 * (g - 0.5)) * t;
-          const drop =
-            t *
-            (depth * (0.83 + n * 0.45) + (ice ? 0 : (p.z - low) * 0.57)) *
-            (0.9 + 0.23 * g);
-          height.push(drop);
-          return V(
-            mix(p.x, centre.x, retreat),
-            mix(p.y, centre.y, retreat),
-            p.z - drop,
-          );
-        });
-        for (let i = 0; i < boundary.length; i++) {
-          const n = (i + 1) % boundary.length,
-            m = ice ? 3 : 1;
-          const a = prior[i],
-            b = prior[n],
-            aa = band[i],
-            bb = band[n];
-          g.face(a, bb, b, m, priorDepth[i], height[n], priorDepth[n]);
-          g.face(a, aa, bb, m, priorDepth[i], height[i], height[n]);
-          if (t === 1) g.face(mid, bb, aa, m, depth * 2, height[n], height[i]);
-        }
-        prior = band;
-        priorDepth = height;
-      }
-      let t = 0,
-        end = 0,
-        tilt = 0,
-        turn = 0,
-        kick = V();
-      let sign = centre.x < 0 ? -1 : 1;
-      if (ice) {
-        t = 5.28 + 0.15 * (row - 4) + 0.1 * (col - 2);
-        end = 9.44 + 0.69 * (row - 4) + 0.34 * (col - 2);
-        tilt = sign * (0.31 + 0.36 * rnd());
-        kick.set(-sign * (6 + rnd() * 12), -4, 14 + rnd() * 11);
-        turn = sign * 1.2;
-      } else if (kind === "foot") {
-        t = 9.57;
-        end = 13.69;
-        tilt = -0.028;
-        kick.set(4, 4, -3.2);
-      } else {
-        const right = col >= 4;
-        t = (right ? 8.53 : 6.03) + 0.22 * abs(row - 4) + 0.29 * rnd();
-        if (row < 3) t += 0.73;
-        if (row === 0) t = 12.36 + 0.39 * rnd();
-        end = min(14.7, t + 4.92 + 1.13 * rnd());
-        tilt = sign * (0.07 + 0.129 * rnd());
-        turn = sign * mix(0.12, 0.57, rnd());
-        kick.set(-sign * (2 + 13 * rnd()), -6 + 8 * rnd(), 5 + 10 * rnd());
-        if (row === 1) {
-          kick.x = sign * 32;
-          turn = sign * 0.77;
-          tilt *= 0.29;
-        }
-        if (row === 0) {
-          kick.x = sign * 19;
-          turn = sign * 0.49;
-          end = 21.2;
-        }
-        if (col === 1 && row === 4) {
-          t = 6;
-          end = 9.94;
-          turn = -0.24;
-          kick.set(24, -6, 21.6);
-          tilt = -0.24;
-        }
-      }
       const mesh = new T.Mesh(g.geom(), mat);
-      const pivot = V(centre.x, centre.y, kind === "foot" ? -0.28 : low);
-      if (kind === "foot") pivot.set(0, 0.2, -0.84);
-      const name = (ice ? "Ice" : "Granite") + " " + col + "/" + row;
-      const part = moving(mesh, name, pivot, t, end, tilt, kick, turn);
-      if (kind === "foot") {
-        part.spin = 0.16;
-        part.axis.set(0.91, 0.29, 0.071).normalize();
-      }
-      // The pass hides the basin for the first stretch. Use the same top
-      // vertices on both sides of the crest, even at the highest detail.
-      // Add underground strata and instanced stands in small groups, before
-      // the line of sight reaches them. All plates stay at their fixed survey.
-      part.surfaceCount = surfaceCount;
-      part.undercutAt = (row === 0 ? 310.5 : 329) + 0.59 * col + 0.28 * row;
+      mesh.name = (ice ? "Ice" : "Granite") + " " + col + "/" + row;
+      root.add(mesh);
       trees(mesh, far, 0);
       trees(mesh, near, 1);
       for (const stand of mesh.children) {
         const flank = row === 0 || col === 0 || col === 6;
         stand.userData.crest = (flank ? 311 : 323) + 0.94 * row + 0.68 * col;
       }
-      return part;
+      return mesh;
     }
     let footing;
     for (let row = 0; row < 8; row++) {
@@ -576,12 +441,11 @@ const Summit04 = (() => {
           cy[row],
           cy[row + 1],
           ice,
-          foot ? "foot" : "rock",
         );
         if (foot) footing = block;
       }
     }
-    // Nearby loose stones are separate closed solids with their own velocity.
+    // Scatter of loose stones on the near lip.
     const rubble = new T.IcosahedronGeometry(1, 2);
     const rp = rubble.getAttribute("position");
     const ash = [];
@@ -654,7 +518,7 @@ const Summit04 = (() => {
     scatter.name = "Talus · snow crust";
     matrices.forEach((m, i) => scatter.setMatrixAt(i, m));
     scatter.computeBoundingSphere();
-    footing.mesh.add(scatter);
+    footing.add(scatter);
 
     const flakeCount = 2350,
       flakes = new T.BufferGeometry();
@@ -687,200 +551,6 @@ const Summit04 = (() => {
     flurry.name = "Snow between eye and hand";
     root.add(flurry);
 
-    // Fragments begin inside the primary faults. Analytic trajectories make
-    // stepping to an arbitrary time identical at 30, 60 and 120 Hz.
-    const chipCount = 1240;
-    const bits = new T.InstancedBufferGeometry();
-    const basalt = new T.IcosahedronGeometry(1, 1);
-    for (const name of ["position", "normal"])
-      bits.setAttribute(name, basalt.getAttribute(name).clone());
-    basalt.dispose();
-    const seeds = new Float32Array(chipCount * 4);
-    for (let i = 0; i < seeds.length; i++) seeds[i] = rnd();
-    bits.setAttribute("seed", new T.InstancedBufferAttribute(seeds, 4));
-    bits.instanceCount = chipCount;
-    const shards = new T.Mesh(
-      bits,
-      new T.ShaderMaterial({
-        uniforms: u,
-        side: T.DoubleSide,
-        vertexShader: `
-      uniform float age;uniform vec3 poleLocal;
-      attribute vec4 seed;
-      varying vec3 tint;
-      varying float activeChip;
-      mat2 turn(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
-      void main(){
-        float side=seed.x>.55?1.:-1.;
-        float y=seed.y*seed.y*73.+.9;
-        float k=smoothstep(.0,22.,y);
-        float start=mix(10.20,side<0.?6.1:8.35,k)+seed.z*1.72;
-        float t=clamp((age-start)/(3.25+seed.w*.8),0.,1.);
-        activeChip=step(start,age)*(1.-step(1.,t));
-        if(activeChip<.5){tint=vec3(0.);gl_Position=vec4(2.,2.,2.,1.);return;}
-        vec3 at=vec3(side*(.31+y*(.08+seed.z*.62)),y,-.16*y-.63);
-        vec3 end=poleLocal;
-        vec3 p=mix(at,end,t*t)+vec3(side*(seed.w-.36)*18.,-seed.z*16.,4.+seed.y*17.)*sin(t*3.14159);
-        float a1=seed.x*10.+t*(1.+seed.y)*4.;
-        float a2=seed.z*15.+t*(1.+seed.w)*6.;
-        mat2 r1=turn(a1),r2=turn(a2);
-        vec3 v=position*vec3(1.,.72,.49);
-        v.xy=r1*v.xy;
-        v.yz=r2*v.yz;
-        vec3 n=normal/vec3(1.,.72,.49);
-        n.xy=r1*n.xy;
-        n.yz=r2*n.yz;
-        n=normalize(n);
-        float scale=(.26+.015*y)*(.041+.94*pow(seed.w,10.));
-        tint=mix(vec3(.011,.023,.039),vec3(.239,.411,.564),smoothstep(-.03,.9,n.z+.43*n.y))*(1.-t*.76);
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(p+v*scale,1.);
-      }`,
-        fragmentShader: `varying vec3 tint;varying float activeChip;
-        void main(){if(activeChip<.5)discard;gl_FragColor=vec4(tint,1.);}`,
-      }),
-    );
-    root.add(shards);
-    shards.frustumCulled = false;
-    shards.name = "Basalt spall";
-
-    // Generated on the same fracture seams as the rocks, in a single draw.
-    // Powder lifts first, then trails the fallen slab and thins into the wind.
-    const flourGeo = new T.BufferGeometry();
-    const dustSeeds = [],
-      faults = [],
-      motes = rng(81242);
-    for (const part of solids) {
-      const geo = part.mesh.geometry,
-        kind = geo.attributes.layer,
-        position = geo.attributes.position;
-      for (let i = 0; i < kind.count; i++) {
-        const layer = kind.getX(i);
-        if (
-          (layer !== 1 && layer !== 3) ||
-          kind.getY(i) > 0.001 ||
-          motes() > 0.225
-        )
-          continue;
-        const x = position.getX(i),
-          y = position.getY(i),
-          z = position.getZ(i);
-        faults.push(x, y, z);
-        dustSeeds.push(part.start, part.end, motes(), motes());
-      }
-    }
-    flourGeo.setAttribute("position", new T.Float32BufferAttribute(faults, 3));
-    flourGeo.setAttribute("dust", new T.Float32BufferAttribute(dustSeeds, 4));
-    const spray = new T.Points(
-      flourGeo,
-      new T.ShaderMaterial({
-        uniforms: u,
-        transparent: true,
-        depthWrite: false,
-        vertexShader: `
-        attribute vec4 dust;
-        varying vec3 params;
-        uniform float age;uniform vec3 poleLocal;
-        void main(){
-          float a=age-dust.x-.41*dust.z;
-          float life=clamp(a/(1.12+1.36*dust.w),0.,1.);
-          float f=smoothstep(0.,.21,life)*(1.-smoothstep(.19,1.,life));
-          if(f<.001){params=vec3(0.);gl_PointSize=0.;gl_Position=vec4(2.,2.,2.,1.);return;}
-          float drift=clamp((a-.43)/(dust.y-dust.x),0.,1.);
-          vec3 p=mix(position,poleLocal,drift*drift);
-          p+=vec3(1.3+5.*(dust.z-.5),-1.5+dust.w*4.,2.+dust.w*3.)*life;
-          vec4 mv=modelViewMatrix*vec4(p,1.);
-          float d=length(mv.xyz);
-          gl_Position=projectionMatrix*mv;
-          float r=(.64+dust.z*1.96+life*3.42);
-          gl_PointSize=clamp(680.*r/max(d,.25),4.,126.);
-          params=vec3(dust.z,dust.w,.227*f*smoothstep(.73,2.86,d));
-        }`,
-        fragmentShader:
-          common +
-          `
-        varying vec3 params;
-        void main(){
-          vec2 p=gl_PointCoord-.5;
-          float f=fb(p*5.4+151.*params.xy+vec2(.47*age,0.));
-          float fall=1.-smoothstep(.06,.5,length(p));
-          gl_FragColor=vec4(vec3(.138,.218,.303)*(.83+.39*f),params.z*fall*f);
-        }`,
-      }),
-    );
-    spray.frustumCulled = false;
-    spray.name = "Snowfall · seam discharge";
-    root.add(spray);
-    // Hinge carry-over. A released mass still has the angular velocity it
-    // had while grounded. The capstone rotates under the player's hands.
-    const temp = V(),
-      rPivot = V(),
-      turn = Q(),
-      axisZ = V(0, 0, 1);
-    function motion(part, t, q, offset) {
-      const {
-        pivot,
-        start,
-        hingeTime: h,
-        hinge,
-        axis,
-        kick,
-        destination,
-        spin,
-        end,
-        swirl,
-      } = part;
-      const a = max(0, t - start),
-        bend = min(1, a / h);
-      const rest = max(0, a - h);
-      let v = clamp(rest / (end - start - h));
-      const rot = hinge * (bend * bend + (2 * rest) / h) + spin * v * v;
-      q.setFromAxisAngle(axis, rot);
-      rPivot.copy(pivot).applyQuaternion(q);
-      offset.copy(pivot).sub(rPivot);
-      const transfer = v * v * (1 + 0.34 * (1 - v));
-      offset.addScaledVector(destination, transfer);
-      const swing = 16 * v * v * (1 - v) * (1 - v);
-      offset.addScaledVector(kick, swing);
-      offset.x += swirl * 8.6 * v * v * (1 - v);
-      offset.z += abs(swirl) * 3.8 * v * v * (1 - v);
-    }
-    const separation = 10.69;
-    const leaves = V(),
-      previous = V();
-    function carrying(t, position) {
-      motion(footing, t, turn, temp);
-      position.copy(eye).applyQuaternion(turn).add(temp);
-    }
-    carrying(separation, leaves);
-    carrying(separation - 0.0001, previous);
-    const velocity = previous
-      .subVectors(leaves, previous)
-      .multiplyScalar(10000);
-    function slip(t, pos) {
-      if (t <= separation) return carrying(t, pos);
-      const duration = 14 - separation,
-        d = t - separation,
-        u = clamp(d / duration);
-      pos.copy(leaves).addScaledVector(velocity, d * (1 - u) * (1 - u));
-      pos.lerp(focus, u * u * (1.08 - 0.08 * u));
-      pos.x -= 3.8 * u * u * (1 - u);
-      pos.z += 16 * u * u * (1 - u);
-    }
-    let mode = "full";
-    const cameraPath = V(),
-      localQ = Q();
-    // Sample the bright nucleus and 18 older positions along its two
-    // osculating arcs. After capture the last stream of dust curls in too.
-    function drift(t, p) {
-      const q = t < 4.51,
-        s = clamp(q ? (t - 2.61) / 1.9 : (t - 4.51) / 0.64),
-        v = 1 - s;
-      const b = (x, a, c, y) =>
-        v * v * v * x + 3 * v * v * s * a + 3 * v * s * s * c + s * s * s * y;
-      if (q)
-        p.set(b(-0.935, -0.66, -0.36, -0.139), b(0.174, 0.146, 0.073, -0.023));
-      else p.set(b(-0.139, -0.066, 0.081, 0), b(-0.023, -0.055, -0.09, 0));
-    }
     function update(w, lowDetail = false) {
       const y = w ? w.player.y : 0;
       const t = w?.collapse ?? -1;
@@ -888,76 +558,29 @@ const Summit04 = (() => {
       if (!root.visible) return;
       u.veilMix.value = smooth(299, 374, y);
       u.storm.value = (w.storm || 0) * (1 - smooth(331, 378, y));
-      const f = mode === "sky" ? -1 : t;
       u.tm.value = (w.time || 0) + (w.pictureOffset || 0);
-      u.age.value = f;
-      u.sizeR.value = QNTiming.radiusAt(t);
-      if (t > 2.6 && t < 5.55)
-        for (let i = 0; i < u.train.value.length; i++)
-          drift(t - i * 0.029, u.train.value[i]);
-      u.radiusWorld.value =
-        160 * sin(u.sizeR.value) * (1 - 0.3 * smooth(11.8, 13.8, t));
+      u.age.value = t;
+      u.gentle.value = w.flashes ? 1 : 0;
+      u.fine.value = lowDetail ? 0 : 1;
       sky.visible = u.veilMix.value > 0;
-      flurry.visible = f < 6 && mode !== "bare" && y > 345;
-      shards.visible = f >= 5.6 && mode !== "bare";
-      spray.visible = f >= 5.28 && mode !== "bare";
-      const distanceAlong = w.player.y;
-      scatter.visible = distanceAlong >= 349 || f >= 0;
-      for (let i = 0; i < groves.length; i++) {
-        const g = groves[i];
-        g.visible = distanceAlong >= g.userData.crest || f >= 0;
+      flurry.visible = t < 6 && y > 345;
+      scatter.visible = y >= 349 || t >= 0;
+      for (const g of groves) {
+        g.visible = y >= g.userData.crest || t >= 0;
         if (g.visible && g.userData.near) {
-          const want =
-            lowDetail || (distanceAlong < 372 && f < 0) ? firs[0] : firs[1];
+          const want = lowDetail || (y < 372 && t < 0) ? firs[0] : firs[1];
           if (g.geometry !== want) g.geometry = want;
         }
       }
-      for (let i = 0; i < solids.length; i++) {
-        const p = solids[i],
-          m = p.mesh;
-        m.visible = distanceAlong >= 283 || f >= 0;
-        const count =
-          distanceAlong >= p.undercutAt || f >= 0 ? Infinity : p.surfaceCount;
-        if (m.geometry.drawRange.count !== count)
-          m.geometry.setDrawRange(0, count);
-        if ((f >= 0 && f >= p.start) || m.userData.moved) {
-          motion(p, f, m.quaternion, m.position);
-          m.updateMatrix();
-          m.userData.moved = f >= 0 && f >= p.start;
-        }
-      }
-      // The player remains on bare rock until it comes apart.
-      w.moonDirection = (w.moonDirection || V()).copy(marker);
-      if (f >= 9.56 && mode !== "fixed") {
-        slip(f, cameraPath);
-        const fade = w.reduced ? 0.063 : 1;
-        camera.position.addScaledVector(cameraPath.sub(eye), fade);
-        const roll = w.reduced
-          ? 0
-          : 0.083 * smooth(9.84, 11.89, f) - 0.132 * smooth(11.6, 13.83, f);
-        camera.quaternion.multiply(localQ.setFromAxisAngle(axisZ, roll));
-        camera.updateMatrixWorld();
-      }
-      u.pole.value.copy(focus).add(origin).sub(camera.position).normalize();
     }
     function dispose() {
       disposeTree(root, {
         scene,
         extraGeometries: firs,
-        extraTextures: [stars, field, u.uAlpha.value],
+        extraTextures: [stars, field],
       });
     }
-    return {
-      root,
-      origin,
-      focus,
-      solids,
-      update,
-      dispose,
-      setLayer: (name) => {
-        mode = name;
-      },
-    };
+    return { root, update, dispose };
   }
   return { create, snowpack };
 })();

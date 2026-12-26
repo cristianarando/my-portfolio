@@ -1,3 +1,4 @@
+import { photograph } from "./photograph.js";
 import { voice } from "./resident-voice.js";
 import { clamp, smooth as ease, wrapAngle as angle } from "./math.js";
 
@@ -44,6 +45,11 @@ const moves = [
 // A cue belongs to a visible movement, never to the player's trigger.
 function cancelMove(g, stun) {
   g.attack = g.dodge = g.fixation = g.feint = 0;
+  g.sprint = null;
+  if (!g.i && g.charge) {
+    g.charge = 0;
+    g.nextPhoto = null;
+  }
   g.stagger = max(g.stagger, stun);
   g.rest = max(g.rest, stun + 0.12);
   g.think = 0;
@@ -57,7 +63,9 @@ function openValve(g) {
 }
 function counter(g, zone) {
   return (
-    (g.i === 0 && zone === "wrist" && g.attack > 0 && g.attack < g.wind) ||
+    (g.i === 0 &&
+      zone === "wrist" &&
+      (g.charge > 0 || !!g.sprint || (g.attack > 0 && g.attack < g.wind))) ||
     (g.i === 1 && zone === "glove" && g.attack > 0.09 && g.attack < g.wind) ||
     (g.i === 2 &&
       zone === "legs" &&
@@ -65,12 +73,14 @@ function counter(g, zone) {
   );
 }
 
-function chase({ open, clear, point, hurt }) {
+function chase({ open, clear, point, hurt, pose }) {
   function space(h, g, x, y, px, py, margin = 0.308) {
     if (
       y < 0.46 ||
       y > 19.97 ||
-      hypot(x - px, y - py) < 0.69 ||
+      // The pianist's face hangs 0.69 m ahead of the root. Stop the
+      // landing within reach but leave the face in front of the barrel.
+      hypot(x - px, y - py) < (g.i === 1 && g.attack ? 0.98 : 0.69) ||
       !open(x, y, margin, h)
     )
       return false;
@@ -161,7 +171,80 @@ function chase({ open, clear, point, hurt }) {
     return false;
   }
 
-  function prepare(w, g, d, front, px, py) {
+  // Commit to a line across the carpet before his first foot leaves the
+  // floor. This only closes distance. The strike still needs its own lock.
+  function startSprint(w, g, d, front, px, py) {
+    if (
+      w.assist ||
+      !g.speed ||
+      g.alert < 1.59 ||
+      w.time < g.nextSprint ||
+      d < (g.enraged ? 3.84 : 5.31) ||
+      d > 14.6 ||
+      g.charge ||
+      g.nextPhoto - w.time < 1.27 ||
+      abs(angle(front - g.yaw)) > 0.37
+    )
+      return false;
+    const forward = min(d - 2.29, g.enraged ? 4.04 : 3.54);
+    for (const side of [g.flank, -g.flank, 0]) {
+      const dx = forward * sin(front) + 0.66 * side * cos(front),
+        dy = forward * cos(front) - 0.66 * side * sin(front);
+      const x = g.x + dx,
+        y = g.y + dy;
+      if (
+        !space(w.hall, g, x, y, px, py, 0.34) ||
+        !clear(g.x, g.y, x, y, 0.33, w.hall)
+      )
+        continue;
+      g.sprint = { age: 0, dx, dy, lean: 0 };
+      g.nextSprint = w.time + (g.enraged ? 1.98 : 2.52);
+      g.flank = -(side || g.flank);
+      g.fixation = 0;
+      g.path = null;
+      g.think = 0;
+      w.fx("dragHeel", point(g));
+      return true;
+    }
+    g.nextSprint = w.time + 0.23;
+    return false;
+  }
+  function sprint(w, g, dt, px, py) {
+    const s = g.sprint;
+    const before = s.age;
+    const wind = 0.19,
+      run = 0.38;
+    s.age += dt;
+    const progress = ease((s.age - wind) / run);
+    s.lean = ease(s.age / wind) * (1 - ease((progress - 0.7) / 0.3));
+    if (before < wind && s.age >= wind) w.fx("stride", point(g));
+    const delta = progress - ease((before - wind) / run);
+    const length = delta * hypot(s.dx, s.dy);
+    const steps = Math.ceil(length / 0.1);
+    let blocked = false;
+    for (let i = 0; i < steps; i++) {
+      const x = g.x + (s.dx * delta) / steps,
+        y = g.y + (s.dy * delta) / steps;
+      if (
+        !space(w.hall, g, x, y, px, py) ||
+        !clear(g.x, g.y, x, y, 0.3, w.hall)
+      ) {
+        blocked = true;
+        break;
+      }
+      g.x = x;
+      g.y = y;
+      g.walk += (length * Math.PI) / (steps * 1.2);
+    }
+    if (length) g.stride = 1;
+    if (blocked || progress === 1) {
+      g.sprint = null;
+      g.step = g.walk + Math.PI;
+      g.rest = 0.14;
+      w.fx("stride", point(g));
+    }
+  }
+  function prepare(w, g, d, front, px, py, travel) {
     const m = moves[g.i],
       h = w.hall;
     const split = g.i === 2 && g.enraged && !w.assist;
@@ -172,7 +255,8 @@ function chase({ open, clear, point, hurt }) {
     g.lock = (split ? 0.21 : pounce ? 0.215 : m.lock) + extra;
     g.wind = (split ? 0.68 : pounce ? 0.63 : m.wind) + extra;
     g.recover = split && !late ? 1.16 : m.recover;
-    g.drive = split ? 1.7 : m.travel;
+    g.drive = travel;
+    g.flight = g.i === 1 && travel > m.travel ? 0.31 : m.flight;
     g.line = front;
     g.sting = -g.sting;
     g.struck = false;
@@ -232,7 +316,8 @@ function chase({ open, clear, point, hurt }) {
         g.line = g.yaw;
         g.lockX = px;
         g.lockY = py;
-        w.fx(["shutter", "keyStop", "knock"][g.i], point(g));
+        if (!g.i && w.time >= g.nextPhoto) photograph(w, g, pose(g));
+        else w.fx(["shutter", "keyStop", "knock"][g.i], point(g));
       }
     }
     if (crossed(g.wind)) {
@@ -247,9 +332,12 @@ function chase({ open, clear, point, hurt }) {
       const p = (g.attack - g.wind) / g.flight,
         q = (before - g.wind) / g.flight;
       const delta = g.drive * (ease(p) - ease(q));
-      const x = g.x + along * delta,
-        y = g.y + up * delta;
-      if (!g.blocked) {
+      // Even at 30 Hz a long leap can cover more than a body radius in
+      // one frame. Stop at the first obstacle, including a dodging player.
+      const steps = g.i === 1 ? Math.ceil(delta / 0.1) : 1;
+      for (let i = 0; !g.blocked && i < steps; i++) {
+        const x = g.x + along * (delta / steps),
+          y = g.y + up * (delta / steps);
         if (space(h, g, x, y, px, py) && clear(g.x, g.y, x, y, 0.298, h)) {
           g.x = x;
           g.y = y;
@@ -258,7 +346,9 @@ function chase({ open, clear, point, hurt }) {
       const dx = px - g.x,
         dy = py - g.y;
       const ahead = dx * along + dy * up;
-      const fraction = g.i === 2 ? 0.81 : 0.22;
+      // The gloves leave the floor before reaching forward. Give a
+      // point-blank counter the same opportunity as on a short leap.
+      const fraction = g.i === 2 ? 0.81 : g.i === 1 && !w.assist ? 0.32 : 0.22;
       if (
         !g.struck &&
         p >= fraction &&
@@ -301,6 +391,10 @@ function chase({ open, clear, point, hurt }) {
   // The hotel calls this before its shared path finder. Movement is mutually
   // exclusive with the locked strike and the vulnerable recovery.
   function act(w, g, dt, x, y, d, front, line) {
+    if (g.sprint) {
+      sprint(w, g, dt, x, y);
+      return true;
+    }
     if (g.attack) {
       committed(w, g, dt, x, y);
       return true;
@@ -313,10 +407,23 @@ function chase({ open, clear, point, hurt }) {
     }
     if (evade(w, g, dt, d, front, x, y, line)) return true;
     const m = moves[g.i];
-    const closing = g.i === 2 && g.enraged && !w.assist ? 1.7 : m.travel;
+    if (!line) return false;
+    if (!g.i && startSprint(w, g, d, front, x, y)) return true;
+    let travel = g.i === 2 && g.enraged && !w.assist ? 1.7 : m.travel;
     const range =
-      closing + m.reach - (g.i === 0 && g.backSteps >= 2 ? 0.61 : 0.13);
-    if (!line || d > range) return false;
+      travel + m.reach - (g.i === 0 && g.backSteps >= 2 ? 0.61 : 0.13);
+    if (d > range) {
+      // Sight through the piano legs is not a clear lane. Pick a landing
+      // point now, then keep the same two taps and locked sidestep window.
+      if (
+        g.i !== 1 ||
+        w.assist ||
+        d > 4.92 ||
+        !clear(g.x, g.y, x, y, 0.32, w.hall)
+      )
+        return false;
+      travel = max(travel, d - 1.02);
+    }
     const delta = angle(front - g.yaw);
     g.yaw += delta * min(1, dt * 9.7);
     if (abs(delta) > 0.39) return true;
@@ -334,7 +441,7 @@ function chase({ open, clear, point, hurt }) {
       return true;
     }
     if (g.i === 0 && g.backSteps >= 2) g.backSteps = 0;
-    prepare(w, g, d, front, x, y);
+    prepare(w, g, d, front, x, y, travel);
     return true;
   }
   return act;

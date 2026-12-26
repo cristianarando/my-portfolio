@@ -1,6 +1,6 @@
 import { torchFalloff } from "./stage-shaders.js";
 
-// The shelf, puma and torch now have interactive counterparts. Remove
+// The shelf, puma and torch have separate meshes. Remove
 // their baked triangles once instead of discarding pixels in every frame.
 export function prepareRoomGeometry(geometry) {
   const points = geometry.attributes.position.array;

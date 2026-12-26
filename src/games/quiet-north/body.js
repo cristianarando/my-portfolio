@@ -1,3 +1,4 @@
+import { gripPose, braceFingers } from "./ice-rescue.js";
 import { gunPath, releaseAt } from "./exit-motion.js";
 import { QN } from "./world.js";
 import { NightShift } from "./hotel.js";
@@ -297,8 +298,7 @@ const Body04 = (() => {
         intro = w.intro ?? 9,
         awake = intro < 8.6;
       const time = w.time ?? intro,
-        c = w.collapse ?? -1,
-        top = !!w.top || c >= 0;
+        top = !!w.top || w.collapse >= 0;
       const action = w.gesture || "",
         t = w.gestureT || 0,
         target = contact(w);
@@ -470,8 +470,6 @@ const Body04 = (() => {
         uniforms.contactPt.value.copy(target);
       else uniforms.contactPt.value.set(0, 0, -33);
       uniforms.indoors.value = eye.x > 0 && eye.y < 5.1 ? 1 : 0;
-      const press = rise(c, 8.4, 9.97) * (1 - rise(c, 9.98, 10.24));
-      const detach = rise(c, 10.15, 10.58);
       const sling = envelope(loadTime, 0.044, 0.311, 1.22, 1.469);
       if (armed) {
         const h = station.raise,
@@ -677,7 +675,7 @@ const Body04 = (() => {
               -1.519 + 0.411 * rest,
             ),
           );
-          footQ = dir(-0.4 * detach, 0, -angle);
+          footQ = dir(0, 0, -angle);
         }
         if (awake) {
           const step = rise(
@@ -1276,65 +1274,44 @@ const Body04 = (() => {
             1,
           );
         }
+        let haul = null;
+        if (action === "swim" && w.lipBreak?.lifted) {
+          const lost = rise(w.time - w.lipBreak.at, 0, 0.39);
+          if (lost < 1) {
+            const y = right ? 0.139 : 0.113;
+            blend(
+              V(
+                w.impact[0] + s * (right ? 0.169 : 0.188),
+                w.hole[1] + y - 0.293 * lost,
+                1.546 - 0.192 * lost,
+              ),
+              rot(-0.11 - 0.55 * lost, 0.06 * s, 0.09 * s),
+              0.136 + 0.38 * lost,
+              1 - lost,
+            );
+          }
+        }
         if (action === "grab" || action === "knee") {
           if (w.hole && w.haul) {
-            const [x, y] = w.hole,
-              k = action === "knee",
-              u = k ? t : 0;
-            const contact = k
-              ? 1
-              : rise(t, right ? 0.017 : 0.157, right ? 0.403 : 0.631);
-            const a = rise(u, right ? 0.672 : 1.042, right ? 1.191 : 1.739);
-            const b = rise(u, right ? 1.703 : 2.011, right ? 2.364 : 2.624);
-            const off = right ? 0.167 : -0.203;
-            const slip = envelope(u, 0.497, 0.856, 0.918, 1.22);
-            const z =
-              1.421 +
-              0.094 * rise(u, 0, 0.427) -
-              0.046 * slip +
-              0.064 * a -
-              0.098 * b;
-            const dest = V(
-              x + off + 0.051 * s * a - 0.029 * slip,
-              y +
-                0.069 +
-                0.084 * rise(u, 0.153, 0.633) -
-                0.129 * slip +
-                0.473 * a +
-                0.666 * b,
-              z + 0.095 * sin(PI * a) + 0.11 * sin(PI * b),
-            );
-            if (!k) dest.z += 0.089 * sin(PI * contact);
-            const ext = k
-              ? 1 - rise(u, right ? 2.273 : 2.826, right ? 3.087 : 3.466)
-              : contact;
-            const load = rise(k ? 1 : t, 0.337, 0.64) * (1 - 0.729 * slip);
-            if (!k)
+            haul = gripPose(w, right);
+            if (action === "grab") {
               blend(
-                aimed(s * 0.297, 0.252, -0.14),
-                view.clone().multiply(rot(0.31, 0.28 * s, -0.24 * s)),
-                0.079,
+                aimed(s * 0.273, 0.317, -0.136),
+                view.clone().multiply(rot(0.22, 0.217 * s, -0.18 * s)),
+                0.096,
                 1,
               );
-            blend(
-              dest,
-              rot(0.093 - 0.271 * load + 0.19 * slip, 0.119 * s, -s * 0.233),
-              0.064 + 0.245 * load,
-              ext,
-            );
-            thumb = 0.229 * load;
-            fingersUp = 0.194 * (1 - load) * ext;
-            if (k && right) {
-              const check = envelope(t, 2.593, 3.098, 3.411, 4.04);
-              const shiver = w.reduced ? 0 : 0.014 * sin(41 * u);
-              blend(
-                aimed(0.103 + shiver * 0.436, 0.419, -0.061 + shiver * 0.432),
-                view.clone().multiply(rot(0.48, -2.61 + shiver, -0.39)),
-                0.259 + shiver * 3.4,
-                check,
-              );
-              thumb += 0.161 * check;
             }
+            const { x, y, z, pitch, roll, yaw, strength, tremor } = haul;
+            blend(
+              V(x, y, z),
+              rot(pitch, roll + tremor * 2, yaw),
+              0.055,
+              strength,
+            );
+            // Clear the rock before the wrist turns down alongside the body.
+            center.z +=
+              (action === "grab" ? 0.047 : 0.122) * sin(strength * PI);
           } else {
             const dest = target?.clone() || local(0.0, 0.463, floorZ - eye.z);
             dest.add(V(s * 0.165, 0.027, 0.031));
@@ -1346,39 +1323,8 @@ const Body04 = (() => {
             );
           }
         }
-        if (top) {
-          // Lose balance as the ridge shears away. Both hands reach for air.
-          const brace = rise(c, 7.76 + (right ? 0.19 : 0), 9.25);
-          const recoil = rise(c, 9.31, 10.34);
-          blend(
-            local(
-              s * (0.26 + 0.053 * recoil),
-              0.465 + 0.086 * recoil,
-              -0.42 + 0.144 * recoil,
-            ),
-            rot(0.17 + 0.54 * recoil, -0.21 * s, 0.23 * s),
-            0.09,
-            brace,
-          );
-          fingersUp = 0.19 * brace + 0.12 * recoil;
-          if (detach > 0) {
-            const release = rise(c, 10.48, 12.39),
-              drop = rise(c, 12.33, 13.77);
-            const wind = local(
-              s * (0.219 + 0.081 * drop),
-              0.624 - 0.185 * release,
-              -0.209 + 0.347 * release - 0.514 * drop,
-            );
-            blend(
-              wind,
-              rot(0.42 * release, -0.13 * s, s * 0.17),
-              0.178,
-              detach,
-            );
-            fingersUp *= 1 - release;
-          }
-        }
         pose(l, curl, point, fingersUp, thumb, 0.13 * breath);
+        if (haul) braceFingers(l, haul);
         if (awake && !right) {
           // The hand lands heel first. The little finger takes the weight
           // last and is the first to release when the hips come forward.
@@ -1433,25 +1379,6 @@ const Body04 = (() => {
           );
           l.thumb[1].rotation.x = -0.201 - 0.162 * tense;
         }
-        if (top && c >= 8.15 && !w.reduced) {
-          const flex = envelope(c, right ? 9.06 : 8.35, 9.88, 10.42, 11.13);
-          const pull = envelope(c, 10.39, 11.57, 12.64, 13.39);
-          l.fingers.forEach((chain, j) => {
-            const grip = envelope(
-              c,
-              9.19 + 0.123 * j,
-              9.87 + 0.117 * j,
-              10.26 + 0.13 * j,
-              10.79 + 0.129 * j,
-            );
-            chain[0].rotation.z += (0.081 * flex + 0.177 * pull) * (1.34 - j);
-            chain[0].rotation.x += 0.21 * pull - 0.14 * grip;
-            chain[1].rotation.x -=
-              (0.34 + 0.17 * j) * grip + 0.128 * sin(c * 4 + j) * pull;
-            chain[2].rotation.x -= 0.46 * grip;
-          });
-          l.thumb[0].rotation.z += 0.309 * pull - 0.22 * flex;
-        }
         if (right && armed && !railHold) {
           const angles = [
             [0.38 + 0.18 * (station.kick || 0), 0.73, 0.87],
@@ -1499,6 +1426,14 @@ const Body04 = (() => {
           align,
           shoulder,
         );
+        if (haul) {
+          // Protract the reaching shoulder before bending the elbow. With
+          // weight on a palm, the elbow must travel out and above the lip.
+          const d = wrist.distanceTo(socket);
+          if (d > 0.644) socket.lerp(wrist, min(0.116, d - 0.644) / d);
+          const span = socket.distanceTo(wrist);
+          if (span > 0.651) wrist.lerp(socket, 1 - 0.651 / span);
+        }
         const reach = wrist.distanceTo(socket);
         // Scale only unreachable data from optional props. Summit and keyboard
         // contacts use world anchors even if the camera is looking elsewhere.
@@ -1519,6 +1454,11 @@ const Body04 = (() => {
           -0.28 - 0.41 * relax,
           -1,
         ).applyQuaternion(align);
+        if (haul)
+          elbowPole.lerp(
+            V(s * 0.91, -0.54, 0.33).applyQuaternion(align),
+            haul.strength,
+          );
         solve(socket, wrist, l.upper, l.fore, 0.337, 0.31, elbowPole);
         // The shortest rotation from +Z is singular for a hanging sleeve.
         // Give the sleeve a stable forward axis even at rest.

@@ -23,47 +23,50 @@ const urls = registerHooks({
   },
 });
 const { Inhabitants } = await import("../src/games/quiet-north/inhabitants.js");
-const { assets, gateSkin } = await import("../src/games/quiet-north/assets.js");
+const { assets, handSkin } = await import("../src/games/quiet-north/assets.js");
 urls.deregister();
 
-test("The gate hand loads once outside the opening, even when the player leaves during the fetch", () => {
-  assert.ok(!assets.surface.includes(assets.frozenPalm));
-  for (const early of [false, true]) {
-    let loads = 0,
-      uploads = 0,
-      disposals = 0,
-      respond;
-    const texture = new Three.Texture();
-    texture.addEventListener("dispose", () => disposals++);
-    const gate = gateSkin(
-      {
-        load(url, ready) {
-          assert.equal(url, assets.frozenPalm);
-          loads++;
-          respond = () => ready(texture);
+test("Both hand textures load once outside the opening, even when the player leaves during the fetch", () => {
+  for (const url of [assets.frozenPalm, assets.wetPalm]) {
+    assert.ok(!assets.surface.includes(url));
+    for (const early of [false, true]) {
+      let loads = 0,
+        uploads = 0,
+        disposals = 0,
+        respond;
+      const texture = new Three.Texture();
+      texture.addEventListener("dispose", () => disposals++);
+      const gate = handSkin(
+        {
+          load(request, ready) {
+            assert.equal(request, url);
+            loads++;
+            respond = () => ready(texture);
+          },
         },
-      },
-      {
-        initTexture(map) {
-          assert.equal(map, texture);
-          uploads++;
+        {
+          initTexture(map) {
+            assert.equal(map, texture);
+            uploads++;
+          },
         },
-      },
-    );
-    assert.equal(loads, 0);
-    gate.prepare();
-    gate.prepare();
-    assert.equal(gate.skin.value, null);
-    if (early) gate.dispose();
-    respond();
-    assert.equal(gate.skin.value, early ? null : texture);
-    gate.dispose();
-    gate.prepare();
-    gate.dispose();
-    assert.equal(gate.skin.value, null);
-    assert.equal(loads, 1);
-    assert.equal(uploads, early ? 0 : 1);
-    assert.equal(disposals, 1);
+        url,
+      );
+      assert.equal(loads, 0);
+      gate.prepare();
+      gate.prepare();
+      assert.equal(gate.skin.value, null);
+      if (early) gate.dispose();
+      respond();
+      assert.equal(gate.skin.value, early ? null : texture);
+      gate.dispose();
+      gate.prepare();
+      gate.dispose();
+      assert.equal(gate.skin.value, null);
+      assert.equal(loads, 1);
+      assert.equal(uploads, early ? 0 : 1);
+      assert.equal(disposals, 1);
+    }
   }
 });
 const T = {

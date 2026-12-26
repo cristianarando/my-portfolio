@@ -695,7 +695,10 @@ class NorthMusic {
     const at = Math.max(t, this.accent);
     this.accent = at + step;
     const f = [49, 58.27, 43.654, 46.25][part];
-    const stress = 0.68 + 0.31 * tension + (guest?.attack > 0 ? 0.08 : 0);
+    const stress =
+      part === 3
+        ? 0.96 + 0.18 * tension
+        : 0.68 + 0.31 * tension + (guest?.attack > 0 ? 0.08 : 0);
     const punch = k === 0 || (part === 3 ? k % 3 === 1 : k === 6 || k === 10);
     const out = this.strings;
     if (punch) {
@@ -853,7 +856,7 @@ class NorthMusic {
       this.submerged = w.under;
       this.shelter = w.calm;
     }
-    music?.update(danger);
+    music?.update(danger, w);
     this.pursuit(t, music ? null : danger);
     if (w.under) {
       if (t > (this.bubble || 0)) {
@@ -879,9 +882,9 @@ class NorthMusic {
     }
     if (w.fall || w.ending) return;
     if (fall >= 0) {
-      // The delay between seeing the lake shear and hearing it is intentional.
+      // Let the two existing tones converge before the ejecta arrive.
       const hit = (k, trigger, fn) =>
-        once("break" + k, fall >= trigger && fall < trigger + 0.51, fn);
+        once("sky" + k, fall >= trigger && fall < trigger + 0.51, fn);
       hit(0, 0.05, () => {
         this.voice(35, t, 7.26, 0.034, -0.2, true);
         this.voice(36, t + 0.05, 6.3, 0.019, 0.31, true);
@@ -908,41 +911,6 @@ class NorthMusic {
           );
         }
       });
-      hit(2, 5.82, () => {
-        this.crack(t, 0.21, 0.56);
-        this.effect("rumble", 0.16);
-      });
-      hit(3, 6.41, () => {
-        this.effect("cliff", -0.86);
-        this.rush(t, 2.87, 0.29, -0.5, 141, 68, 0.59, 0.33, 1.24);
-      });
-      hit(4, 8.61, () => {
-        this.effect("cliff", 0.74);
-        this.crack(t + 0.37, -0.46, 0.93);
-      });
-      hit(5, 9.41, () =>
-        this.rush(t, 0.94, 0.159, 0.13, 2023, 837, 1.2, 0.1, 0.48),
-      );
-      hit(6, 10.57, () =>
-        this.rush(
-          t,
-          3.54,
-          0.22,
-          [
-            [0, 0.02],
-            [1.21, 0.77],
-            [2.6, -0.69],
-          ],
-          135,
-          3170,
-          0.82,
-          2.4,
-          3.24,
-        ),
-      );
-      hit(7, 12.67, () =>
-        this.rush(t, 2.18, 0.155, -0.08, 434, 1287, 1.93, 0.41, 1.67),
-      );
       return;
     }
     if (y < 5 && p.x > 0) {
@@ -989,7 +957,7 @@ class NorthMusic {
           1.29,
         );
       });
-    } else if (y >= 32 && y < 41)
+    } else if (!music && y >= 32 && y < 41)
       once("pass", true, () => this.phrase(0, t, 2));
     else if (y > 108 && y < 122) once("bank", true, () => this.phrase(2, t, 1));
     else if (y > 189 && y < 213) {

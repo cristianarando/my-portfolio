@@ -13,6 +13,7 @@ import { clamp, mix, pulse, ramp } from "./math.js";
 
 const { min, max, sin, PI } = Math;
 export const EXIT_SECONDS = 15.2;
+const lastFlash = 9.48;
 
 // A single clock for the live take, the two camera negatives and skipping.
 // Only the mesh changes ownership. Never revive the combatant or drop key I twice.
@@ -36,7 +37,8 @@ function guest(h, t, dim) {
   g.signal =
     (0.12 +
       0.384 * approach +
-      (dim ? 0.045 : 0.373) * pulse(t, 4.33, 4.5, 4.59, 4.95) -
+      (dim ? 0.045 : 0.373) * pulse(t, 4.33, 4.5, 4.59, 4.95) +
+      (dim ? 0 : 0.46) * pulse(t, lastFlash - 0.05, lastFlash, 9.55, 9.72) -
       0.241 * F(10.4, 10.76) -
       0.213 * pulse(t, 10.77, 10.91, 11.01, 11.29) +
       0.133 * pulse(t, 11.33, 11.72, 11.8, 13.56)) *
@@ -46,6 +48,7 @@ function guest(h, t, dim) {
 
 export function sealExit(h) {
   h.gate = 0;
+  h.photo = null;
   h.crushed = true;
   guest(h, EXIT_SECONDS, true);
 }
@@ -215,7 +218,10 @@ export function unlock(ctx) {
   h.gate =
     F(3.19, 5.24) * (1 - clamp((4.905 * drop * drop) / 3.22)) +
     (kick < 0.126 ? 0.018 * sin((PI * kick) / 0.126) : 0);
-  if (t >= gateShut) h.crushed = true;
+  if (t >= gateShut) {
+    h.crushed = true;
+    h.photo = null;
+  }
   if (t >= EXIT_SECONDS - 1e-6) sealExit(h);
 
   const behind = [-1.07, 208.19, 4.823],
@@ -254,6 +260,21 @@ export function unlock(ctx) {
   fx(8.929, "scrape");
   fx(9.057, "stride", [-1.41, 209.41, 3.21]);
   fx(9.196, "bodyDrop");
+  // The recorded shutter has 190 ms of spring travel before the release.
+  fx(lastFlash - 0.19, "shutter", [-0.71, 209.87, 4.87]);
+  // The reflector is facing us again. Recall the first exposure just
+  // long enough to recognise the mask before the grille hits him.
+  if (ctx.cue(lastFlash) && !w.flashes) {
+    r.flashed = true;
+    h.photo = {
+      at: w.time - (t - lastFlash),
+      strength: w.assist ? 0.76 : 1,
+      x: 0.383,
+      y: 0.44,
+      insert: true,
+      memory: true,
+    };
+  }
   fx(9.646, "lensRush", [-1.2, 209.95, 4.68]);
   fx(9.58, "dragIron", rail);
   fx(9.82, "keyStop", rail);
@@ -266,5 +287,5 @@ export function unlock(ctx) {
   fx(11.78, "gasping");
   fx(12.83, "cloth");
   beat(3.862, 5.091, 6.539, 7.848, 8.118, 8.382, 8.689, 13.451, 14.598);
-  say(12.662, "disarmed");
+  say(12.662, r.flashed ? "blindedAgain" : "disarmed");
 }

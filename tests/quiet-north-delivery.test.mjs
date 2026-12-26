@@ -9,6 +9,7 @@ import {
   projection,
 } from "../src/games/quiet-north/projection.js";
 import { QN } from "../src/games/quiet-north/world.js";
+import aftermath from "../src/games/quiet-north/data/aftermath.json" with { type: "json" };
 import timing from "../src/games/quiet-north/data/timing.json" with { type: "json" };
 import english from "../src/games/quiet-north/locales/en.json" with { type: "json" };
 
@@ -41,7 +42,14 @@ test("The game dictionary validates British English copy, dialogue timings, and 
       `${key} needs a longer reading window or shorter copy`,
     );
   }
-  for (const k of ["flashCue", "ivoryCue", "valveCue", "flareHint"])
+  for (const k of [
+    "flashCue",
+    "flashWarn",
+    "wristCue",
+    "ivoryCue",
+    "valveCue",
+    "flareHint",
+  ])
     assert.ok(english.words[k]?.length);
   for (const deadKey of [
     "roomI",
@@ -411,7 +419,9 @@ test("English copy keeps controls accurate, Arando continuity coherent, and publ
   assert.match(english.words.help, /Ctrl/i, "en: help must include Ctrl");
   assert.match(english.words.help, /Enter/i, "en: help must include Enter");
   assert.equal(english.lines.whoThere, "What the fuck was that?");
-  assert.equal(english.lines.comet, "The horizon’s folding inward…");
+  assert.match(english.lines.onePath, /follow the path/i);
+  assert.match(english.lines.outOfIce, /get out of there/i);
+  assert.match(english.lines.trailEnd, /end of the trail/i);
   assert.ok(english.lines.outsideSeen.trim());
   assert.match(english.lines.ledger, /C\. Arando/);
 
@@ -485,7 +495,10 @@ test("Audio04 handles blocked UI audio, clears the underwater filter on retry an
     resolve(specifier, context, nextResolve) {
       if (specifier.endsWith(".m4a?url"))
         return {
-          url: 'data:text/javascript,export default "/mock/foley.m4a"',
+          url:
+            'data:text/javascript,export default "/mock/' +
+            specifier.split("/").at(-1).split("?")[0] +
+            '"',
           shortCircuit: true,
         };
       return nextResolve(specifier, context);
@@ -511,14 +524,21 @@ test("Audio04 handles blocked UI audio, clears the underwater filter on retry an
       delayTime: param(),
       playbackRate: param(),
       connect(d) {
+        this.connected = d;
         return d;
       },
       disconnect() {},
-      start() {},
+      addEventListener() {},
+      start(time, offset, duration) {
+        if (this.buffer?.decoded)
+          plays.push([offset, duration, this.connected.connected.desired]);
+      },
       stop() {},
     });
     let closedCtx = false;
-    const filters = [];
+    const filters = [],
+      plays = [],
+      requests = [];
     const mockCtx = {
       currentTime: 0,
       sampleRate: 44100,
@@ -570,7 +590,7 @@ test("Audio04 handles blocked UI audio, clears the underwater filter on retry an
         duration: len / rate,
         getChannelData: () => new Float32Array(len),
       }),
-      decodeAudioData: async () => ({ duration: 40 }),
+      decodeAudioData: async () => ({ duration: 40, decoded: true }),
       suspend: async () => {},
       resume: async () => {},
       close: async () => {
@@ -582,7 +602,13 @@ test("Audio04 handles blocked UI audio, clears the underwater filter on retry an
     }
     globalThis.window = { AudioContext: ThrowingAudioContext };
     globalThis.document = { hidden: false };
-    globalThis.fetch = async () => ({ ok: false });
+    globalThis.fetch = async (url) => {
+      requests.push(url);
+      return {
+        ok: url === "/mock/aftermath.m4a",
+        arrayBuffer: async () => new ArrayBuffer(1),
+      };
+    };
 
     const { Audio04 } = await import("../src/games/quiet-north/audio.js");
     const audio = await Audio04.create(mockCtx);
@@ -603,6 +629,9 @@ test("Audio04 handles blocked UI audio, clears the underwater filter on retry an
     audio.update(world);
     const water = filters.find((f) => f.frequency.value === 20000);
     assert.ok(water);
+    const requestsForLake = () =>
+      requests.filter((u) => u === "/mock/aftermath.m4a").length;
+    assert.equal(requestsForLake(), 0);
     world.player.y = 136;
     for (const explicitReset of [true, false]) {
       world.under = true;
@@ -615,6 +644,14 @@ test("Audio04 handles blocked UI audio, clears the underwater filter on retry an
       audio.update(world);
       assert.equal(water.frequency.value, 20000);
     }
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(requestsForLake(), 1);
+    audio.fx("cough");
+    audio.fx("kilonova");
+    assert.deepEqual(plays, [
+      [...aftermath.cough.map((n) => n / 1000), world.volumes.voice],
+      [...aftermath.kilonova.map((n) => n / 1000), world.volumes.fx],
+    ]);
     await audio.dispose();
     assert.equal(closedCtx, true);
     audio.fx("wood");

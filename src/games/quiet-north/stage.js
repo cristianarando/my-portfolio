@@ -17,7 +17,7 @@ import { wardrobePuma } from "./puma.js";
 import { Immersion04 } from "./immersion.js";
 import { windowReach } from "./reach.js";
 import { NorthPower } from "./power.js";
-import { assets, gateSkin, unpack } from "./assets.js";
+import { assets, handSkin, unpack } from "./assets.js";
 import { economyScale } from "./projection.js";
 import {
   createSkyMesh,
@@ -250,14 +250,8 @@ async function loadNorth(
       act: { value: 0 },
       shiftMix: { value: 0 },
       passageTime: { value: 0 },
-      summitEye: { value: new THREE.Vector3() },
-      sink: { value: -1 },
-      climax: { value: -1 },
-      maw: { value: 0 },
       strike: { value: -1 },
       reverie: { value: 0 },
-      totality: { value: 0 },
-      ascent: { value: 0 },
       stress: { value: 0 },
       plunge: { value: -1 },
       puncture: { value: new THREE.Vector2() },
@@ -464,12 +458,11 @@ async function loadNorth(
         uniforms: U,
         transparent: true,
         depthWrite: false,
-        vertexShader: ` uniform float tm,squall,heightBase,totality,ascent,light04;uniform vec3 beams[2],directions[2]; varying float amount,blow,gleam;
+        vertexShader: ` uniform float tm,squall,heightBase,light04;uniform vec3 beams[2],directions[2]; varying float amount,blow;
     void main(){
       vec3 q=position;
       float seed=fract(q.x*30.85+q.y*1.98), gust=sin(tm*.84+q.z*.37);
-      q.z-=(tm-ascent)*(.49+.51*seed);q.y+=ascent*(.83+.7*seed);
-      gleam= totality*seed;
+      q.z-=tm*(.49+.51*seed);
       q.x+=tm*(.63+.52*seed)+.68*gust+sin(q.y+tm*1.82)*.26;
       q.y+=.29*sin(q.x+tm)+tm*.23;
 
@@ -483,15 +476,15 @@ async function loadNorth(
       gl_PointSize=clamp((6.+seed*8.+9.*squall)/d,1.1,14.);
       amount=(.29+.16*seed+1.34*localDust)*smoothstep(.2,1.,d)*(1.-smoothstep(8.,13.,d))
         *smoothstep(-.02,.31,p.z-heightBase)*smoothstep(.0,.15,max(p.y-5.12,-p.x))
-        *smoothstep(seed-.11,seed+.19,.22+.87*squall+.62*totality) * (1.-smoothstep(18.,27.,ascent))
+        *smoothstep(seed-.11,seed+.19,.22+.87*squall)
         *(1.-smoothstep(345.,374.,cameraPosition.y))
         *(1.-smoothstep(189.87,190.03,p.y)*(1.-smoothstep(211.97,212.13,p.y)));
     }`,
-        fragmentShader: `varying float amount,blow,gleam;void main(){
+        fragmentShader: `varying float amount,blow;void main(){
       vec2 u=gl_PointCoord-.5;
       u=mat2(.8,-.6,.6,.8)*u;
       u.y*=1.25+2.1*blow;
-      gl_FragColor=vec4(mix(vec3(.78,.89,.98),vec3(1.7,.94,.44),gleam),amount*(1.-smoothstep(.05,.49,length(u))));}`,
+      gl_FragColor=vec4(vec3(.78,.89,.98),amount*(1.-smoothstep(.05,.49,length(u))));}`,
       }),
     );
     snow.frustumCulled = false;
@@ -559,16 +552,17 @@ async function loadNorth(
       obj.quaternion.copy(q1.slerp(q2, u));
       return number;
     }
-    const summit04 = Summit04.create(THREE, scene, camera, U);
-    const gateHand = gateSkin(loader, renderer);
+    const summit04 = Summit04.create(THREE, scene, U);
+    const gateHand = handSkin(loader, renderer, assets.frozenPalm);
+    const lakeHand = handSkin(loader, renderer, assets.wetPalm);
     const body = Body04.create(THREE, scene, camera, U, (...args) =>
-      northPalma(...args, hand, gateHand.skin),
+      northPalma(...args, hand, gateHand.skin, lakeHand.skin),
     );
     const gallery = transitHall(THREE, scene, U, actors);
     const pass04 = Bridge04.create(THREE, scene, U);
     let cableWay = null;
     const prologue = Prologue04.create(THREE, scene, U, photograph);
-    const water = Immersion04.create(THREE, scene, U);
+    const water = Immersion04.create(THREE, scene, U, body.hands);
     let bedroomReleased = false,
       fieldReleased = false,
       timberReleased = false,
@@ -833,6 +827,7 @@ async function loadNorth(
       const get = transform(camera, eye, i * 9, j * 9, u);
       renderer.info.reset();
       const crest = world.player.y;
+      if (!crossingReleased && world.wet && crest < 174) lakeHand.prepare();
       if (!hotelReleased && crest > 171 && crest < 226) gateHand.prepare();
       if (world.intro >= 8.6 || viewCut?.eye) {
         if (world.reach && !hands)
@@ -984,7 +979,7 @@ async function loadNorth(
       U.stress.value = world.danger;
       U.strike.value = world.fall?.t ?? -1;
       U.plunge.value = world.swim && !world.under ? world.swim : -1;
-      U.submerged.value = +world.under;
+      U.submerged.value = +(world.under && camera.position.z < 1.32);
       U.felledPine.value = s(((world.pine || 0) - 2.21) / 1.19);
       U.break04.value = +!!world.impact;
       if (world.impact) {
@@ -1029,9 +1024,8 @@ async function loadNorth(
         );
       terrain(
         camera,
-        outside && world.collapse < 10.8,
+        outside,
         climate.storm,
-        world.collapse,
         enclosed,
         northPeepOnly,
         quality === "low",
@@ -1048,7 +1042,6 @@ async function loadNorth(
         glass.visible = interior && U.opening.value > 0.001;
         prologue.glazing?.(glass, world);
         fixed.room.visible = fixed.door.visible = interior;
-        if (interior) puma.update(world);
         for (const rec of morphs) {
           const { m, g, pos, points, o } = rec;
           m.visible = interior;
@@ -1156,6 +1149,7 @@ async function loadNorth(
           prologue.releaseVisitor();
           pass04.release?.();
           water.dispose();
+          lakeHand.dispose();
         }
         if (!hotelReleased && world.player.y > 305) {
           hotelReleased = true;
@@ -1237,6 +1231,7 @@ async function loadNorth(
     const dispose = () => {
       window.removeEventListener("resize", resize);
       gateHand.dispose();
+      lakeHand.dispose();
       for (const sync of inflight) gl.deleteSync(sync);
       inflight.length = 0;
       if (!hotelReleased) gallery.dispose();

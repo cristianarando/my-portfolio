@@ -1,3 +1,4 @@
+import { afterimage, whiteout } from "./photograph.js";
 import { QN } from "./world.js";
 import { displayClock, projection } from "./projection.js";
 import { Bridge04 } from "./bridge.js";
@@ -38,6 +39,7 @@ let stage,
   bank = 0,
   subEnd = 0,
   capEnd = 0,
+  activeCaption = null,
   holding = false;
 const screening = projection(w, $("reel"), films);
 const display = displayClock();
@@ -254,7 +256,8 @@ w.clean = (preserveRun = false) => {
 };
 w.caption = (id, seconds = 2.6) => {
   if (w.subtitles) {
-    set("cap", tr(id));
+    activeCaption = id;
+    set("cap", "[" + tr(id) + "]");
     capEnd = w.time + seconds;
   }
 };
@@ -262,18 +265,28 @@ function narrate(id, pos) {
   const v = lines[id];
   const seconds = timing[id];
   voiceEnd = w.time + seconds + 0.31;
-  activeLine = v;
+  activeLine = id;
+  sound?.say(id, pos);
   if (w.subtitles) {
     set("sub", v);
     subEnd = w.time + seconds;
-    sound?.say(id, pos);
   }
 }
-// A line belongs to the place and the event where it was heard.
-// Silence is preferable to announcing a threat after the encounter.
-w.changing = () => {
+// A sprint can start the next shot mid-sentence. Keep observations that
+// belong to both shots, but never announce a threat after the encounter.
+const continuesInto = {
+  shoreWet: "hotel",
+  shoreDry: "hotel",
+  shoreClock: "hotel",
+  horrorGames: "salon",
+  actuallyHere: "salon",
+  disarmed: "depart",
+  blindedAgain: "depart",
+};
+w.changing = (next) => {
   pendingSpeech.length = 0;
   capEnd = 0;
+  if (next && continuesInto[activeLine] === next && voiceEnd > w.time) return;
   if (voiceEnd > w.time + 0.25) subEnd = Math.min(w.time + 0.39, subEnd);
   voiceEnd = Math.min(w.time + 0.57, voiceEnd);
   sound?.clearVoice?.();
@@ -282,7 +295,6 @@ const urgent = new Set([
   "slope",
   "secondFall",
   "clearSlope",
-  "comet",
   "whoThere",
   "outside",
   "outsideSeen",
@@ -296,19 +308,26 @@ const urgent = new Set([
   "tram",
   "tramSound",
   "cabinStop",
-  "escape",
   "survived",
   "sameLine",
   "lineCut",
   "secondTry",
+  "onBridge",
+  "onSpan",
+  "backAgain",
   "slip",
   "threeKeys",
   "disarmed",
+  "blindedAgain",
+  "horrorGames",
+  "actuallyHere",
   "warning",
 ]);
+const summitSpeech = new Set(QNTiming.summitLines.map(([, id]) => id));
 w.play = (id, pos) => {
   if (!lines[id]) return;
-  if (urgent.has(id)) {
+  if (w.collapse >= 0 && !summitSpeech.has(id)) return;
+  if (urgent.has(id) || summitSpeech.has(id)) {
     pendingSpeech.length = 0;
     narrate(id, pos);
     return;
@@ -336,11 +355,12 @@ function resolveSpeech() {
     const { id, pos, expires, y, scene } = pendingSpeech.shift();
     if (
       w.time > expires ||
-      Math.abs(w.player.y - y) > 7.21 ||
+      Math.abs(w.player.y - y) > (id === "onePath" ? 12 : 7.21) ||
       (w.reel && w.reel.id !== scene)
     )
       continue;
     if (
+      (id === "winch" && (w.bridge.lifting || w.bridge.repaired)) ||
       (id === "circuit" && w.hall.power) ||
       (id === "firstBell" && w.hall.kills !== 1) ||
       (id === "locked" && w.hall.kills === 3)
@@ -501,7 +521,13 @@ function combatHud(a, initial) {
   } else if (w.time - h.started < 7.35 && !h.hits) note = tr("draw");
   else if (hot && !a && h.calm > 5.8 && h.calm < 10.36) {
     if (hot.i === 0)
-      note = tr(w.light && !hot.immune ? "flareHint" : "flashCue");
+      note = tr(
+        w.light && !hot.immune
+          ? "flareHint"
+          : w.flashes
+            ? "wristCue"
+            : "flashCue",
+      );
     else note = tr(hot.i === 1 ? "ivoryCue" : "valveCue");
   } else if (!hot && !a && h.kills > 0 && h.kills < 3 && h.calm > 2.76) {
     if (!h.guards[1].death) note = hint(...west(), "roomII");
@@ -517,16 +543,56 @@ function combatHud(a, initial) {
       );
     else note = hint(15.301, 17.419, "roomIII");
   }
+  if (hot?.i === 0 && hot.charge > 0 && !w.flashes) note = tr("flashWarn");
   if (a || (initial && h.mag)) note = "";
   set("instruction", note);
   if (!p.loft && !a && h.kills < 3 && !h.mag && h.spare && !h.reload)
     return tr("reload");
   return initial;
 }
+function showExposure() {
+  const flash = $("exposure");
+  // Resolve the still while the keys turn. The shot also works with
+  // streaming films disabled, without keeping a video decoder alive.
+  const recall = w.reel?.id === "unlock" && !w.flashes;
+  if (hudState.recall !== recall) {
+    hudState.recall = recall;
+    flash.toggleAttribute("data-recall", recall);
+  }
+  const light = afterimage(w);
+  if (!light) {
+    if (recall) setStyle(flash, "opacity", "0", "photoOpacity");
+    if (flash.hidden !== !recall) flash.hidden = !recall;
+    return;
+  }
+  const p = w.hall.photo;
+  const age = w.time - p.at;
+  const aspect = innerWidth / innerHeight;
+  const x = p.insert
+    ? p.x
+    : 0.5 + ((p.x - 0.5) * Math.min(1.85, Math.max(1.31, aspect))) / aspect;
+  const y = p.insert
+    ? p.y
+    : 0.5 + (p.y - 0.5) * Math.min(1.85, Math.max(1.31, aspect));
+  flash.hidden = false;
+  setStyle(flash, "opacity", light.toFixed(3), "photoOpacity");
+  setVar(flash, "--lamp-x", (100 * x).toFixed(1) + "%", "photoX");
+  setVar(flash, "--lamp-y", (100 * y).toFixed(1) + "%", "photoY");
+  setVar(
+    flash,
+    "--negative",
+    (p.memory
+      ? Math.min(1, Math.max(0, (age - 0.066) / 0.163))
+      : Math.min(0.88, Math.max(0, (age - whiteout) * 0.91))
+    ).toFixed(3),
+    "photoNegative",
+  );
+}
 function hud() {
+  showExposure();
   resolveSpeech();
   if (subEnd <= w.time) set("sub", "");
-  if (capEnd <= w.time || (!w.crack && $("cap").textContent === tr("thin")))
+  if (capEnd <= w.time || (!w.crack && activeCaption === "thin"))
     set("cap", "");
   const a = w.action(),
     p = w.player,
@@ -563,10 +629,9 @@ function hud() {
   if (!w.top) w.atTop = null;
   if (w.reel || w.ending || w.fall || w.collapse >= 0 || w.intro < 8.6)
     cue = "";
-  if (w.collapse >= 0 || w.ending) {
-    if (activeLine !== lines.comet || w.ending) set("sub", "");
-    set("cap", "");
-  }
+  if (w.ending || (w.collapse >= 0 && !summitSpeech.has(activeLine)))
+    set("sub", "");
+  if (w.collapse >= 0 || w.ending) set("cap", "");
   const prompt = $("cue");
   setStyle(prompt, "bottom", "", "cueBottom");
   const nearby = !!cue && cue.startsWith("E   ·   ");
@@ -589,14 +654,10 @@ function hud() {
     w,
     !w.reel && active() && document.pointerLockElement === canvas,
   );
-  // When the full-screen movie has its own fade, avoid a double exposure.
-  const printed =
-    w.reel?.id === "moon" && w.reel.frame === 1 && w.collapse < 14;
+  // The live sky and the film share one fade, even after a decoder fallback.
   const dimVal = (
     w.collapse >= 0
-      ? printed
-        ? 0
-        : 1 - QNTiming.visibilityAt(w.collapse)
+      ? 1 - QNTiming.visibilityAt(w.collapse)
       : w.ending
         ? Math.min(1, w.ending / 0.79)
         : w.fall
@@ -762,6 +823,18 @@ function frame(now) {
   if (w.ending > 1.1 || (!w.reel && w.collapse >= 14.65)) terminate();
 }
 export async function boot(context, shouldPause) {
+  // Start the bedroom download while the geometry loads. On the title page
+  // this module has not been imported and nothing has been fetched.
+  Audio04.create(context, w.volumes)
+    .then((a) => {
+      if (closed) return a.dispose();
+      sound = a;
+      if (live) sound.pause(!active());
+    })
+    .catch((error) => {
+      context?.close().catch(() => {});
+      console.warn("The Quiet North will continue without sound", error);
+    });
   try {
     const meter = $("load-meter");
     stage = await loadNorth(
@@ -804,19 +877,10 @@ export async function boot(context, shouldPause) {
   w.directed = true;
   BorealCut.begin(w, "wake");
   screening.prepare();
-  Audio04.create(context, w.volumes)
-    .then((a) => {
-      if (closed) return a.dispose();
-      sound = a;
-      sound.pause(!active());
-    })
-    .catch((error) => {
-      context?.close().catch(() => {});
-      console.warn("The Quiet North will continue without sound", error);
-    });
   if (shouldPause()) {
     pause(true);
   } else {
+    sound?.pause(false);
     canvas.focus({ preventScroll: true });
     schedule();
   }

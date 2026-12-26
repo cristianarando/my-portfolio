@@ -1,3 +1,5 @@
+import { rockOffset, riseToGrip } from "./ice-rescue.js";
+import { advanceSummit, kilonova } from "./timeline.js";
 import { Chase } from "./chase.js";
 import { mixDefaults } from "./mix.js";
 import { Bridge04 } from "./bridge.js";
@@ -39,7 +41,7 @@ import { createWalker } from "./walker.js";
 import { followAcross } from "./double.js";
 
 const QN = (() => {
-  const { sin, cos, hypot, atan2, abs, PI, min, max } = Math;
+  const { sin, cos, hypot, abs, PI, min, max } = Math;
   const ease = (v, t, dt, k) => mix(v, t, 1 - Math.exp(-dt * k));
   function ground(x, y) {
     if (y >= 90 && y <= 108) return Bridge04.height(y);
@@ -144,18 +146,6 @@ const QN = (() => {
     at = (x, y, d = 0) => [x, y, ground(x, y) + d],
     vicinity = (p, x, y, r, c = 0.38) =>
       hypot(p.x - x, p.y - y) < r && p.faces(x, y, c);
-  const clues = {
-    puma: [0.62, 2.51, 2.699],
-    photo: [0.948, 0.063, 1.667],
-  };
-  function lookingAt(p, crouch, [x, y, z]) {
-    const d = hypot(x - p.x, y - p.y);
-    return (
-      d < 3.38 &&
-      p.faces(x, y, 0.976) &&
-      abs(p.pitch - atan2(z - 1.621 + 0.684 * crouch, d)) < 0.167
-    );
-  }
   class World {
     constructor(lang = "en", copy) {
       this.copy = copy;
@@ -166,8 +156,6 @@ const QN = (() => {
         intro: 0,
         curtain: 0,
         drapeStarted: false,
-        pumaInspected: false,
-        pumaTurned: false,
         door: 0,
         doorGoal: 0,
         windowOpen: 0, // Only the curtains move. The pane stays shut.
@@ -268,10 +256,6 @@ const QN = (() => {
         if (vicinity(p, post.x + 0.351, post.y, 1.89, 0.61)) return "phone";
       }
       if (y < 5.1 && x > 0) {
-        // Keep the object under the reticle in focus after a close-up.
-        // The lines are single-use, but the player can check the clues again.
-        if (lookingAt(p, this.crouch, clues.puma)) return "puma";
-        if (y > 0.72 && lookingAt(p, this.crouch, clues.photo)) return "photo";
         if (
           !this.torchOwned &&
           vicinity(p, 0.1, 3.94, 1.14, 0.79) &&
@@ -310,15 +294,6 @@ const QN = (() => {
         p = this.player;
       if (!a) return;
       switch (a) {
-        case "puma":
-          this.pumaInspected = true;
-          this.hand("puma", 2.8);
-          this.say("glassEyes");
-          break;
-        case "photo":
-          this.hand("photo", 2.8);
-          this.say("lakePhoto");
-          break;
         case "phone":
           BorealCut.begin(this, "phone");
           break;
@@ -383,22 +358,6 @@ const QN = (() => {
     }
     room(dt) {
       const p = this.player;
-      if (
-        this.pumaInspected &&
-        !this.doorStarted &&
-        !this.reach &&
-        !p.seated &&
-        !this.gesture
-      ) {
-        // Turn the head once, only behind the viewer. Do not depend on
-        // the field of view, the frame rate, or the state of the torch.
-        if (!this.pumaTurned && !p.faces(clues.puma[0], clues.puma[1], -0.18)) {
-          this.pumaTurned = true;
-          this.fx("wardrobe", [0.61, 2.73, 2.38]);
-          this.caption("rustle");
-        } else if (this.pumaTurned && lookingAt(p, this.crouch, clues.puma))
-          this.say("turned");
-      }
       if (this.reach) {
         this.reach.t += dt;
         this.curtain = clamp(this.reach.t, 0, 3.89);
@@ -422,7 +381,7 @@ const QN = (() => {
         this.closedBehind = true;
         this.fx("lockSlide", [0.01, 4.45, 1.08]);
         this.after(0.355, () => {
-          if (p.y < 14.2) this.say("doorTime");
+          if (p.y < 10.6 || cos(p.yaw) < 0) this.say("doorTime");
         });
       }
       if (this.gesture === "door") {
@@ -557,7 +516,7 @@ const QN = (() => {
           p.x = mix(a.x, this.hole[0] - 0.008, k);
           p.y = mix(a.y, this.hole[1] - 0.457, k);
           p.yaw = p.aim = a.yaw * (1 - k);
-          p.pitch = p.elevation = mix(a.pitch, 0.227, k);
+          p.pitch = p.elevation = mix(a.pitch, 0.081, k);
           return;
         }
         if (this.swim > 1.28) {
@@ -605,12 +564,12 @@ const QN = (() => {
           0.229 * up;
         p.yaw = p.aim = 0.093 * right - 0.199 * left + 0.106 * up;
         p.pitch = p.elevation =
-          0.227 -
-          0.806 * F(0.041, 0.604) +
-          0.106 * F(0.609, 0.816) -
-          0.517 * F(0.844, 1.761) -
-          0.134 * drag +
-          1.041 * up;
+          0.081 -
+          0.779 * F(0.041, 0.604) +
+          0.194 * F(0.609, 0.877) -
+          0.438 * F(0.904, 1.697) -
+          0.122 * drag +
+          0.979 * up;
         return;
       }
       if (
@@ -645,6 +604,7 @@ const QN = (() => {
         this.wet = true;
         this.hole = [p.x, 169];
         this.grabNum = 0;
+        this.lipBreak = null;
         this.nearHole = 0;
         this.deadline = null;
         this.fx("splash");
@@ -659,10 +619,11 @@ const QN = (() => {
     }
     miss() {
       if (!this.grabNum) {
+        this.lipBreak = { at: this.time, lifted: !!this.haul };
         this.grabNum = 1;
         this.fx("crack");
         this.deadline = this.time + 4.25;
-        this.hole[0] += 0.37;
+        this.hole[0] += rockOffset;
         this.caption("rock");
       } else this.fail("lake");
     }
@@ -695,10 +656,9 @@ const QN = (() => {
         this.after(0.58, () => this.fx("skidWet"));
         this.after(0.944, () => this.fx("grab"));
         this.after(1.434, () => this.fx("skidWet"));
-        this.after(1.736, () => this.fx("cough"));
+        this.after(0.997, () => this.fx("cough"));
         this.after(2.322, () => this.fx("cloth"));
-        this.after(2.643, () => this.fx("coughLow"));
-        this.after(3.359, () => this.fx("breath"));
+        this.after(4.16, () => this.say("outOfIce"));
       });
     }
     // A single dark exit shot serves both lamp states. Tuck the prop
@@ -865,6 +825,7 @@ const QN = (() => {
         grabWait: false,
         knee: 0,
         haul: null,
+        lipBreak: null,
         tookBreath: false,
       });
       this.hand("", 0);
@@ -917,28 +878,6 @@ const QN = (() => {
       const p = this.player,
         e = p.eye(this.time, this.reduced);
       e.z -= 0.684 * this.crouch;
-      if (
-        (this.gesture === "puma" || this.gesture === "photo") &&
-        !this.reduced
-      ) {
-        const r =
-          range(0, 0.76, this.gestureT) * (1 - range(2, 2.8, this.gestureT));
-        const [cx, cy, z] = clues[this.gesture];
-        const x = cx - e.x,
-          y = cy - e.y,
-          d = hypot(x, y);
-        e.yaw += short(atan2(x, y) - e.yaw) * r;
-        e.pitch = mix(e.pitch, atan2(z - e.z, d), r);
-        e.zoom = mix(
-          1,
-          clamp(
-            (this.gesture === "puma" ? 1.39 : 1.14) * hypot(d, z - e.z),
-            1,
-            4.2,
-          ),
-          r,
-        );
-      }
       if (this.gesture === "heel") {
         const r =
           range(0, 0.98, this.gestureT) *
@@ -958,8 +897,7 @@ const QN = (() => {
             1.46 * this.nearHole,
           fall,
         );
-        if (this.grabWait)
-          e.z = mix(e.z, 1.379, range(0.02, 0.64, this.gestureT));
+        riseToGrip(this, e);
         if (t < 1.18 && !this.reduced) {
           const plunge = range(0.041, 0.456, t) * (1 - range(0.487, 1.106, t));
           e.pitch = mix(e.pitch, -1.007, plunge) + 0.081 * sin(t * 15) * plunge;
@@ -974,7 +912,7 @@ const QN = (() => {
         const cough = (at, k) =>
           t < at ? 0 : k * sin((t - at) * 21.17) * Math.exp(-(t - at) * 6.61);
         const surge =
-          cough(1.823, 0.151) + cough(2.114, 0.119) + cough(2.697, 0.084);
+          cough(1.83, 0.116) + cough(2.91, 0.061) + cough(3.24, 0.104);
         e.z =
           1.379 +
           0.524 * F(0.024, 0.593) -
@@ -983,6 +921,7 @@ const QN = (() => {
           0.081 * F(1.297, 1.642) +
           0.273 * F(1.71, 2.819) +
           0.907 * F(2.91, 4.062);
+        riseToGrip(this, e);
         if (!this.reduced) {
           e.pitch -= surge;
           e.z -= 0.714 * surge;
@@ -1077,16 +1016,16 @@ const QN = (() => {
           return;
         }
         // One continuous head turn towards the event. Mouse input remains
-        // additive, so the player can keep watching the terrain break away.
+        // additive, so the player can look away at any time.
         const p = this.player,
-          delta = short(-0.128 - p.aim);
+          delta = short(kilonova.yaw - p.aim);
         this.turnNorth = {
           yaw: delta,
-          pitch: 0.154 - p.elevation,
+          pitch: kilonova.pitch - p.elevation,
           duration: clamp(0.72 + 0.35 * abs(delta), 0.76, 1.88),
         };
+        this.changing?.("moon");
         this.collapse = 0;
-        this.fx("breath");
       } else this.ending = 0.001;
     }
     step(dt, keys = none) {
@@ -1102,7 +1041,7 @@ const QN = (() => {
       }
       if (this.collapse >= 0) {
         const prev = this.collapse;
-        this.collapse = min(14.8, this.collapse + dt);
+        advanceSummit(this, min(14.8, prev + dt));
         if (this.turnNorth && prev < this.turnNorth.duration) {
           const { duration, yaw, pitch } = this.turnNorth,
             du = range(0, duration, this.collapse) - range(0, duration, prev);
@@ -1113,9 +1052,6 @@ const QN = (() => {
             1.31,
           );
         }
-        if (prev < 3.14 && this.collapse >= 3.14) this.fx("comet");
-        if (prev < 4.27 && this.collapse >= 4.27) this.say("comet");
-        if (prev < 5.21 && this.collapse >= 5.21) this.fx("tidal");
       }
       const p = this.player,
         y = p.y,
@@ -1152,17 +1088,9 @@ const QN = (() => {
         this.grabWait ||
         (this.knee > 0 && this.knee < 4.08) ||
         (this.swim && this.swim < 1.26) ||
-        [
-          "grab",
-          "torch",
-          "door",
-          "box",
-          "knock",
-          "heel",
-          "pickup",
-          "puma",
-          "photo",
-        ].includes(this.gesture);
+        ["grab", "torch", "door", "box", "knock", "heel", "pickup"].includes(
+          this.gesture,
+        );
       p.slow = !!(low || this.swim || this.top || this.hall.ads > 0.22);
       p.rate = this.swim
         ? 1.64
@@ -1185,6 +1113,14 @@ const QN = (() => {
         p.x =
           trail(p.y) + (p.x - trail(p.y)) * ((405 - p.y) / remaining) ** 1.45;
       }
+      if (
+        this.closedBehind &&
+        p.y > 12.2 &&
+        p.y < 25 &&
+        cos(p.yaw) > 0.52 &&
+        p.pitch > -0.37
+      )
+        this.say("onePath");
       if (this.bridge.repaired && p.y < 89.4 && y >= 89.4) this.back = true;
       if (y < 89 || p.y < 89) {
         if (y < 14 || this.door > 0.001) this.room(dt);
@@ -1244,6 +1180,14 @@ const QN = (() => {
         if (!this.line.swept && this.time - this.breathing > 0.93)
           this.say("quiet");
       }
+      if (
+        p.y > 388 &&
+        p.y < 404.95 &&
+        p.y > y &&
+        !this.line.hunt &&
+        this.collapse < 0
+      )
+        this.say("trailEnd");
       if (this.top && this.collapse < 0) {
         this.stillTime = (this.stillTime || 0) + dt;
         if (this.stillTime > 5) this.say("waiting");

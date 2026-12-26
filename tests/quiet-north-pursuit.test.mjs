@@ -107,6 +107,69 @@ test("A held sight line can be baited with an empty magazine, but a tap cannot t
     }
 });
 
+test("The Photographer plants, sprints down a fixed lane and recovers before he can strike", () => {
+  for (const hz of [30, 60, 120]) {
+    const { g, p, tick, reset, sounds, set, until } = rehearsal(0, hz);
+    reset(8);
+    g.nextPhoto = 3;
+    tick();
+    assert(g.sprint && counter(g, "wrist"));
+    assert.deepEqual(sounds, ["dragHeel"]);
+    const { dx, dy } = g.sprint;
+    for (let i = 0; i < Math.floor(0.18 * hz); i++) tick();
+    assert.equal(g.y, 10);
+    assert(g.sprint.lean > 0.8);
+    p.x = -3;
+    until(() => !g.sprint);
+    assert(Math.abs(g.x - dx) < 1e-6 && Math.abs(g.y - 10 - dy) < 1e-6);
+    assert(dx > 0.5 && dy > 3.5);
+    assert(g.rest && !g.attack && !set.hits);
+    assert.deepEqual(sounds, ["dragHeel", "stride", "stride"]);
+    until(() => !g.rest);
+    assert(!g.sprint);
+    // A second charge across the carpet switches sides.
+    p.x = g.x;
+    p.y = 19.95;
+    g.nextPhoto = 6;
+    g.enraged = true;
+    until(() => !!g.sprint);
+    assert(g.sprint.dx < 0 && g.sprint.dy > dy);
+    cancelMove(g, 0.94);
+    assert(!g.sprint && !counter(g, "wrist"));
+    assert(g.stagger >= 0.94);
+  }
+});
+
+test("A sprint respects cover, moving obstacles, camera preparation and Assist", () => {
+  for (const hz of [30, 60, 120]) {
+    const quiet = rehearsal(0, hz, true);
+    quiet.reset(8);
+    assert.equal(quiet.tick(), false);
+    const { g, reset, set, tick, until, p } = rehearsal(0, hz);
+    reset(8);
+    g.nextPhoto = 0.8;
+    assert.equal(tick(), false);
+    g.nextPhoto = 3;
+    set.clear = (_x, _y, _u, _v, r) => r < 0.25;
+    assert.equal(tick(), false);
+    assert(!g.sprint);
+    set.clear = () => true;
+    until(() => !!g.sprint);
+    set.open = (_x, y) => y < 11.45;
+    until(() => !g.sprint);
+    assert(g.y >= 11.35 && g.y < 11.45);
+    assert.equal(set.hits, 0);
+    set.open = () => true;
+    g.nextPhoto = 7;
+    until(() => !!g.sprint);
+    p.x = g.x + g.sprint.dx * 0.5;
+    p.y = g.y + g.sprint.dy * 0.5;
+    until(() => !g.sprint);
+    assert(g.y < p.y && Math.hypot(p.x - g.x, p.y - g.y) >= 0.69);
+    assert.equal(set.hits, 0);
+  }
+});
+
 test("A rush makes the photographer back away only when there is room", () => {
   for (const free of [false, true]) {
     const { g, p, set, reset, tick, until } = rehearsal(0);
@@ -210,6 +273,46 @@ test("Two real retreats change the photographer's approach. Sliding across the c
       tick();
       assert(g.attack && g.backSteps === 0 && g.wind === 0.72);
     } else assert(stopped && g.attack);
+  }
+});
+
+test("The pianist can leap down a clear lane, with a locked bearing and a hittable landing", () => {
+  for (const hz of [30, 60, 120]) {
+    for (const sidestep of [false, true]) {
+      const { g, p, reset, tick, until, sounds, set } = rehearsal(1, hz);
+      reset(4.85);
+      assert(tick());
+      assert(g.drive > 3.7 && g.flight < 0.34);
+      until(() => g.attack >= g.lock);
+      assert.deepEqual(
+        sounds.filter((s) => ["palmTap", "keyStop"].includes(s)),
+        ["palmTap", "palmTap", "keyStop"],
+      );
+      assert(counter(g, "glove"));
+      if (sidestep) p.x += 1.5;
+      until(() => g.attack > g.wind + g.flight);
+      assert.equal(set.hits, sidestep ? 0 : 1);
+      assert.equal(g.x, 0);
+      assert(Math.abs(p.y - g.y - 1.02) < 0.01);
+      assert(NightShift.pose(g).headY < p.y - 0.21);
+    }
+    const assisted = rehearsal(1, hz, true);
+    assisted.reset(4.85);
+    assert.equal(assisted.tick(), false);
+    assert.equal(assisted.g.attack, 0);
+    const blocked = rehearsal(1, hz);
+    blocked.reset(4.85);
+    blocked.set.clear = (x, y, tx, ty, radius) => !radius;
+    assert.equal(blocked.tick(), false);
+    assert.equal(blocked.g.attack, 0);
+    blocked.set.clear = () => true;
+    blocked.tick();
+    blocked.until(() => blocked.g.attack >= blocked.g.lock);
+    // A new obstruction narrower than a frame of travel cannot be skipped.
+    blocked.set.open = (x, y) => y < 11.73 || y > 11.85;
+    blocked.until(() => blocked.g.attack >= blocked.g.wind + blocked.g.flight);
+    assert(blocked.g.blocked && blocked.g.y < 11.73);
+    assert.equal(blocked.set.hits, 0);
   }
 });
 

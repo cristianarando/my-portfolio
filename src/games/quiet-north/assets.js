@@ -11,6 +11,7 @@ import bark from "./assets/bark.webp?url";
 import massif from "./assets/massif.webp?url";
 import fleece from "./assets/fleece.webp?url";
 import puma from "./assets/puma.webp?url";
+import wetPalm from "./assets/wet-palm.webp?url";
 import frozenPalm from "./assets/frozen-palm.webp?url";
 import photograph from "./assets/print.webp?url";
 import bough from "./assets/bough.webp?url";
@@ -20,6 +21,7 @@ export const assets = {
   range,
   hand,
   frozenPalm,
+  wetPalm,
   occlusion,
   guests: { mesh, maps: [boreal] },
   surface: [
@@ -35,9 +37,8 @@ export const assets = {
   ],
 };
 
-// Only the Photographer uses this close-up. The hand shader can keep its
-// procedural skin if the optional map is late or fails to load.
-export function gateSkin(loader, renderer) {
+// Keep the procedural material if an optional close-up is late or unavailable.
+export function handSkin(loader, renderer, url) {
   const skin = { value: null };
   let requested = false;
   let released = false;
@@ -46,7 +47,7 @@ export function gateSkin(loader, renderer) {
     prepare() {
       if (requested || released) return;
       requested = true;
-      loader.load(assets.frozenPalm, (texture) => {
+      loader.load(url, (texture) => {
         if (released) {
           texture.dispose();
           return;

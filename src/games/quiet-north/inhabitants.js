@@ -650,6 +650,7 @@ const Inhabitants = (() => {
         landmark(head, headAt);
         if (i === 0) {
           landmark(bulb, bulbAt);
+          g.bulb = bulbAt;
           u.reflector.value.fromArray(bulbAt).add(root.position);
         }
         if (i < 2) {
@@ -707,9 +708,15 @@ const Inhabitants = (() => {
         const exposure =
           ramp(g.attack, 0, g.lock) *
           (1 - ramp(g.attack, g.wind, g.wind + 0.24));
+        const plate = w.reel
+          ? 0
+          : 0.72 * (g.charge || 0) ** 2 +
+            2.41 * (1 - ramp(w.time - (g.firedAt ?? -10), 0, 0.205));
         u.signal.value =
           g.signal ??
-          (poseLight + exposure * (w.flashes ? 0.22 : 0.88)) *
+          (poseLight +
+            exposure * (w.flashes ? 0.22 : 0.88) +
+            plate * (w.flashes ? 0.042 : 1)) *
             (1 - u.dissolve.value);
         if (i === 0 && g.exitTime != null) {
           const p = u.reflector.value;

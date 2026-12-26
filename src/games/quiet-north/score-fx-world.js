@@ -13,54 +13,10 @@ export function playWorldEffect(score, name, pan, t, tone, air) {
       }
       break;
     }
-    case "comet":
-      score.rush(
-        t,
-        2.46,
-        0.194,
-        [
-          [0, -0.82],
-          [1.51, -0.34],
-          [2.34, 0.17],
-        ],
-        201,
-        3907,
-        0.99,
-        1.52,
-        1.97,
-      );
-      score.tone(
-        t,
-        2.2,
-        [
-          [0, 286],
-          [1.6, 992],
-          [2.17, 53],
-        ],
-        0.024,
-        [
-          [0, -0.71],
-          [1.98, 0.05],
-        ],
-        "glass",
-        1.3,
-        1.81,
-        score.effects,
-      );
-      break;
-    case "tidal":
-      tone(
-        0,
-        3.1,
-        [
-          [0, 103],
-          [0.46, 59],
-          [3.09, 29],
-        ],
-        0.127,
-        "bow",
-      );
-      air(0.054, 2.13, 0.211, 431, 61, 0.759, pan, 0.021);
+    case "kilonova":
+      // A quiet pressure wave if the stereo tail isn't available.
+      air(2.68, 6.48, 0.145, 126, 71, 0.8, 0, 0.72);
+      air(3.12, 6.91, 0.057, 312, 2186, 1.22, -0.14, 1.87);
       break;
     case "rockslide":
       score.rush(
@@ -179,7 +135,7 @@ export function playWorldEffect(score, name, pan, t, tone, air) {
       score.rush(
         t,
         1.021,
-        0.196,
+        0.081,
         [
           [0, 0.18],
           [0.45, -0.196],
@@ -191,7 +147,7 @@ export function playWorldEffect(score, name, pan, t, tone, air) {
         0.034,
         0.61,
       );
-      air(0.106, 0.871, 0.105, 1029, 1958, 2.047);
+      air(0.106, 0.871, 0.056, 1029, 1958, 2.047);
       for (let j = 0; j < 18; j++)
         air(
           0.26 + j * 0.083,
@@ -215,11 +171,6 @@ export function playWorldEffect(score, name, pan, t, tone, air) {
         ],
         0.063,
       );
-      break;
-    case "coughLow":
-      air(0, 0.219, 0.121, 616, 2160, 1.06);
-      air(0.071, 0.318, 0.144, 698, 221, 2.77);
-      air(0.358, 0.425, 0.061, 1106, 1812, 1.54, 0, 0.104);
       break;
     case "breath":
     case "cough":

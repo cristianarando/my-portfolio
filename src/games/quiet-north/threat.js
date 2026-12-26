@@ -66,7 +66,23 @@ export function scoreSection(w, current) {
   if (w.reel?.id === "unlock") return "gate";
   if (w.hall?.crushed || w.hall?.departed || w.player.y >= 214) return "ridge";
   if (w.hall?.kills === 3) return "gate";
-  return w.player.y >= 112 || current === "hotel" ? "hotel" : null;
+  const y = w.player.y;
+  if (y >= 112 || current === "hotel") return "hotel";
+  // Start decoding on the latch. A little distance between the end of
+  // the fade and the release avoids reloading if the player turns around.
+  return (w.doorStarted || y >= 5) && y < (current === "snow" ? 88 : 79)
+    ? "snow"
+    : null;
+}
+
+function snowLevel(w) {
+  if (!w || w.fall || w.ending || w.under) return 0;
+  const { x, y } = w.player;
+  const shot = w.reel;
+  if (shot?.id === "threshold") return shot.t >= 1.81 ? 0.86 : 0;
+  if (y < 5 && x > 0) return 0;
+  const level = shot?.id === "tree" ? 0.38 : shot?.id === "prints" ? 0.62 : 1;
+  return level * (1 - smoothRange(65, 79, y));
 }
 
 // The reveal is a one-shot synchronised to the car. A separate loop starts
@@ -95,8 +111,16 @@ export function threatMusic(ctx, bus, buffer, section) {
     source.loopStart = begin / 1000;
     source.loopEnd = (begin + length) / 1000;
     level.gain.value = 0;
-    filter.type = "lowpass";
-    filter.Q.value = 0.18;
+    // The Passenger's drums carry most of their energy below 180 Hz.
+    // Bring the string attacks up with the same node used for distance
+    // filtering elsewhere, keeping the low end out of the limiter.
+    if (name === "pursuit") {
+      filter.type = "highshelf";
+      filter.gain.value = 8.5;
+    } else {
+      filter.type = "lowpass";
+      filter.Q.value = 0.18;
+    }
     source.connect(filter).connect(level).connect(bus);
     const track = { source, level, filter };
     playing.set(name, track);
@@ -147,8 +171,15 @@ export function threatMusic(ctx, bus, buffer, section) {
     arrivalStarted = exitStarted = false;
   }
   return {
-    update(state) {
+    update(state, w) {
       const t = ctx.currentTime;
+      if (cues.firstSnow) {
+        if (w && t < next) return;
+        next = t + 0.095;
+        const gain = snowLevel(w);
+        mix("firstSnow", gain, 16400, 0, 1, gain < 0.7 ? 0.22 : 0.48);
+        return;
+      }
       if (state?.approach == null) arrivalStarted = false;
       if (state?.exit == null) exitStarted = false;
       if (!state && !playing.size) return;
@@ -199,13 +230,15 @@ export function threatMusic(ctx, bus, buffer, section) {
         12500,
         a,
       );
+      // A clean sprint opens a 13–16 m gap. Keep the pulse and upper
+      // strings audible there, with headroom for the last few metres.
       mix(
         "pursuit",
         race
-          ? (0.53 + 0.29 * pressure) *
+          ? (0.7 + 0.15 * pressure) *
               (a == null ? 1 : 0.36 + 0.64 * smoothRange(chaseIn, 11.17, a))
           : 0,
-        2580 + 9900 * pressure,
+        209 - 48 * pressure,
         a == null ? 0 : Math.max(0, a - chaseIn),
       );
     },

@@ -77,6 +77,8 @@ export function createWalker(deps) {
         this.faces(3.01, 0.968, 0.55)
       )
         return "desk";
+      // Aim down at the mattress. The picture and wardrobe above are scenery.
+      if (this.pitch > -0.14) return "";
       if (
         this.x >= 1.8 &&
         this.x < 2.29 &&

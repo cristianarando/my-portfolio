@@ -323,13 +323,13 @@ test("Both floors, three encounters, equipment, cover and exit remain reachable 
         assert.equal(h.mag, 6);
         go(0.56);
         assert.equal(h.mag, 7);
-        assert.equal(h.spare, 27);
+        assert.equal(h.spare, 32);
         at(1.89, 3.71, 0.31);
         assert.notEqual(w.action(), "rounds");
         at(1.89, 3.71, 0.31, -0.43);
         assert.equal(w.action(), "rounds");
         w.use();
-        assert.equal(h.spare, 28);
+        assert.equal(h.spare, 33);
         assert.notEqual(w.action(), "rounds");
         h.spare = h.mag = 0;
         assert(!w.shoot());
@@ -364,13 +364,18 @@ test("Both floors, three encounters, equipment, cover and exit remain reachable 
         assert(w.shoot());
         assert.equal(h.events[1].kind, "head");
         assert(!near.death);
-        for (let k = 0; k < 5 && !near.death; k++) {
+        for (let k = 0; k < 8 && !near.death; k++) {
           go(0.28);
+          if (!h.mag) {
+            assert.equal(h.shots, 7);
+            w.reload();
+            go(1.53);
+          }
           target(near);
           assert(w.shoot());
         }
         assert(near.death);
-        assert.equal(h.shots, easy ? 3 : 5);
+        assert.equal(h.shots, easy ? 3 : 10);
         assert.equal(h.kills, 1);
         assert(has("brassHit"));
         go(0.81);
@@ -396,9 +401,13 @@ test("Both floors, three encounters, equipment, cover and exit remain reachable 
         const { w, h, at, go, target, active, has } = level();
         at(0, 4);
         const g = active(0, 0, 10);
-        target(g);
-        go(0.91, "aim");
+        // Follow the lowered face through his diagonal sprint.
+        for (let k = 0; k < 0.91 * hz; k++) {
+          target(g);
+          go(1 / hz, "aim");
+        }
         assert(g.stagger > 0 && has("burn"));
+        assert.equal(g.sprint, null);
         w.light = false;
         g.x = 0;
         g.y = 5.27;
@@ -475,8 +484,8 @@ test("Both floors, three encounters, equipment, cover and exit remain reachable 
           for (let j = 0; j < 17 && !g.death; j++) {
             if (!h.mag) {
               w.reload();
-              // Use the reload to open up space instead of absorbing a third hit.
-              if (j > 0 && i === 2 && !easy) {
+              // Back off during the Photographer's and the Well's first reload.
+              if (j > 0 && i !== 1 && !easy) {
                 go(0.79, "KeyS", "ShiftLeft");
                 go(0.74);
               } else go(1.53);
@@ -499,7 +508,7 @@ test("Both floors, three encounters, equipment, cover and exit remain reachable 
               }),
             );
             go(0.27);
-            if (!easy && i > 0 && j === 6)
+            if (!easy && j === 6)
               assert(!g.death, "a fresh magazine is required");
           }
           assert(g.death);
@@ -507,10 +516,14 @@ test("Both floors, three encounters, equipment, cover and exit remain reachable 
           assert.equal(h.gate, 0);
           go(0.65);
           assert(has("bell" + i));
+          if (i < 2 && h.mag < 7) {
+            w.reload();
+            go(1.53);
+          }
         }
         go(3.6);
         assert.equal(h.gate, 0);
-        assert(spoken.includes("firstBell") && spoken.includes("threeKeys"));
+        assert(spoken.includes("horrorGames") && spoken.includes("threeKeys"));
         at(0, 18.5, Math.PI);
         assert.notEqual(w.action(), "unlock");
         at(0, 18.5, 0, -0.15);
@@ -783,7 +796,8 @@ function run({
     assert(w.eye().z < 2.19 && w.eye().z > 1.455);
     hold(3.03);
     assert(!w.gesture && p.y > 170 && w.eye().z > 2.947);
-    for (const id of ["cough", "coughLow", "shatterLip", "skidWet", "surface"])
+    assert.equal(clips("cough").length, 1);
+    for (const id of ["shatterLip", "skidWet", "surface"])
       assert(clips(id).length, id);
   } else {
     until(() => p.x < -6, 7, "KeyA");
@@ -844,14 +858,16 @@ function run({
   fireAt(0);
   assert(w.hall.kills === 1);
   w.reload();
-  hold(1.61);
+  hold(6);
+  for (const id of ["horrorGames", "actuallyHere"])
+    assert.equal(voices(id).length, 1);
   move(0, 6.58);
   move(-5.04, 6.58);
   move(-7.31, 6.58);
   until(() => w.hall.guards[1].x > -13.3, 14);
   const heavy = w.hall.guards[1];
   until(
-    () => Math.hypot(heavy.x + QN.hallX - p.x, heavy.y + QN.hallY - p.y) < 4.15,
+    () => Math.hypot(heavy.x + QN.hallX - p.x, heavy.y + QN.hallY - p.y) < 6.8,
     18,
   );
   fireAt(1);
@@ -924,13 +940,17 @@ function run({
   assert.equal(voices("shoreWet").length, wet ? 1 : 0);
   assert.equal(voices("shoreDry").length, wet ? 0 : 1);
   assert.equal(voices("quiet").length, 1);
+  assert.equal(voices("outOfIce").length, wet ? 1 : 0);
+  assert.equal(voices("trailEnd").length, 1);
   for (const v of spoken) assert(copy.lines[v.id]?.trim(), v.id);
   w.finish();
   hold(14);
   near(w.collapse, 14, 0.017);
-  assert.equal(voices("comet").length, 1);
-  assert.equal(clips("comet").length, 1);
-  assert.equal(clips("tidal").length, 1);
+  assert.equal(clips("kilonova").length, 1);
+  assert.equal(
+    voices("comet").length + clips("comet").length + clips("tidal").length,
+    0,
+  );
   assert.deepEqual(errors, retry ? ["bridge", ...(wet ? ["lake"] : [])] : []);
 }
 test(

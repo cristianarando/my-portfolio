@@ -5,6 +5,7 @@ import * as T from "three";
 import { Body04 as B } from "../src/games/quiet-north/body.js";
 import { NightShift as sim } from "../src/games/quiet-north/hotel.js";
 import { QN } from "../src/games/quiet-north/world.js";
+import { afterimage } from "../src/games/quiet-north/photograph.js";
 test("Only the flashlight grip is hidden across aspect ratios, actions, reloads and continuous turns", () => {
   const s = new T.Scene(),
     c = new T.PerspectiveCamera(56, 16 / 9, 0.023, 350);
@@ -24,9 +25,16 @@ test("Only the flashlight grip is hidden across aspect ratios, actions, reloads 
   assert(b.hands.every((h) => h.z < c.position.z - 0.3));
   assert(b.mesh.layers.isEnabled(0) && b.mesh.layers.isEnabled(1));
   const zs = b.hands.map((h) => h.z);
-  w.collapse = 9;
-  b.update(w);
-  assert(b.hands.every((h, i) => Number.isFinite(h.z) && h.z > zs[i]));
+  // Watching the kilonova leaves both hands at rest below the sightline.
+  for (const t of [3.48, 9, 10.8, 13.9]) {
+    w.collapse = t;
+    b.update(w);
+    assert(
+      b.hands.every(
+        (h, i) => Number.isFinite(h.z) && Math.abs(h.z - zs[i]) < 0.01,
+      ),
+    );
+  }
   for (const g of "curtain point cable knock swim grab knee pickup door torch signal".split(
     " ",
   )) {
@@ -345,7 +353,7 @@ test("All three keys, the Photographer's return and the fall through the gate sh
       );
       assert.ok(h.guards.every((g) => g.hp === 0 && g.death > 0));
       assert.equal(h.kills, 3);
-      assert.deepEqual(lines, ["disarmed"]);
+      assert.deepEqual(lines, ["blindedAgain"]);
       const order = [
         "drawAgain",
         "shutter",
@@ -356,6 +364,7 @@ test("All three keys, the Photographer's return and the fall through the gate sh
         "walnut",
         "clink",
         "lensRage",
+        "shutter",
         "lensPain",
         "gateStop",
         "plateDrop",
@@ -383,6 +392,48 @@ test("All three keys, the Photographer's return and the fall through the gate sh
     }
 });
 
+test("The last negative clears before the grille lands and respects Reduced flashes", () => {
+  for (const hz of [30, 60, 120])
+    for (const flashes of [false, true]) {
+      const w = arriveAtGate();
+      w.flashes = flashes;
+      const voice = [];
+      w.play = (id) => voice.push(id);
+      sim.use(w, "unlock");
+      let first = 0,
+        end = 0,
+        peak = 0,
+        previous = 1;
+      while (w.reel) {
+        w.step(1 / hz);
+        const t = w.reel?.t ?? 16;
+        const light = afterimage(w);
+        if (light > 0) {
+          assert(
+            !flashes &&
+              w.hall.disarmed &&
+              w.hall.guards[0].death &&
+              w.hall.photo.memory,
+          );
+          if (!first) first = t;
+          end = t;
+          peak = Math.max(peak, light);
+          assert(light <= previous);
+          previous = light;
+        }
+        if (t >= 10.4) assert.equal(light, 0);
+      }
+      if (flashes) assert.equal(peak, 0);
+      else {
+        assert(Math.abs(first - 9.48) < 1 / hz);
+        assert(Math.abs(end - 10.34) < 1 / hz);
+        assert.equal(peak, 1);
+      }
+      assert.equal(w.hall.photo, null);
+      assert.deepEqual(voice, [flashes ? "disarmed" : "blindedAgain"]);
+    }
+});
+
 test("Skipping before or after the throw preserves the closed gate, the corpse and the trail", () => {
   for (const mark of [
     -1, 1.2, 5.99, 6.65, 7.4, 7.9, 9.5, 10.5, 11.72, 13.01, 15.1,
@@ -398,7 +449,9 @@ test("Skipping before or after the throw preserves the closed gate, the corpse a
     assert.ok(h.picked && h.disarmed && h.unlocked && h.crushed && !w.gesture);
     assert.equal(h.gate, 0);
     assert.equal(h.returning.exitTime, BorealCut.seconds.unlock);
-    assert.deepEqual(lines, ["disarmed"]);
+    const reaction = mark >= 12.662 ? "blindedAgain" : "disarmed";
+    assert.deepEqual(lines, [reaction]);
+    assert.equal(h.photo, null);
     assert.equal(sim.crossing(w.player, h, 0, 20.8), false);
     const back = new Set(["KeyS"]),
       forward = new Set(["KeyW"]);
@@ -417,8 +470,8 @@ test("Skipping before or after the throw preserves the closed gate, the corpse a
     assert.equal(w.reel, null);
     assert.ok(w.player.y > 216.2);
     assert.deepEqual(
-      lines.filter((l) => l === "disarmed"),
-      ["disarmed"],
+      lines.filter((l) => l === "disarmed" || l === "blindedAgain"),
+      [reaction],
     );
   }
 });

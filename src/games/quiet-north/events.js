@@ -185,9 +185,10 @@ export function eventBank(ctx, buffer, play, route) {
     }
     const flight = name === "fling" && w?.reel?.id === "unlock";
     if (w?.reel?.id === "unlock") {
+      if (name === "shutter" && w.reel.t > 9) gain *= 1.26;
       if (name === "gateStop" && w.reel.t < 6) gain *= 0.56;
       if (name === "gateStop" && w.reel.t > 10) rate = 0.748;
-      if (name === "dragIron") gain *= 0.735;
+      if (name === "dragIron") gain *= 0.61;
       if (name === "vaultDrop") gain *= 0.827;
     }
     if (name === "keyRing") rate = 0.89 + 0.18 * random();

@@ -17,20 +17,13 @@ export function createSkyMesh(THREE, U) {
       side: THREE.BackSide,
       depthWrite: false,
       vertexShader: `varying vec3 ray;void main(){ray=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-      fragmentShader: ` uniform float tm,squall,halo,zenith,totality,maw;uniform sampler2D skyMap,windMap;varying vec3 ray;
+      fragmentShader: ` uniform float tm,squall,halo,zenith;uniform sampler2D skyMap,windMap;varying vec3 ray;
     void main(){vec3 n=normalize(ray);
     vec2 uv=vec2(.5+atan(n.x,n.y)/6.2831853,(.11+asin(n.z))/1.62);
     float aurora=smoothstep(.15,.44,n.z)*smoothstep(.02,.13,length(vec2(n.x+.11,n.z-.309)));
     uv.x+=aurora*(.0021*sin(tm*.45+uv.y*6.)-.006*sin(tm*.157));
     uv.y+=aurora*.0045*sin(uv.x*51.-tm*.18);
     vec3 axis=normalize(vec3(-.11,.944,.31));
-    if(totality>0.){
-      float r=length(n-axis);
-      float spin=totality*(.35+maw*3.)*exp(-r*2.3);
-      vec3 fl=n-axis*dot(n,axis);
-      vec3 swirl=normalize(n+fl*(cos(spin)-1.)+cross(axis,fl)*sin(spin));
-      uv+=vec2((atan(swirl.x,swirl.y)-atan(n.x,n.y))/6.2831853,(asin(clamp(swirl.z,-1.,1.))-asin(clamp(n.z,-1.,1.)))/1.62);
-    }
     vec3 c=texture2D(skyMap,uv).rgb;
     c*=.83+.148*sin(tm*.53+uv.x*22.);
     float wave=.5+.5*sin(uv.x*74.+tm*.092+.76*sin(uv.x*154.+tm*.051));
@@ -52,34 +45,10 @@ export function createSkyMesh(THREE, U) {
     c=mix(c,nightCloud,squall*squall*.74);
     c+=vec3(.036,.093,.098)*polar*halo*(1.-.6*stratus);
     c*=mix(vec3(.33,.253,.342),vec3(.82,.76,.86),zenith*.69);
-    // A small ice halo centred on the moon, muted under cloud and gone at totality.
-    float gauze=(1.-.84*overcast)*(1.-smoothstep(.0,.26,totality));
+    // A small ice halo centred on the moon, muted under cloud.
+    float gauze=(1.-.84*overcast);
     c+=vec3(.134,.169,.211)*exp(-29.*length(n-axis))*gauze;
     c*=1.+vec3(.13,.24,.19)*aurora*gauze;
-    if(totality>.0001){
-      // A dark disc grows over the moon. The corona follows magnetic field lines.
-      vec3 pole=normalize(vec3(-.11,.944,.31));
-      vec3 cross1=normalize(cross(pole,vec3(0.,0.,1.)));
-      vec2 r=vec2(dot(n,cross1),dot(n,cross(cross1,pole)));
-      float d=length(n-pole);
-      float a=atan(r.y,r.x);
-      float sun=.026+.068*totality+maw*.98;
-      float lensWarp=atan(r.y,r.x)+1.47*log(max(.001,d-sun+.064))-.31*tm;
-      float lightArc=texture2D(windMap,vec2(.21*cos(lensWarp),.17*sin(lensWarp))+vec2(d*.4,tm*.013)).r;
-      c+=vec3(.14,.21,.23)*totality*exp(-abs(d-sun)*8.)*smoothstep(.37,.81,lightArc);
-      float roil=.46+.54*texture2D(windMap,vec2(.049*cos(a),.049*sin(a))+vec2(tm*.0081,d*.14)).r;
-      float fray=texture2D(windMap,vec2(.26*cos(a),.26*sin(a))+tm*.002).r;
-      float strands=.77+.23*sin(39.*a+4.7*roil+d*22.-tm*.39);
-      float limb=abs(d-sun-.0029*roil);
-      float edge=exp(-limb*236.)*(.58+.8*fray);
-      float flare=exp(-limb*(12.+21.*(1.-fray)))*roil*roil*strands;
-      vec3 glow=mix(vec3(.073,.31,.49),vec3(.754,.806,.93),smoothstep(.07,.117,sun));
-      c*=1.-totality*vec3(.52,.83,.7);
-      c+=totality*(vec3(1.04,1.21,1.32)*edge+glow*flare+.041*glow*exp(-4.*limb));
-      c+=totality*vec3(.69,.84,.98)*exp(-170.*abs(r.y+.002)-7.*abs(r.x)) * max(0.,dot(n,pole));
-      c=mix(c,vec3(.0011,.002,.006),totality*(1.-smoothstep(sun-.003,sun,d)));
-    }
-
     gl_FragColor=vec4(c,1.);}`,
     }),
   );
@@ -93,8 +62,8 @@ export function createWorldMaterial(THREE, U) {
     uniforms: U,
     vertexShader: `
     attribute vec4 paint;
-    uniform float tm,squall,sink,leaving,depress; varying float twinRidge;uniform vec3 summitEye;
-    varying vec3 world,N,albedo,objectCoord; varying float kind; varying float lifted;
+    uniform float tm,squall,leaving,depress; varying float twinRidge;
+    varying vec3 world,N,albedo,objectCoord; varying float kind;
     void main(){
       mat4 transform=modelMatrix;
       #ifdef USE_INSTANCING
@@ -127,31 +96,13 @@ export function createWorldMaterial(THREE, U) {
           world.z+=(paint.g*255.-105.)*.00034235*depression;
           objectCoord.z=world.z;
       }
-      lifted=0.;
-       if(sink>0.){
-         vec3 rel=world-summitEye;
-         float radius=length(rel);
-         float ridge=1.-step(.4,abs(paint.a*255.-21.));
-         float nearGround=1.-smoothstep(2.,32.,radius);
-         float crack=sin(.34*world.x+2.*sin(world.y*.17))*.45;
-         float begin=mix(5.5+nearGround*3.35,2.9,ridge)+crack;
-         float u=smoothstep(begin,begin+5.3,sink);
-         if(u>0.){
-           lifted=u;
-           vec3 axis=normalize(vec3(-.11,.944,.31));
-           vec3 lateral=rel-axis*dot(rel,axis);
-           float a=u*u*.91;
-           vec3 arc=cos(a)*lateral+sin(a)*cross(axis,lateral);
-           world=summitEye+mix(dot(rel,axis),95.,u)*axis+arc*(1.-u);
-         }
-       }
        N=normalize(transpose(inverse(mat3(transform)))*normal);
       albedo=paint.rgb*paint.rgb;kind=paint.a*255.;
       gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
     }`,
     fragmentShader: `
-    varying vec3 world,N,albedo,objectCoord; varying float kind; varying float lifted;
-    varying float twinRidge;  uniform float reverie,sink,maw;uniform float tm,opening,latch,pulse,lcd,notebook,squall,heightBase,zenith,still,halo,iceTime,totality,stress,plunge,hotelPower;
+    varying vec3 world,N,albedo,objectCoord; varying float kind;
+    varying float twinRidge;  uniform float reverie;uniform float tm,opening,latch,pulse,lcd,notebook,squall,heightBase,zenith,still,halo,iceTime,stress,plunge,hotelPower;
     uniform sampler2D slate,powder,bark,iceScene;uniform mat4 iceProjection;uniform float iceWeight;
     uniform vec4 icePatches[2];
     uniform vec2 puncture;
@@ -185,19 +136,6 @@ export function createWorldMaterial(THREE, U) {
         if(p.y>90.&&p.y<108.)discard;
         if(submerged>.5)discard;
         if(break04>.5&&(distance(p.xy,opening04)<1.04||distance(p.xy,impact04)<1.03))discard;
-      }
-      if(sink>0.){
-        float angular=length(-v-normalize(vec3(-.11,.944,.31)));
-        if(angular<.025+.068*totality+.98*maw && (dist>6.||sink>10.)) discard;
-        if(sink>7.1 && tag!=21){
-          // Let the last ground split below the camera, clear before the dive.
-          float dissolve=smoothstep(7.1,9.,sink);
-          if(dissolve>fb(objectCoord.xy*.37+objectCoord.z*.023)*.78)discard;
-        }
-        if(lifted>.13){
-          float cracks=fb(objectCoord.xy*.22+objectCoord.z*.05);
-          if(lifted>.15+.43*cracks)discard;
-        }
       }
       vec3 a=albedo;
       float rim=pow(1.-abs(dot(n,v)),3.);
@@ -456,10 +394,6 @@ export function createWorldMaterial(THREE, U) {
           vec3 facet=mix(vec3(.011,.018,.029),vec3(.132,.215,.3),smoothstep(.28,.81,n.z+.36*(ledges-.5)+.47*(face.b-.5)));
           color=mix(color,facet*(.53+face.b),.72*(1.-haze));
         }
-        if(totality>0.){
-          color*=1.-totality*vec3(.19,.57,.44);
-          color+=vec3(.13,.043,.013)*totality*pow(max(.0,dot(n,vec3(-.2,.69,.69))),4.);
-        }
         if(zenith>.0){
           float basin=smoothstep(3.5,14.1,heightBase-p.z)*zenith;
           vec2 fogUV=v.xy/max(v.z,.042)*.083+vec2(.005*tm,.0);
@@ -488,12 +422,6 @@ export function createWorldMaterial(THREE, U) {
           snow+=vec3(.75,.32,.088)*(pools+.68*doorway)*(.24+.76*hotelPower);
           snow*=.64+.62*texture2D(powder,p.xy*.46).b+.23*noise(p.xy*2.6);
           color=mix(color,snow*occlusion,bank);
-        }
-        if(tag==21&&sink>1.7){
-          float grain=fb(p.xy*.4);
-          float lines=fb(objectCoord.xy*.072+vec2(objectCoord.z*.116,.23*grain));
-          float ink=smoothstep(1.7,6.,sink+grain*1.7-1.65);
-          color=mix(color,vec3(.081,.115,.152)*(.58+.63*lines)*(.50+.52*grain+.29*n.z),.52*ink);
         }
         if(tag==13)color+=vec3(.065,.083,.094)*pow(max(0.,dot(reflect(-v,n),normalize(vec3(.33,-.52,.79)))),22.);
       }else{

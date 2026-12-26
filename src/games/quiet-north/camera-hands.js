@@ -66,7 +66,15 @@ function registerSkin(surface, weights, marks) {
 
 // Palma.blend supplies one fifteen-joint rest pose. The offline negative
 // and the indexed real-time reduction use the same bone weights and UVs.
-function northPalma(T, mesh, limbs, common, buffer, skin) {
+function northPalma(
+  T,
+  mesh,
+  limbs,
+  common,
+  buffer,
+  skin,
+  wetSkin = { value: null },
+) {
   const b = buffer,
     d = new DataView(b);
   const n = d.getUint32(0, true),
@@ -135,7 +143,7 @@ function northPalma(T, mesh, limbs, common, buffer, skin) {
       defines: l === captor ? { CAPTOR: 1 } : {},
       uniforms: {
         jointPose: { value: mats },
-        skin,
+        skin: l === captor ? skin : wetSkin,
         barrel: common.barrel,
         along: common.along,
         beamStrength: common.beamStrength,
@@ -237,6 +245,18 @@ function northPalma(T, mesh, limbs, common, buffer, skin) {
          a=mix(a*.62,chilly,mask*(.62+.34*max(top,nail)));
          a*=.68+.32*smoothstep(-13.,4.,P.z);
          #endif
+         #ifndef CAPTOR
+         // A second registered scan belongs to the visitor. Blend only
+         // across the back of the hand and keep the fingertip pads procedural.
+         float lake=soak*smoothstep(118.,135.,W.y)*(1.-smoothstep(171.,176.,W.y));
+         if(lake>0.){
+           vec3 scanColour=texture2D(skin,scan).rgb;
+           float seen=smoothstep(.12,.28,scanColour.g)*max(top,nail);
+           vec3 live=scanColour*scanColour*vec3(.84,.91,1.1);
+           a=mix(a,live,seen*.85*lake);
+           a*=1.-.13*crimp-.061*web-.046*vein;
+         }
+         #endif
          float rough=mix(.12,.033,nail)*sharp;
          n=normalize(n+rough*vec3(pore,f(uv*.99)-.5,f(uv*1.31)-.5)
              +vec3(.046*relief*top,.17*crease,.052*vein));
@@ -257,6 +277,18 @@ function northPalma(T, mesh, limbs, common, buffer, skin) {
          c+=sky*(.08+.24*soak)*pow(max(.0,dot(n,normalize(v+wall))),21.)*top*(.6+soft);
          c+=sky*(screen*(.022+nail*.063+soak*.036)+rim*(.013+.023*wrap));
          c+=panel*indoors*gloss*vec3(.063,.069,.071)*(.6+nail*2.3)+line*vec3(.014,.022,.026);
+         #ifndef CAPTOR
+         if(lake>0.){
+           float beads=smoothstep(.58,.92,f(uv*.48)+pore*.43)*sharp;
+           float blue=.24+.76*max(.0,dot(n,normalize(vec3(-.41,-.16,.9))));
+           float rimLight=pow(1.-clamp(dot(n,v),0.,1.),2.);
+           float water=pow(max(.0,dot(n,normalize(v+normalize(vec3(.17,.73,.86))))),39.);
+           vec3 bounceIce=vec3(.204,.458,.796)*(.16+.76*blue);
+           vec3 lantern=vec3(.216,.112,.06)*wrap*(.34+.66*top);
+           c+=a*(bounceIce+lantern)*lake;
+           c+=vec3(.23,.34,.48)*lake*(water*(.46+nail*.21)+.148*rimLight+.19*beads+.076*blue);
+         }
+         #endif
          c*=mix(1.,.68+.32*smoothstep(-.42,.77,n.z),indoors);
          c*=.675+.325*smoothstep(-7.,27.,P.y);
          // Contact occlusion between curled fingers and the ribbed grip.

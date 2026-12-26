@@ -1,3 +1,4 @@
+import { advanceSummit, kilonova } from "./timeline.js";
 import { QN } from "./world.js";
 import { Chase } from "./chase.js";
 import { NightShift } from "./hotel.js";
@@ -247,7 +248,7 @@ function tram(ctx) {
     9.836,
     10.285,
   );
-  say(10.751, "escape");
+  fx(10.751, "huntedBreath");
 }
 
 function runout(ctx) {
@@ -326,40 +327,20 @@ function runout(ctx) {
   fx(1.791, "passengerCry", [creature.x, creature.y, creature.z]);
   fx(Chase.impact - 0.12, "impactIce");
   fx(Chase.impact, "cornice");
-  fx(4.271, "breath");
   fx(5.453, "cloth");
   beat(0.181, 0.564, 1.133, 5.73, 6.861);
   say(4.776, "survived");
 }
 
-function moon(ctx) {
-  const {
-    w,
-    r,
-    t,
-    p,
-    h,
-    g,
-    view,
-    cue,
-    pos,
-    fx,
-    say,
-    F,
-    on,
-    beat,
-    frame,
-    setTarget,
-  } = ctx;
-  pos(r.a[0], 405, r.a[2], r.a[3]);
-  w.collapse = t;
-  view.zoom = 1 + 0.074 * on(0.03, 3.06, 5.33, 7.51);
-  view.roll = 0.008 * on(5.1, 6.1, 7.27, 8.3);
-  view.focus = lerp(40, 0.71, on(8.59, 10.1, 10.59, 11.28));
-  view.stop = 0.004 * on(8.61, 9.84, 10.02, 10.92);
-  fx(3.14, "comet");
-  say(4.27, "comet");
-  fx(5.21, "tidal");
+function moon({ w, r, t, view, pos, F, on }) {
+  const rise = F(0.18, 3.95);
+  const wide = F(9.36, 13.32);
+  const pitch =
+    lerp(r.a[3], kilonova.pitch, rise) - (w.reduced ? 0 : 0.234 * wide);
+  pos(r.a[0], 405, lerp(r.a[2], kilonova.yaw, rise), pitch);
+  advanceSummit(w, t);
+  view.zoom = 1 + 0.334 * on(1.1, 6.95, 8.82, 12.7) - 0.307 * wide;
+  view.focus = 150;
 }
 
 export const act2Cuts = {

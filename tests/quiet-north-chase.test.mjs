@@ -131,6 +131,11 @@ test("A sprint under cover clears both waves after a 1.5 second reaction window"
     assert(w.player.y > Chase.lip);
     for (const cue of ["cornice", "survived"])
       assert.equal(events.filter((k) => k === cue).length, 1);
+    const lastSlab = events.slice(
+      events.indexOf("cornice"),
+      events.indexOf("survived"),
+    );
+    assert(lastSlab.length > 0 && !lastSlab.includes("breath"));
     for (let i = 0; i < hz * 3; i++) w.step(1 / hz, new Set(["KeyS"]));
     assert.equal(w.stowed(), 0);
     assert.equal(w.line.hunt, null);

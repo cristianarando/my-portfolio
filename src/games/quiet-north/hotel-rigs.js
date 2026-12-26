@@ -245,16 +245,21 @@ export function guestRig(T, record) {
     M[16].makeScale(0, 0, 0).setPosition(0, 0, 0.3);
   }
   function photographer(g, gap, insert) {
-    const click = ramp(insert, 1.91, 2.34) * (1 - ramp(insert, 2.366, 2.79));
+    const click = Math.max(
+      ramp(insert, 1.91, 2.34) * (1 - ramp(insert, 2.366, 2.79)),
+      ramp(g.charge || 0, 0, 0.84),
+    );
     const idle = 1 - ready;
     const hold =
       ramp(g.attack, 0.02, g.lock) *
       (1 - ramp(g.attack, g.wind, g.wind + 0.12));
     const bow = 0.5 + 0.5 * sin(2.36 * t + 0.21 * sin(t)) * (1 - hold);
     const buckle = g.collapse || 0;
+    const sprint = g.sprint?.lean || 0;
     const listen = ramp(g.alert, 0.27, 0.49) * (1 - ramp(g.alert, 1.08, 1.5));
     const crouch =
       0.58 * buckle +
+      0.093 * sprint +
       0.092 * wind +
       0.021 * flinch +
       0.48 * land +
@@ -266,6 +271,7 @@ export function guestRig(T, record) {
       0.022 + 0.033 * stride * abs(sin(v)) + 0.012 * bow + crouch + 0.66 * fall;
     const bank =
       0.186 * idle +
+      0.316 * sprint +
       0.112 * wind +
       0.181 * push +
       0.41 * land +
@@ -310,7 +316,7 @@ export function guestRig(T, record) {
     );
     for (let i = 0; i < 2; i++) {
       const s = 2 * i - 1;
-      step(g, 0.5 * i, 0.57, 0.65);
+      step(g, 0.5 * i, 0.57 - 0.14 * sprint, 0.65 + 0.29 * sprint);
       const rear = i === 0 ? 1 : 0;
       const retreat = g.evasion === "back";
       transfer(
@@ -339,7 +345,7 @@ export function guestRig(T, record) {
         y,
         0.096 +
           0.139 * lift +
-          0.116 * gait.lift +
+          (0.116 + 0.17 * sprint) * gait.lift +
           0.09 * rear * land +
           0.12 * push * rear +
           0.045 * fall +
@@ -352,7 +358,8 @@ export function guestRig(T, record) {
         0.133 * s,
       );
     }
-    const lamp = 0.36 * idle + 0.56 * land + 1.205 * fall + 0.91 * buckle;
+    const lamp =
+      0.36 * idle + 0.56 * land + 1.205 * fall + 0.91 * buckle + 0.24 * sprint;
     const steady = 1 - hold;
     // The reflector and all five fingers move as one piece. Counterbalance
     // the advancing arm by carrying the reflector out to the right.

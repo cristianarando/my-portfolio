@@ -1,8 +1,8 @@
 import { torchFalloff } from "./stage-shaders.js";
 import { clamp, mix, smoothRange } from "./math.js";
 
-// The neck pivots above the chest. Coordinates below are millimetres. The
-// wardrobe is 2.01 m wide, 0.64 m deep and the top is 2.35 m above the floor.
+// Coordinates below are millimetres. The wardrobe is 2.01 m wide,
+// 0.64 m deep and the top is 2.35 m above the floor.
 const { sin, cos, PI, abs, exp, max, min, floor } = Math;
 const bell = (x) => exp(-x * x);
 
@@ -428,8 +428,7 @@ function body(T, mat) {
   return finish("Wardrobe • puma");
 }
 
-// The fur pattern stays attached to the model as the head turns. The lamp
-// and window affect the whole animal. Only the glass eyes and nose carry
+// The lamp and window light the whole plush. Only the glass eyes and nose carry
 // tight highlights. Use short hairs on the muzzle and longer tufts on the flank.
 function coatMaterial(T, U, atlas) {
   return new T.ShaderMaterial({
@@ -522,16 +521,9 @@ export function wardrobePuma(T, room, U, atlas) {
     torso = body(T, mat);
   head.position.set(0.522, 2.565, 2.698);
   head.scale.multiplyScalar(1.06);
+  head.rotation.set(-0.02, 0.42, -0.216, "ZYX");
   room.add(torso, head);
   return {
-    update(w) {
-      head.rotation.set(
-        -0.02,
-        w.pumaTurned ? 0.48 : 0.42,
-        w.pumaTurned ? -1.125 : -0.216,
-        "ZYX",
-      );
-    },
     dispose() {
       room.remove(head, torso);
       head.geometry.dispose();

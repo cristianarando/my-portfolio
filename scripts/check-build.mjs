@@ -153,6 +153,7 @@ const content = allFiles.filter((f) =>
 );
 const game = path.resolve("src/games/quiet-north");
 const assetList = [
+  "aftermath.m4a",
   "aurora.webp",
   "bark.webp",
   "books.webp",
@@ -163,9 +164,11 @@ const assetList = [
   "dread.m4a",
   "effects.m4a",
   "events.m4a",
+  "first-snow.m4a",
   "fleece.webp",
   "foley.m4a",
   "frozen-palm.webp",
+  "last-exposure.webp",
   "hand.bin",
   "last-plate.m4a",
   "massif.webp",
@@ -178,6 +181,11 @@ const assetList = [
   "room.bin",
   "slate.webp",
   "valley.m4a",
+  "voice-hotel.m4a",
+  "voice-ridge.m4a",
+  "voice-room.m4a",
+  "voice-trail.m4a",
+  "wet-palm.webp",
 ];
 assert.deepEqual(
   (await files(path.join(game, "assets")))

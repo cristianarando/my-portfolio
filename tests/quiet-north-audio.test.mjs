@@ -50,7 +50,7 @@ test("The rolling stone, tree, bell, grille, phone and car fire once on their vi
       dragHeel: 3.465,
       drawAgain: 3.785,
       plateWind: 3.948,
-      shutter: 4.438,
+      shutter: [4.438, 9.29],
       gripSteel: 5.321,
       resist: 5.441,
       wrench: 6.291,
@@ -95,13 +95,18 @@ test("The rolling stone, tree, bell, grille, phone and car fire once on their vi
       for (const [key, time] of Object.entries(times)) {
         assert.ok(cues[key], key);
         const hits = heard.filter((e) => e.key === key);
-        assert.equal(hits.length, 1, key);
-        assert.ok(
-          hits[0].t >= time && hits[0].t - time <= 1 / rate + 1e-6,
-          key,
-        );
-        if (cut === "tree" || cut === "hotel" || cut === "tram")
-          assert.ok(hits[0].point.every(Number.isFinite), key);
+        const expected = [time].flat();
+        assert.equal(hits.length, expected.length, key);
+        for (const [i, at] of expected.entries()) {
+          assert.ok(hits[i].t >= at && hits[i].t - at <= 1 / rate + 1e-6, key);
+          if (
+            cut === "tree" ||
+            cut === "hotel" ||
+            cut === "tram" ||
+            key === "shutter"
+          )
+            assert.ok(hits[i].point.every(Number.isFinite), key);
+        }
       }
     }
   }
@@ -175,6 +180,52 @@ function audioContext() {
     },
   };
 }
+
+test("The first street cue follows the open door, ducks for the tree and gives way to the coat", () => {
+  const w = prepare(),
+    ctx = audioContext(),
+    bus = {};
+  assert.equal(scoreSection(w), null);
+  w.doorStarted = true;
+  w.reel = { id: "threshold", t: 1.1 };
+  assert.equal(scoreSection(w), "snow");
+  const musicBed = threatMusic(ctx, bus, decoded(music.snow), "snow");
+  function advance() {
+    ctx.currentTime += 0.15;
+    musicBed.update(threat(w), w);
+  }
+  advance();
+  assert.equal(ctx.sources.length, 0);
+  w.reel.t = 2.1;
+  advance();
+  const loop = ctx.sources[0];
+  assert(loop.loop && loop.offset === music.snow.firstSnow[0] / 1000);
+  const level = loop.next.next;
+  assert.equal(level.next, bus);
+  assert(level.gain.value > 0);
+  w.reel = null;
+  w.player.y = 22;
+  advance();
+  const street = level.gain.value;
+  w.player.y = 56;
+  w.reel = { id: "tree" };
+  advance();
+  assert(level.gain.value > 0 && level.gain.value < street);
+  w.reel = null;
+  w.player.y = 74;
+  advance();
+  assert(level.gain.value > 0 && level.gain.value < street);
+  w.player.y = 80;
+  advance();
+  assert.equal(ctx.sources.length, 1);
+  assert.equal(level.gain.value, 0);
+  assert(loop.stopAt > ctx.currentTime);
+  assert.equal(scoreSection(w, "snow"), "snow");
+  w.player.y = 89;
+  assert.equal(scoreSection(w, "snow"), null);
+  musicBed.reset();
+  assert(loop.disconnected);
+});
 
 test("The next score loads ahead of its scene and survives backtracking, skips and retries", () => {
   const w = prepare();
@@ -387,9 +438,12 @@ test("The car cue starts in sync, chase keeps playing through handover and stops
   assert.equal(loop.loopStart, music.ridge.pursuit[0] / 1000);
   w.reel = null;
   Chase.start(w, QN);
-  Object.assign(w.player, { x: w.line.hunt.x, y: w.line.hunt.y + 12 });
+  Object.assign(w.player, { x: w.line.hunt.x, y: w.line.hunt.y + 16 });
   update();
   const low = loop.next.next.gain.value;
+  assert(low >= 0.69, "a clean sprint should keep the chase audible");
+  assert.equal(loop.next.type, "highshelf");
+  assert(loop.next.gain.value > 6);
   w.player.y = w.line.hunt.y + 2.5;
   update();
   assert.ok(loop.next.next.gain.value > low);

@@ -3,6 +3,14 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import * as T from "three";
+import { kilonova, visibilityAt } from "../src/games/quiet-north/timeline.js";
+import { Body04 } from "../src/games/quiet-north/body.js";
+import {
+  gripPose,
+  lipHeight,
+  rockOffset,
+} from "../src/games/quiet-north/ice-rescue.js";
+import { Immersion04 } from "../src/games/quiet-north/immersion.js";
 import { QN } from "../src/games/quiet-north/world.js";
 import { winterPass } from "../src/games/quiet-north/pass.js";
 import { prepareRoomGeometry } from "../src/games/quiet-north/bedroom.js";
@@ -18,6 +26,9 @@ import { valleyAmbience } from "../src/games/quiet-north/soundscape.js";
 import events from "../src/games/quiet-north/data/events.json" with { type: "json" };
 import dread from "../src/games/quiet-north/data/dread.json" with { type: "json" };
 import takes from "../src/games/quiet-north/data/takes.json" with { type: "json" };
+import dialogue from "../src/games/quiet-north/data/dialogue.json" with { type: "json" };
+import aftermath from "../src/games/quiet-north/data/aftermath.json" with { type: "json" };
+import timing from "../src/games/quiet-north/data/timing.json" with { type: "json" };
 import copy from "../src/games/quiet-north/locales/en.json" with { type: "json" };
 
 function world() {
@@ -43,11 +54,16 @@ function bankDuration(name) {
 }
 
 for (const [file, table] of Object.entries({
+  aftermath,
   effects: takes,
   events,
   dread: dread.hotel,
+  "first-snow": dread.snow,
   "last-plate": dread.gate,
   pursuit: dread.ridge,
+  ...Object.fromEntries(
+    Object.entries(dialogue).map(([zone, table]) => ["voice-" + zone, table]),
+  ),
 })) {
   test(`The ${file} bank has a separate, guarded span for each take`, () => {
     const end = Math.round(bankDuration(file) * 1000);
@@ -66,6 +82,26 @@ for (const [file, table] of Object.entries({
     }
   });
 }
+
+test("All monologues have a timed voice take, the decorations stay silent", () => {
+  const clips = Object.values(dialogue).flatMap((zone) => Object.entries(zone));
+  const durations = new Map(clips);
+  assert.equal(durations.size, clips.length, "duplicate take");
+  for (const key of Object.keys(copy.lines)) {
+    assert.ok(durations.has(key), key);
+    assert.ok(timing[key] * 1000 >= durations.get(key)[1], key);
+  }
+  for (const key of ["glassEyes", "turned", "lakePhoto", "escape"]) {
+    assert.equal(durations.has(key), false);
+    assert.equal(key in copy.lines, false);
+  }
+  assert.deepEqual(Object.keys(timing).sort(), Object.keys(copy.lines).sort());
+  for (const key of ["onePath", "onBridge", "backAgain", "onSpan", "outOfIce"])
+    assert.ok(dialogue.trail[key], key);
+  assert.ok(dialogue.ridge.trailEnd);
+  assert.ok(dialogue.room.panting);
+  assert.ok(copy.words.voice);
+});
 
 test("Wind and bass loop independently, dip at the extra steps and stop on exit", () => {
   const sources = [];
@@ -196,7 +232,7 @@ test("The hotel has a continuous snowfield on either approach, even on the first
   function render(y, low, hidden = false) {
     camera.position.set(-1.2, y, 3.12);
     camera.updateMatrixWorld();
-    pass(camera, true, 0.16, -1, hidden, false, low);
+    pass(camera, true, 0.16, hidden, false, low);
     const rows = new Map();
     for (const mesh of bands()) {
       const index = Number(mesh.name.split(" ")[1]);
@@ -296,7 +332,7 @@ test("Boot prints replace only their patch of snow when visible, without leaving
     camera.updateMatrixWorld();
     const draw = (age) => {
       U.leaving.value = age;
-      update(camera, true, 0, -1, false, false, true);
+      update(camera, true, 0, false, false, true);
       return scene.getObjectByName("Terrain " + section).geometry;
     };
     const geo = draw(-1);
@@ -308,8 +344,21 @@ test("Boot prints replace only their patch of snow when visible, without leaving
     const base = range();
     assert.equal(base.length, 80 * 63 * 6);
     assert.equal(new Set(base).size, 81 * 64);
+    const normal = new T.Vector3();
+    const checkLighting = (indices) => {
+      for (const i of new Set(indices)) {
+        normal.fromBufferAttribute(geo.attributes.normal, i);
+        assert.ok(
+          normal.lengthSq() > 0.99 && normal.z > 0,
+          `unlit snow at ${section}/${i}`,
+        );
+      }
+    };
+    assert.equal(geo, draw(2.17));
+    checkLighting(range());
     assert.equal(geo, draw(2.19));
     const relief = range();
+    checkLighting(relief);
     assert.equal(relief.length, base.length - 4 * 5 * 6 + 104 * 222 * 6);
     assert.deepEqual(
       base.subarray(4 * 5 * 6),
@@ -415,7 +464,7 @@ test("The room keeps the cabinet and loses the original baked puma, books and to
   assert.ok(trim > 0);
 });
 
-test("Both front paws are on the wardrobe and the life-size puma only moves its head", () => {
+test("The decorative puma has a fixed pose with both paws resting on the wardrobe", () => {
   const holder = new T.Group();
   const portrait = new T.Texture();
   let disposed = 0;
@@ -429,8 +478,6 @@ test("Both front paws are on the wardrobe and the life-size puma only moves its 
     );
     part.geometry.addEventListener("dispose", () => disposed++);
   }
-  const w = world();
-  puma.update(w);
   const bounds = new T.Box3().setFromObject(torso);
   assert.ok(
     bounds.min.y >= 2.05 &&
@@ -462,54 +509,134 @@ test("Both front paws are on the wardrobe and the life-size puma only moves its 
   assert.ok(bounds.min.z > 1.72 && bounds.min.z < 1.94);
   const brow = new T.Box3().setFromObject(head);
   assert.ok(brow.max.z < 2.96 && brow.min.z > 2.4);
-  const first = head.quaternion.clone();
-  w.pumaTurned = true;
-  puma.update(w);
-  assert.ok(first.angleTo(head.quaternion) > 0.6);
+  assert.equal(puma.update, undefined);
+  assert.ok(Math.abs(head.rotation.z + 0.216) < 1e-6);
   assert.equal(torso.rotation.z, 0);
   puma.dispose();
   assert.equal(holder.children.length, 0);
   assert.equal(disposed, 2);
 });
 
-test("Looking away after examining the puma cues just one creak. Both clues are optional", () => {
+test("Looking at the puma and pressing E never triggers a close-up, a sound or a seat", () => {
   const w = world(),
     sounds = [],
+    captions = [],
     lines = [];
   w.fx = (id) => sounds.push(id);
+  w.caption = (id) => captions.push(id);
   w.play = (id) => lines.push(id);
-  look(w, 2.08, 1.51, -0.94, 0.51);
-  assert.equal(w.action(), "puma");
+  for (let i = 0; i < 2; i++) {
+    look(w, 2.08, 1.51, -0.94, 0.51);
+    assert.equal(w.action(), "");
+    w.use();
+    advance(w, 65);
+    assert.equal(w.gesture, "");
+    assert.equal(w.player.seated, "");
+    assert.equal(w.eye().zoom, undefined);
+    look(w, 2.08, 1.51, 0.5, 0);
+    advance(w, 136);
+  }
+  assert.deepEqual(lines, []);
+  assert.deepEqual(captions, []);
+  assert.deepEqual(sounds, []);
+  look(w, 2.08, 1.51, -0.94, -0.4);
+  assert.equal(w.action(), "bed");
+  look(w, 2.08, 1.51, 1.98, 0.51);
+  assert.equal(w.action(), "desk");
+});
+
+test("The couple's picture is scenery even when viewed from beside the bed", () => {
+  const w = world(),
+    lines = [];
+  w.play = (id) => lines.push(id);
+  for (const reduced of [false, true]) {
+    w.reduced = reduced;
+    for (const [x, y] of [
+      [2.17, 2.63],
+      [1.35, 2.38],
+      [2.12, 1.03],
+    ]) {
+      look(w, x, y, Math.atan2(0.948 - x, 0.063 - y), 0.04);
+      assert.equal(w.action(), "");
+      w.use();
+      advance(w, 60);
+      assert.equal(w.gesture, "");
+      assert.equal(w.player.seated, "");
+      assert.equal(w.eye().zoom, undefined);
+    }
+  }
+  assert.deepEqual(lines, []);
+  look(w, 1.35, 2.38, Math.PI, -0.59);
+  assert.equal(w.action(), "bed");
+  look(w, 0.67, 4.48, -1.56, -0.08);
+  assert.equal(w.action(), "door");
+});
+
+test("Drawing the curtains reveals that the entire bedroom has moved", () => {
+  const w = world(),
+    lines = [];
+  w.play = (id) => lines.push(copy.lines[id]);
+  look(w, 2, 3.2, 0, 0.36);
+  assert.equal(w.action(), "curtain");
   w.use();
-  advance(w, 65);
-  assert.ok(w.eye().zoom > 2);
-  advance(w, 136);
-  assert.equal(w.pumaTurned, false);
-  look(w, 2.08, 1.51, 2.36, 0);
-  advance(w, 2);
-  assert.equal(w.pumaTurned, true);
-  look(w, 2.08, 1.51, -0.94, 0.51);
-  advance(w, 3);
-  assert.equal(w.action(), "puma", "the bed must not steal focus");
-  w.use();
-  advance(w, 178);
-  assert.deepEqual(lines, ["glassEyes", "turned"]);
-  look(w, 2.17, 2.63, -2.7, 0.04);
-  assert.equal(w.action(), "photo");
-  w.reduced = true;
-  w.use();
-  advance(w, 60);
-  assert.equal(w.eye().zoom, undefined);
-  advance(w, 142);
-  assert.equal(w.action(), "photo");
-  w.use();
-  advance(w, 178);
-  assert.equal(lines.at(-1), "lakePhoto");
-  assert.equal(lines.filter((line) => line === "lakePhoto").length, 1);
-  assert.equal(sounds.filter((x) => x === "wardrobe").length, 1);
-  const skip = world();
-  look(skip, 0.67, 4.48, -1.56, -0.08);
-  assert.equal(skip.action(), "door");
+  advance(w, 280);
+  assert.deepEqual(lines, []);
+  advance(w, 120);
+  look(w, 2, 3.2, Math.PI, 0);
+  advance(w, 30);
+  look(w, 2, 3.2, 0, 0);
+  advance(w, 120);
+  assert.deepEqual(lines, ["What the hell…? How did my room get out here?"]);
+});
+
+test("The voice recognises the coat on the span only if the player saw it before opening the winch", () => {
+  for (const noticed of [false, true]) {
+    const w = world(),
+      lines = [],
+      sounds = [];
+    w.directed = true;
+    w.subtitles = false;
+    w.play = (id) => lines.push([id, w.reel?.t]);
+    w.fx = (id) => sounds.push([id, w.reel?.t]);
+    const hold = () => {
+      for (let i = 0; i < 24; i++) followAcross(w, 1 / 60, QN.ground);
+    };
+    look(w, -1.2, 75, 0, 0);
+    hold();
+    look(w, -1.2, 81, Math.PI, 0);
+    hold();
+    look(w, -1.2, 81, 0, -0.89);
+    hold();
+    look(w, QN.trail(79), 79, 0, 0);
+    hold();
+    assert.deepEqual(lines, []);
+    if (noticed) {
+      look(w, QN.trail(83), 83, 0, 0);
+      hold();
+      hold();
+      assert.deepEqual(
+        lines.map(([id]) => id),
+        ["onBridge"],
+      );
+    }
+    w.bridge.inspected = true;
+    look(w, -1.2, 88, 0, 0);
+    hold();
+    assert.equal(w.double, null);
+    assert.equal(w.bridge.sawCoat, noticed);
+    w.bridge.repaired = true;
+    look(w, -1.2, 97.134, 0, -0.127);
+    lines.length = sounds.length = 0;
+    BorealCut.begin(w, "span", true);
+    advance(w, 6 * 60);
+    assert.deepEqual(
+      lines.map(([id]) => id),
+      [noticed ? "backAgain" : "onSpan", "slip"],
+    );
+    const gasp = sounds.find(([id]) => id === "breath");
+    assert(gasp[1] < lines[0][1] && lines[0][1] < 1.32);
+    assert(lines[1][1] - lines[0][1] > timing[lines[0][0]]);
+  }
 });
 
 test("A second pair of steps follows the player's cadence without moving in view or crossing unsafe ice", () => {
@@ -566,5 +693,163 @@ test("The clock cuts on a blink and the watcher clears before the bridge grip", 
     advance(w, 299);
     assert.equal(w.reel, null);
     assert.equal(w.bridge.broken, true);
+  }
+});
+
+test("Both ice grips carry weight on the rendered surface and release before the swimmer stands", () => {
+  const scene = new T.Scene(),
+    camera = new T.PerspectiveCamera(56, 16 / 9, 0.023, 350);
+  const body = Body04.create(T, scene, camera);
+  const water = Immersion04.create(T, scene, {}, body.hands);
+  const slab = scene.getObjectByName("Fragile first grip");
+  const z = new T.Vector3(0, 0, 1),
+    x = new T.Vector3(1, 0, 0),
+    q = new T.Quaternion();
+  for (const hz of [30, 60, 120]) {
+    const w = Object.assign(world(), {
+      time: 173.9,
+      wet: true,
+      under: true,
+      impact: [-1.2, 142.3],
+      hole: [-1.2, 169],
+      swim: 15,
+      nearHole: 1,
+      canGrab: true,
+      grabNum: 0,
+      pine: 999,
+      trace: true,
+      examined: true,
+      directed: true,
+      doorStarted: true,
+      closedBehind: true,
+      reduced: hz === 30,
+    });
+    Object.assign(w.player, {
+      x: -1.25,
+      y: 168.445,
+      yaw: 0,
+      aim: 0,
+      pitch: 0.13,
+      elevation: 0.13,
+    });
+    Object.assign(w.bridge, {
+      inspected: true,
+      repaired: true,
+      broken: true,
+      safeLip: true,
+    });
+    const events = [];
+    w.fx = (name) => events.push(name);
+    w.play = (name) => events.push(name);
+    let held = [0, 0],
+      steps = [],
+      previous = null;
+    function tick() {
+      w.step(1 / hz);
+      const e = w.eye();
+      camera.position.set(e.x, e.y, e.z);
+      camera.quaternion
+        .setFromAxisAngle(z, -e.yaw)
+        .multiply(q.setFromAxisAngle(x, Math.PI / 2 + e.pitch));
+      water.update(w, camera);
+      body.update(w);
+      if (previous)
+        assert(
+          Math.abs(e.z - previous.z) < 0.16,
+          "Camera jumped at a change of grip",
+        );
+      previous = e;
+      assert.equal(slab.visible, !w.grabNum || w.time - w.lipBreak.at < 0.52);
+      if (w.gesture !== "grab" && w.gesture !== "knee") return;
+      if (w.gesture === "grab" && w.gestureT < 0.66) return;
+      let count = 0;
+      for (const [i, h] of body.hands.entries()) {
+        const pose = gripPose(w, i === 1);
+        const height = lipHeight(h.x - w.hole[0], h.y - w.hole[1], !w.grabNum);
+        assert(h.z > height + 0.011, "Wrist penetrated the shelf");
+        if (pose.load > 0.9999) {
+          assert(
+            h.distanceTo(pose) < 0.004,
+            "Palm drifted while supporting the body",
+          );
+          held[w.grabNum]++;
+          count++;
+        }
+        if (pose.airborne > 0.7 && steps.at(-1) !== i) steps.push(i);
+      }
+      if (!w.knee || w.knee < 2.87)
+        assert(count >= 1, "Both hands lost purchase at " + w.gestureT);
+    }
+    assert.equal(w.action(), "grab");
+    w.use();
+    for (let i = 0; i < hz * 1.41; i++) tick();
+    assert.equal(w.grabNum, 1);
+    assert.equal(w.hole[0], w.impact[0] + rockOffset);
+    assert.equal(w.action(), "grab");
+    w.use();
+    for (let i = 0; i < hz * 5.08; i++) tick();
+    assert(held.every((n) => n > 1));
+    assert.deepEqual(steps, [1, 0, 1, 0]);
+    assert.deepEqual(
+      events.filter((id) =>
+        ["shatterLip", "surface", "cough", "outOfIce"].includes(id),
+      ),
+      ["shatterLip", "surface", "cough", "outOfIce"],
+    );
+    assert(!w.swim && w.eye().z > 2.94);
+  }
+  water.dispose();
+});
+
+test("The summit cue, camera and one continuous fade share the same clock", () => {
+  for (const mode of [
+    { directed: false },
+    { directed: true },
+    { directed: true, reduced: true },
+    { directed: true, flashes: true },
+  ]) {
+    const w = Object.assign(world(), mode, { top: true, time: 11 });
+    Object.assign(w.player, {
+      x: QN.trail(405),
+      y: 405,
+      yaw: 0.55,
+      aim: 0.55,
+      pitch: -0.2,
+      elevation: -0.2,
+    });
+    const events = [],
+      lines = [];
+    w.fx = (name) => events.push([name, w.collapse]);
+    w.play = (id) => lines.push([id, w.collapse]);
+    w.finish();
+    assert.equal(w.reel?.id, mode.directed ? "moon" : undefined);
+    let light = 1;
+    for (let n = 0; n < 970; n++) {
+      w.step(1 / 60);
+      const age = w.collapse;
+      if (age > 5.28 && age < 8.95) {
+        assert(Math.abs(w.player.yaw - kilonova.yaw) < 0.01);
+        assert(Math.abs(w.player.pitch - kilonova.pitch) < 0.01);
+      }
+      const now = visibilityAt(age);
+      assert(now >= 0 && now <= light);
+      if (age < 12.9) assert.equal(now, 1);
+      if (age >= 14) assert.equal(now, 0);
+      light = now;
+    }
+    assert.equal(light, 0);
+    const start = events.filter(([id]) => id === "kilonova");
+    assert.equal(start.length, 1);
+    assert(Math.abs(start[0][1] - kilonova.sound) < 1 / 60);
+    assert.deepEqual(
+      lines.map(([key]) => key),
+      ["recognise", "neutronStars", "whyHere", "whereTo"],
+    );
+    assert(lines[0][1] + timing.recognise < kilonova.ignition);
+    assert(lines[1][1] > kilonova.ignition);
+    for (const [i, [key, when]] of lines.entries()) {
+      const next = lines[i + 1]?.[1] ?? 13.3;
+      assert(when + timing[key] < next && dialogue.ridge[key], key);
+    }
   }
 });

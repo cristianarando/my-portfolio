@@ -18,6 +18,7 @@ const sliders = [
   ["music", 0, 1, mixDefaults.music],
   ["ambience", 0, 1, mixDefaults.ambience],
   ["fx", 0, 1, mixDefaults.fx],
+  ["voice", 0, 1, mixDefaults.voice],
 ] as const;
 const toggles = [
   "subtitles",
@@ -133,6 +134,7 @@ const fpsOptions = [
             </div>
           </div>
         </div>
+        <div id="exposure" aria-hidden="true" hidden></div>
         <div id="cue"></div>
         <div id="sub" aria-live="polite"></div>
         <div id="cap" aria-live="polite"></div>

@@ -54,7 +54,7 @@ export function valleyAmbience(ctx, channels, buffer) {
       // Give the first knocks, the musicians in the west wing and the
       // climb's pursuit rhythm room. Keep the bow under the missing steps.
       const tension = room
-        ? (w.pumaTurned ? 0.28 : 0.132) * smoothRange(2.9, 5.4, w.intro)
+        ? 0.132 * smoothRange(2.9, 5.4, w.intro)
         : 0.16 * pulse(y, 8, 22, 33, 48) +
           0.36 * pulse(y, 64, 82, 100, 115) +
           0.22 * pulse(y, 109, 116, 137, 149) +

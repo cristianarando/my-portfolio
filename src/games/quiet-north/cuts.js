@@ -198,7 +198,6 @@ const BorealCut = (() => {
       w.top = true;
       w.collapse = 0;
       w.turnNorth = null;
-      w.fx("breath");
     }
     step(w, 0);
     return r;
@@ -395,6 +394,8 @@ const BorealCut = (() => {
         h.started = w.time - 1.638;
         h.calm = 0;
         g.alert = 1.143;
+        // Let the negative clear on the same clock as the incoming live view.
+        g.nextPhoto = w.time + 2.66;
       }
       if (r.id === "ward" || r.id === "salon") {
         const other = h.guards[r.id === "salon" ? 1 : 2];
@@ -440,7 +441,7 @@ const BorealCut = (() => {
     // The gun leaves the hand before the line plays. A skip between those
     // two beats still needs to explain the loss when control returns.
     w.play = (id) => {
-      if (id === "disarmed") missedGrab = true;
+      if (id === "disarmed" || id === "blindedAgain") missedGrab = true;
     };
     try {
       for (let i = 0; w.reel && i < 1100; i++) {
@@ -449,6 +450,7 @@ const BorealCut = (() => {
         step(w, dt);
       }
     } finally {
+      if (r.id === "guest") w.hall.photo = null;
       if (r.id === "prints") w.firstPairSeen = witnessed;
       if (r.id === "phone") w.line.heard = heard;
       w.fx = fx;

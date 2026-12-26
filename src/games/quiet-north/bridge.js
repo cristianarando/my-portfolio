@@ -36,6 +36,7 @@ const Bridge04 = (() => {
       hints: 0,
       back: false,
       inspected: false,
+      sawCoat: false,
       lifting: 0,
       repaired: false,
       broken: false,

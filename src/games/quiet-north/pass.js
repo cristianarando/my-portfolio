@@ -180,12 +180,11 @@ function winterPass(T, scene, material, add, forest, fixed, frustum, U) {
           }
         }
     }
-    // One draw, two ranges in one index buffer. Plain snow uses the first
-    // 40 triangles, the close-up uses the last 46,176. Both share the rest
-    // of the band. Keep the original normals on the detailed print seam.
-    const geo = geometry(points, shades, idx);
+    // Compute normals with BOTH alternative patches in the index. The plain
+    // patch owns interior vertices the relief never touches. Adding it after
+    // computeVertexNormals left those normals at zero until the first step.
+    const geo = geometry(points, shades, detailed ? unmarked.concat(idx) : idx);
     if (detailed) {
-      geo.setIndex(unmarked.concat(idx));
       geo.userData.print = {
         start: unmarked.length,
         plain: baseCount,
@@ -706,7 +705,6 @@ function winterPass(T, scene, material, add, forest, fixed, frustum, U) {
     if (i <= 6 || i === 9) batches[i].layers.enable(2);
   const lastCam = new Float64Array(16);
   let lastStorm = -1,
-    lastDrop = -1,
     lastHidden = null,
     lastPeep = null,
     lastLow = null,
@@ -718,7 +716,6 @@ function winterPass(T, scene, material, add, forest, fixed, frustum, U) {
     camera,
     show,
     storm,
-    collapse = -1,
     hidden = false,
     northPeepOnly = false,
     lowDetail = false,
@@ -763,15 +760,10 @@ function winterPass(T, scene, material, add, forest, fixed, frustum, U) {
       }
     }
     approach(eye, section, vista);
-    // The switchback subducts below the rear fault as the ridge breaks.
-    const drop = 70 * clamp((collapse - 8.1) / 2.7) ** 2;
     // A strip can be 160 m wide but only 16 m deep. Sphere culling
     // alone still submits every band behind the camera on a northward walk.
     for (const [idx, m] of parts) {
-      m.position.z = -drop;
       bandBox.copy(m.geometry.boundingBox);
-      bandBox.min.z -= drop;
-      bandBox.max.z -= drop;
       m.visible =
         (!northPeepOnly || idx === 12 || idx === 13) &&
         frustum.intersectsBox(bandBox);
@@ -793,7 +785,6 @@ function winterPass(T, scene, material, add, forest, fixed, frustum, U) {
       lastPeep === northPeepOnly &&
       lastLow === lowDetail &&
       zone === lastZone &&
-      drop === lastDrop &&
       Math.abs(storm - lastStorm) < 1e-3 &&
       camera.fov === lastFov &&
       camera.aspect === lastAspect;
@@ -810,7 +801,6 @@ function winterPass(T, scene, material, add, forest, fixed, frustum, U) {
     lastPeep = northPeepOnly;
     lastLow = lowDetail;
     lastZone = zone;
-    lastDrop = drop;
     lastStorm = storm;
     lastFov = camera.fov;
     lastAspect = camera.aspect;
@@ -847,7 +837,7 @@ function winterPass(T, scene, material, add, forest, fixed, frustum, U) {
           continue;
         if (d2 > 544 && p.type >= 6 && p.type !== 9) continue;
         const tall = p.type < 6 || p.type === 9;
-        sphere.center.set(p.x, p.y, p.z - drop + (tall ? 3.9 : 0.25) * p.size);
+        sphere.center.set(p.x, p.y, p.z + (tall ? 3.9 : 0.25) * p.size);
         sphere.radius = p.size * (tall ? 4.55 : 1.45);
         if (!frustum.intersectsSphere(sphere)) continue;
         const type =
@@ -869,7 +859,6 @@ function winterPass(T, scene, material, add, forest, fixed, frustum, U) {
     for (let i = 0; i < batches.length; i++) {
       const m = batches[i];
       m.visible = m.count > 0;
-      m.position.z = -drop;
       if (m.visible) {
         m.instanceMatrix.clearUpdateRanges();
         m.instanceMatrix.addUpdateRange(0, 16 * m.count);

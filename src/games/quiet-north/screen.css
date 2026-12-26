@@ -397,7 +397,7 @@ html[data-reduced="true"] *::after {
     flex-wrap: wrap;
   }
 }
-@media (max-height: 730px) {
+@media (max-height: 780px) {
   #pause article {
     row-gap: 18px;
     padding-block: 1rem;
@@ -434,6 +434,50 @@ html[data-reduced="true"] *::after {
   text-shadow:
     0 2px 6px #000,
     0 0 15px #000;
+}
+/* The same exposure covers the live render and the first cutaway.
+   Its clock runs with the game, including frame drops and a paused tab. */
+#exposure {
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  background:
+    radial-gradient(
+      ellipse closest-corner at var(--lamp-x) var(--lamp-y),
+      #fffdf2,
+      transparent 84%
+    ),
+    radial-gradient(
+      ellipse at var(--lamp-x) var(--lamp-y),
+      #fffefb 15%,
+      #fff 54%,
+      #e4ecf7 100%
+    );
+}
+#exposure::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      ellipse 24vmin 21vmin at var(--lamp-x) var(--lamp-y),
+      #011d3e 0%,
+      #46587996 27%,
+      transparent 64%
+    ),
+    radial-gradient(
+      ellipse at var(--lamp-x) var(--lamp-y),
+      #80e6ec,
+      #729fd0 42%,
+      #404572 83%
+    );
+  opacity: var(--negative);
+}
+#exposure[data-recall]::after {
+  background: url("./assets/last-exposure.webp") 55% 40% / cover;
+  filter: brightness(4.3) invert(1) contrast(1.12) sepia(0.44)
+    hue-rotate(159deg) saturate(1.44) brightness(0.72);
+  mask-image: radial-gradient(ellipse 70% 89% at 55% 40%, #000 44%, #0006);
 }
 #wound {
   position: absolute;

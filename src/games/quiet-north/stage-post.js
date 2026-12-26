@@ -96,7 +96,7 @@ export function createPostPipeline(THREE, renderer, camera, U) {
         depthTest: false,
         depthWrite: false,
         vertexShader: `varying vec2 t;void main(){t=uv;gl_Position=vec4(position.xy,0.,1.);}`,
-        fragmentShader: `varying vec2 t;uniform sampler2D picture,depth,haze04,windMap;uniform mat4 toWorld;uniform vec3 observer;uniform float heightBase,squall,tm,submerged,localLens,breathing,light04,shaft;uniform vec3 sourceGlass,sourceAxis;uniform vec3 beams[2],directions[2]; uniform vec3 aperture;uniform float postMode,shutter,wakeBlur,closed,plunge,climax,strike,maw,sink;uniform vec2 res;
+        fragmentShader: `varying vec2 t;uniform sampler2D picture,depth,haze04,windMap;uniform mat4 toWorld;uniform vec3 observer;uniform float heightBase,squall,tm,submerged,localLens,breathing,light04,shaft;uniform vec3 sourceGlass,sourceAxis;uniform vec3 beams[2],directions[2]; uniform vec3 aperture;uniform float postMode,shutter,wakeBlur,closed,plunge,strike;uniform vec2 res;
       float zAt(vec2 p){return .023/(1.0-.9999342857*texture2D(depth,p).x);}
       vec3 tone(vec3 c){return clamp(c*(2.51*c+.03)/(c*(2.43*c+.59)+.14),.0,1.);}
       void main(){
@@ -118,7 +118,7 @@ export function createPostPipeline(THREE, renderer, camera, U) {
           c+=.183*(1.-contrast)*(c-.25*(u+l+b+r));
           c=max(vec3(0.),c);
         }
-        if(z<20.&&climax<5.&&postMode>.5){
+        if(z<20.&&postMode>.5){
           float radius=clamp(.048*res.y/z,5.,.054*res.y);
           int taps=postMode>1.5?5:3;
           for(int i=0;i<5;i++){
@@ -173,7 +173,7 @@ export function createPostPipeline(THREE, renderer, camera, U) {
         if(postMode>.5){
           // Project a point back onto this sightline. The shallow banks of
           // ice dust remain in the valley as the player looks around.
-          if(z>3.&&observer.y>5.1&&(observer.y<190.||observer.y>212.)&&submerged<.5&&climax<3.){
+          if(z>3.&&observer.y>5.1&&(observer.y<190.||observer.y>212.)&&submerged<.5){
             vec3 ray=(toWorld*vec4(t*2.-1.,1.,1.)).xyz;
             float span=min(z,41.);
             vec3 field=observer+ray*span*.68;
@@ -258,7 +258,6 @@ export function createPostPipeline(THREE, renderer, camera, U) {
         mid=mix(mid,.65+.06*ridge,skyFraction);
         float y0=dot(c,vec3(.2126,.7152,.0722));
         mid=mix(mid,.793,smoothstep(.245,1.17,y0));
-        mid=mix(mid,.853,smoothstep(.0,6.,climax));
         c=tone(c*mid);
         c=pow(c,vec3(.48));
         // Keep breath, contrast and colour in the main pass on GPUs where

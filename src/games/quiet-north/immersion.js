@@ -1,3 +1,4 @@
+import { lipHeight, rockOffset } from "./ice-rescue.js";
 import { lcg32, smoothRange as s } from "./math.js";
 import { disposeTree } from "./dispose.js";
 
@@ -7,6 +8,17 @@ import { disposeTree } from "./dispose.js";
 const Immersion04 = (() => {
   const common = `
     uniform vec2 impact,exitAt;
+    uniform vec3 palms[2];
+    float contactShadow(vec3 p){
+      float shadow=1.;
+      for(int i=0;i<2;i++){
+        vec3 d=p-palms[i];
+        float reach=1.-smoothstep(.043,.164,abs(d.z));
+        vec2 q=(d.xy-vec2(0.,.018))/vec2(.071,.124);
+        shadow*=1.-reach*.75*exp(-dot(q,q));
+      }
+      return shadow;
+    }
     uniform float clockT,wetT,underneath;
     uniform highp sampler2D frost;
     varying vec3 wp;
@@ -158,6 +170,7 @@ const Immersion04 = (() => {
       c+=vec3(.45,.66,.97)*spec;
       c+=vec3(.073,.163,.214)*(pow(max(.0,edge),3.)+pow(g,5.));
       c+=vec3(.045,.093,.131)*key*smoothstep(.33,.85,N.z)*f(rest.xy*8.);
+      c*=contactShadow(wp);
       if(cameraPosition.z<1.27)c=attenuate(c);
       gl_FragColor=vec4(c,1.);
     }
@@ -165,22 +178,39 @@ const Immersion04 = (() => {
   const stone = `
     void main(){
       vec3 N=normalize(wn);
-      vec2 p=rest.xy+vec2(.79,.38)*rest.z;
-      float vein=f(p*vec2(19.,53.)+f(p*8.)*.61);
-      float mote=f(p*vec2(151.,319.)+vein*.32);
+      vec2 uv=rest.xy+vec2(.42,.25)*rest.z;
+      vec2 vein=mat2(.85,-.53,.53,.85)*uv;
+      float grain=f(uv*203.);
+      float ridges=f(uv*4.7);
+      float warp=ridges*.073;
+      float bed=f(vein*vec2(5.,51.)+warp*16.);
+      float grit=f(uv*68.+11.*warp);
+      float fault=abs(f(vec2(vein.x*3.,vein.y*17.)+warp*12.)-.42);
+      float fissure=1.-smoothstep(.0,.024,fault);
       vec3 V=normalize(cameraPosition-wp);
-      N=normalize(N+vec3(.24*(mote-.5),.28*(vein-.5),0.));
-      float key=.26+.71*max(.0,dot(N,normalize(vec3(.12,-.46,.69))));
-      vec3 c=vec3(.025,.044,.072)*(.22+vein*1.16+.73*mote)*key;
-      float frost=smoothstep(.54,.83,.14*vein+.34*mote+.46*N.z-.08);
-      c+=vec3(.158,.235,.289)*key*(frost+.085*smoothstep(.615,.89,vein));
-      c+=vec3(.105,.184,.23)*pow(1.-clamp(dot(N,V),0.,1.),4.)*(.25+vein);
-      c+=vec3(.15,.24,.27)*pow(max(dot(N,normalize(V+vec3(.53,.74,.465))),0.),97.)*mote;
+      float tide=f(vein*vec2(2.7,6.1)+.13*bed);
+      float water=smoothstep(.489,.632,bed*.17+grit*.093+.487*tide+.25*ridges);
+      N=normalize(N+vec3(grit-.5,grain-.5,0.)*mix(.35,.077,water));
+      vec3 L=normalize(vec3(-.34,.61,.75));
+      float key=.34+.87*max(.0,dot(N,L));
+      float edge=1.-smoothstep(1.412,1.53,wp.z);
+      float frost=smoothstep(.46,.77,.21*bed+.135*grit+.129*grain+.206*N.z
+                        +.228*ridges+.158*edge-.26*water);
+      vec3 rock=vec3(.035,.059,.079)*(.12+bed*1.43+grain+.57*grit);
+      vec3 c=mix(rock,vec3(.168,.281,.39)*(.45+.82*grain),frost);
+      c*=key*(1.-.62*fissure)*(1.-.35*water);
+      float fres=pow(1.-clamp(dot(N,V),0.,1.),3.);
+      float reflected=pow(max(.0,dot(N,normalize(V+L))),71.);
+      c+=vec3(.191,.336,.482)*(.16+.84*water)*(.8*fres+.85*reflected);
+      float rim=pow(max(.0,dot(N,normalize(V+vec3(.19,.42,.84)))),116.);
+      c+=vec3(.224,.447,.671)*rim*water*(.42+grain);
+      c+=vec3(.108,.189,.23)*pow(grain,11.)*frost;
+      c*=contactShadow(wp);
       if(cameraPosition.z<1.29)c=attenuate(c);
       gl_FragColor=vec4(c,1.);
     }
   `;
-  function create(T, scene, U) {
+  function create(T, scene, U, hands) {
     const root = new T.Group();
     root.visible = false;
     root.name = "Lake · beneath the floes";
@@ -200,6 +230,7 @@ const Immersion04 = (() => {
       impact: { value: new T.Vector2() },
       underneath: { value: 0 },
       frost: { value: frost },
+      palms: { value: hands ?? [new T.Vector3(), new T.Vector3()] },
     };
     function material(frag) {
       return new T.ShaderMaterial({
@@ -363,7 +394,7 @@ const Immersion04 = (() => {
       place.position.set(
         0.983 * Math.cos(a),
         0.983 * Math.sin(a),
-        1.376 + 0.053 * random(),
+        1.376 + 0.053 * random() - 0.055 * s(0.44, 0.84, Math.sin(a)),
       );
       place.scale.set(
         0.087 + 0.079 * random(),
@@ -377,45 +408,38 @@ const Immersion04 = (() => {
     calved.computeBoundingSphere();
     calved.name = "Calved lip";
     pools[1].add(calved);
-    // The wrist rests on a rounded outcrop instead of the coarse scree hull.
-    const shore = new T.IcosahedronGeometry(1, 15),
-      v = shore.attributes.position;
-    for (let i = 0; i < v.count; i++) {
-      const x = v.getX(i),
-        y = v.getY(i),
-        z = v.getZ(i);
-      const m =
-        0.021 * Math.sin(x * 13 + y * 9 + z * 4) * Math.cos(x * 19 - y * 7) +
-        0.009 * Math.sin(y * 46 - x * 26 + z * 32) +
-        0.027 * Math.sin(5 * y - 7 * x + z);
-      v.setXYZ(
-        i,
-        x * (1 + m),
-        y * (1 + m),
-        Math.sign(z) * Math.pow(Math.abs(z), 0.82) + m,
+    // Shared vertices keep the soft frosted face continuous in close-up.
+    // The perimeter falls below the water and the surrounding ice.
+    function shelf(fragile) {
+      const width = fragile ? 1.1 : 1.68,
+        depth = fragile ? 1.08 : 2.34;
+      const geo = new T.PlaneGeometry(
+        width,
+        depth,
+        fragile ? 34 : 60,
+        fragile ? 34 : 88,
       );
+      const v = geo.attributes.position;
+      for (let i = 0; i < v.count; i++) {
+        const x = v.getX(i),
+          y = v.getY(i) + depth * 0.5 - 0.209;
+        const edge =
+          s(0.318, 0.64, Math.abs(x)) + 1 - s(-0.1, 0.04, y) + s(1.47, 1.81, y);
+        const z =
+          lipHeight(x, y, fragile) +
+          edge *
+            (0.011 * Math.sin(38 * y + 71 * x) +
+              0.009 * Math.sin(41 * y - 12 * x));
+        v.setXYZ(i, x, y, z);
+      }
+      geo.computeVertexNormals();
+      return geo;
     }
-    shore.computeVertexNormals();
-    const ridge = mesh(
-      pools[1],
-      shore,
-      granite,
-      0.31,
-      0.699,
-      1.21,
-      "Recovery ledge",
-    );
-    ridge.scale.set(0.734, 0.909, 0.313);
-    const lip = mesh(
-      pools[1],
-      rockGeo,
-      ice,
-      0,
-      0.46,
-      1.32,
-      "Fragile first grip",
-    );
-    lip.scale.set(0.53, 0.58, 0.158);
+    mesh(pools[1], shelf(false), granite, rockOffset, 0, 0, "Recovery ledge");
+    const lip = mesh(pools[1], shelf(true), ice, 0, 0, 0, "Fragile first grip");
+    // Rotate the breaking sheet about the buried edge rather than the
+    // origin of the pool, so the first handhold drops into the water.
+    lip.geometry.translate(0, -0.48, -1.45);
     // Each bubble rises in world space. At impact with the underside it
     // flattens and slides along it towards the illuminated northern breach.
     const gasGeo = new T.BufferGeometry(),
@@ -539,10 +563,7 @@ const Immersion04 = (() => {
     droplets.renderOrder = 18;
     droplets.name = "Water shedding";
     root.add(droplets);
-    let lastSwim = 0,
-      chipTime = -1,
-      gripSwitch = 0,
-      disposed = false;
+    let disposed = false;
     function update(w, camera) {
       if (disposed) return;
       const t = w?.swim || 0,
@@ -553,20 +574,11 @@ const Immersion04 = (() => {
         w.player.y > 80 &&
         w.player.y < 288
       );
-      if (!root.visible) {
-        lastSwim = 0;
-        chipTime = -1;
-        gripSwitch = 0;
-        return;
-      }
-      if (lastSwim > t && t > 0) {
-        chipTime = -1;
-        gripSwitch = 0;
-      }
-      if (w.grabNum && !gripSwitch) chipTime = w.time;
-      lastSwim = t;
-      gripSwitch = w.grabNum || 0;
-      const broken = chipTime < 0 ? 0 : s(0, 0.52, w.time - chipTime);
+      if (!root.visible) return;
+      // Animation time belongs to the hold, even after a pause or a retry.
+      const broken = w.lipBreak
+        ? s(0, 0.52, w.time - w.lipBreak.at)
+        : +!!w.grabNum;
       u.clockT.value = w.time;
       u.wetT.value = t || 8;
       u.underneath.value = recovery;
@@ -575,7 +587,7 @@ const Immersion04 = (() => {
       u.exitAt.value.set(w.impact[0], w.hole[1]);
       pools[0].position.set(w.impact[0], w.impact[1], 0);
       pools[1].position.set(w.impact[0], w.hole[1], 0);
-      lip.position.set(0, 0.46 - 0.56 * broken, 1.32 - 1.74 * broken);
+      lip.position.set(0, 0.48 - 0.31 * broken, 1.45 - 1.36 * broken);
       lip.rotation.x = broken * 1.63;
       lip.visible = broken < 1;
       for (let i = 0; i < 3; i++) {
@@ -601,15 +613,6 @@ const Immersion04 = (() => {
       // Stay clear of the slab while surfacing and emerge through the waterline.
       if (t > 0.33 && t <= 1.25) {
         camera.position.z -= 0.21 * Math.sin(Math.PI * s(0.33, 1.14, t));
-        camera.updateMatrixWorld();
-      } else if (t > 1.25) {
-        const d = u.exitAt.value.distanceTo(camera.position);
-        const up = 1 - s(0.67, 1.37, d);
-        const height = 1.022 + 0.215 * up;
-        camera.position.z = Math.min(camera.position.z, height);
-        if (w.grabWait)
-          camera.position.z +=
-            (1.379 - camera.position.z) * s(0.02, 0.64, w.gestureT);
         camera.updateMatrixWorld();
       }
     }

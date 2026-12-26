@@ -13,6 +13,27 @@ export function followAcross(w, dt, ground) {
   if (!b.inspected && !b.repaired && !b.broken && p.y < 90) {
     const coat = (w.double ??= { x: -1.23, y: 99.62, yaw: 0 });
     coat.opacity = smoothRange(73, 81, p.y);
+    // The first sighting is optional. Looking at the winch or walking
+    // backwards shouldn't give away the figure on the broken span.
+    if (!b.sawCoat && coat.opacity > 0.6) {
+      const dx = coat.x - p.x,
+        dy = coat.y - p.y;
+      // Project the sight line onto the winch at the near pair of posts.
+      // The path approaches at an angle that briefly hides him behind it.
+      const crossing = p.x + ((89.78 - p.y) * dx) / dy;
+      const height = ground(coat.x, coat.y) + 1.35 - ground(p.x, p.y) - 1.62;
+      const pitch = Math.atan2(height, Math.hypot(dx, dy));
+      const seen =
+        Math.abs(crossing + 1.2) < 0.42 &&
+        p.faces(coat.x, coat.y, 0.9) &&
+        Math.abs(p.pitch - pitch) < 0.32;
+      coat.gaze = seen ? (coat.gaze || 0) + dt : 0;
+      if (coat.gaze >= 0.14) {
+        b.sawCoat = true;
+        w.fx("watch", [coat.x, coat.y, ground(coat.x, coat.y) + 1.45]);
+        w.say("onBridge");
+      }
+    }
     return;
   }
   if (

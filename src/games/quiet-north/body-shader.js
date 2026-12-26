@@ -187,7 +187,10 @@ export function createBodyMaterial(T, U, bones, V, { torso, torch, pistol }) {
           col+=indoors*cloth*vec3(.006,.014,.017)*slit*fresnel;
           if(wet>.01&&W.y>117.&&W.y<174.){
             float sheen=pow(max(0.,dot(n,normalize(v+normalize(vec3(.19,.48,.77))))),24.);
+            float frost=smoothstep(.62,.84,grain)*fibre(uv*.054);
+            float skyLight=.23+.77*max(0.,dot(n,normalize(vec3(-.23,-.18,.92))));
             col+=vec3(.046,.076,.102)*wet*(.19*skin+.68*sheen+.176*wrap);
+            col+=vec3(.054,.094,.137)*wet*cloth*skyLight*(.31+.87*threadSheen+.64*frost);
           }
           if(metal>.01){
              vec3 D=W-barrel;

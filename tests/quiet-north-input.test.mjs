@@ -5,7 +5,7 @@ import { JSDOM } from "jsdom";
 import { QN } from "../src/games/quiet-north/world.js";
 import copy from "../src/games/quiet-north/locales/en.json" with { type: "json" };
 
-test("Data saving disables movie downloads even when a manual graphics preset was saved", async (t) => {
+test("Data saving disables movies and preserves the saved preset and muted voice", async (t) => {
   const dom = new JSDOM(
     `<div id="splash"><button id="enter"></button><button id="options"></button></div>
      <button id="resume"></button><button id="exit"></button>
@@ -16,6 +16,7 @@ test("Data saving disables movie downloads even when a manual graphics preset wa
        <input type="checkbox" name="reduced" />
        <input type="checkbox" name="flashes" />
        <input type="checkbox" name="assist" />
+       <input type="range" min="0" max="1" step="0.01" value="0.9" name="voice" /><span></span>
        <div id="live-note"></div><div id="assist-note"></div>
      </div>`,
     { url: "https://example.org/es/quiet-north/" },
@@ -23,6 +24,7 @@ test("Data saving disables movie downloads even when a manual graphics preset wa
   const { window } = dom;
   const { document, localStorage, AbortController } = window;
   localStorage.setItem("qn:quality", "high");
+  localStorage.setItem("qn:voice", "0");
   for (const [key, value] of Object.entries({
     window,
     document,
@@ -49,15 +51,23 @@ test("Data saving disables movie downloads even when a manual graphics preset wa
   assert.equal(cinema.disabled, false);
   cinema.click();
   assert.equal(cinema.checked, true);
+  const voice = document.querySelector('[name="voice"]');
+  assert.equal(voice.valueAsNumber, 0);
+  assert.equal(voice.getAttribute("aria-valuetext"), "0%");
+  voice.value = "0.74";
+  voice.dispatchEvent(new window.Event("input"));
+  voice.dispatchEvent(new window.Event("change"));
+  assert.equal(voice.nextElementSibling.textContent, "74%");
+  assert.equal(localStorage.getItem("qn:voice"), "0.74");
 });
 
-test("Escape closes the book or winch before the browser releases pointer lock", async (t) => {
+test("The player handles dialogue transitions and closes a panel before Escape releases pointer lock", async (t) => {
   const dom = new JSDOM(
     `<html lang="en"><body>
     <template id="game-copy"></template>
     <div id="settings"></div><div id="splash"></div>
     <canvas id="world"></canvas><video id="reel"></video>
-    <div id="hud"></div><div id="pause" hidden>
+    <div id="hud"><div id="sub"></div><div id="cap"></div></div><div id="pause" hidden>
     <button id="resume"></button><button id="exit"></button></div></body></html>`,
     { pretendToBeVisual: true },
   );
@@ -108,7 +118,7 @@ test("Escape closes the book or winch before the browser releases pointer lock",
           format: "module",
           shortCircuit: true,
           source:
-            "export const Audio04={async create(){return {pause(){},fx(){},dispose(){}}}}",
+            "export const Audio04={async create(spy){return {pause(){},fx(){},dispose(){},...spy}}}",
         };
       return next(url, ctx);
     },
@@ -140,8 +150,47 @@ test("Escape closes the book or winch before the browser releases pointer lock",
       new window.KeyboardEvent(type, { code, repeat, cancelable: true }),
     );
   const { boot } = await import(player);
-  await boot(null, () => false);
+  const speech = [];
+  await boot(
+    {
+      say: (id) => speech.push(id),
+      clearVoice: () => speech.push("cut"),
+    },
+    () => false,
+  );
   world.redraw = () => {};
+  await t.test(
+    "Dialogue works without captions and the last words at the gate survive the transition",
+    () => {
+      speech.length = 0;
+      const sub = document.getElementById("sub");
+      world.subtitles = false;
+      world.play("whoThere");
+      assert.deepEqual(speech, ["whoThere"]);
+      assert.equal(sub.textContent, "");
+      world.subtitles = true;
+      world.play("disarmed");
+      assert.equal(sub.textContent, copy.lines.disarmed);
+      world.changing("depart");
+      assert.deepEqual(speech, ["whoThere", "disarmed"]);
+      world.changing("phone");
+      assert.deepEqual(speech, ["whoThere", "disarmed", "cut"]);
+    },
+  );
+  await t.test(
+    "Sprinting up to the hotel keeps the observation about the lit window",
+    () => {
+      for (const line of ["shoreWet", "shoreDry", "shoreClock"]) {
+        speech.length = 0;
+        world.clean();
+        world.play(line);
+        world.changing("hotel");
+        assert.deepEqual(speech, [line]);
+        world.changing("guest");
+        assert.deepEqual(speech, [line, "cut"]);
+      }
+    },
+  );
   lock(canvas);
   world.reading04 = 0;
   for (const [kind, id] of [

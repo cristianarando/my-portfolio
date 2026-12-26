@@ -1,3 +1,4 @@
+import { raiseCamera } from "./photograph.js";
 import { voice } from "./resident-voice.js";
 import { QN } from "./world.js";
 import { BorealCut } from "./cuts.js";
@@ -32,7 +33,7 @@ const NightShift = (() => {
   const ease = (a, b, t) => a + (b - a) * (1 - exp(-t));
   const roster = [
     // x, y, speed, height, vitality, impact
-    [0.32, 16.36, 2.29, 2.18, 230, 38],
+    [0.32, 16.36, 2.29, 2.18, 480, 38],
     [-14.77, 14.91, 3.08, 1.45, 441, 45],
     [9.14, 19.49, 2.38, 2.4, 754, 49],
   ];
@@ -51,6 +52,10 @@ const NightShift = (() => {
       full: hp,
       yaw: PI + i * 0.46,
       clock: 0,
+      charge: 0,
+      sprint: null,
+      nextSprint: 0,
+      firedAt: -10,
       walk: 0,
       step: 0,
       active: false,
@@ -92,6 +97,7 @@ const NightShift = (() => {
     };
   }
   const capacity = 7,
+    reserve = 33,
     reloadTime = 1.49;
   function create() {
     return {
@@ -113,7 +119,7 @@ const NightShift = (() => {
       heat: 0,
       fade: 0,
       mag: capacity,
-      spare: 28,
+      spare: reserve,
       last: -100,
       reload: 0,
       kick: 0,
@@ -133,6 +139,7 @@ const NightShift = (() => {
       shots: 0,
       hits: 0,
       flash: 0,
+      photo: null,
       pulse: 0,
       cycle: 0,
     };
@@ -189,7 +196,7 @@ const NightShift = (() => {
       h.picked &&
       !h.reload &&
       h.kills < 3 &&
-      h.spare < 28 &&
+      h.spare < reserve &&
       (!h.ads || h.mag + h.spare < 4) &&
       supply.some(
         (v, i) =>
@@ -277,7 +284,7 @@ const NightShift = (() => {
     }
     if (n < 0) return;
     h.caches[n] = true;
-    h.spare = min(28, h.spare + (n === 0 ? 7 : 14));
+    h.spare = min(reserve, h.spare + (n === 0 ? 7 : 14));
     w.fx("magazine");
     if (!h.mag) reload(w);
   }
@@ -332,6 +339,7 @@ const NightShift = (() => {
     if (g.active || g.death) return;
     g.active = true;
     g.alert = 0.001;
+    if (!g.i && !w.reel) g.nextPhoto = w.time + 1.85;
     const pos = point(g);
     w.fx("strike13", pos);
     voice(w, g, "Wake");
@@ -343,6 +351,11 @@ const NightShift = (() => {
   }
   function dispatch(w, g) {
     const h = w.hall;
+    if (!g.i) {
+      g.charge = 0;
+      g.sprint = null;
+      h.photo = null;
+    }
     g.hp = 0;
     g.death = 0.001;
     g.dodge = g.attack = g.stagger = g.feint = 0;
@@ -363,10 +376,26 @@ const NightShift = (() => {
     });
     w.after(0.62, () => w.fx("bell" + g.i, [QN.hallX, 210, QN.hallZ + 4.8]));
     w.after(0.93, () => w.fx("keyRing"));
-    if (h.kills === 1)
-      w.after(1.235, () => {
-        if (h.kills === 1) w.say("firstBell");
-      });
+    if (h.kills === 1) {
+      // Leave the bell and the key ring clear. If the player has already
+      // entered another fight, don't let a late thought replace its cues.
+      const reflect = (delay, line) =>
+        w.after(delay, () => {
+          if (
+            w.hall === h &&
+            h.kills === 1 &&
+            !w.fall &&
+            !w.reel &&
+            !h.guards.some((other) => other.active && !other.death)
+          )
+            w.say(line);
+        });
+      if (!g.i) {
+        reflect(1.235, "horrorGames");
+        reflect(5.86, "actuallyHere");
+        reflect(12.15, "firstBell");
+      } else reflect(1.235, "firstBell");
+    }
     if (g.i === 1) {
       w.after(1.61, () => {
         if (!h.power) w.fx("relayHum", origin(lift.x, lift.y, lift.z));
@@ -394,13 +423,18 @@ const NightShift = (() => {
     const evade = g.dodge ? sin((PI * g.dodge) / g.evadeTime) : 0;
     const reach =
       g.i === 0
-        ? 0.427 + 0.19 * thrust
+        ? 0.427 + 0.19 * thrust + 0.22 * (g.sprint?.lean || 0)
         : g.i === 1
           ? 0.69 + 0.095 * thrust - 0.185 * g.rear
           : 0.355 + 0.15 * thrust;
     const height =
       g.i === 0
-        ? 1.856 - 0.16 * wind - 0.612 * fall - 0.24 * evade - 0.85 * g.collapse
+        ? 1.856 -
+          0.16 * wind -
+          0.612 * fall -
+          0.24 * evade -
+          0.85 * g.collapse -
+          0.21 * (g.sprint?.lean || 0)
         : g.i === 1
           ? 0.59 -
             0.26 * wind +
@@ -416,12 +450,12 @@ const NightShift = (() => {
     };
   }
   function damageFor(i, zone, exposed, interrupt) {
-    if (interrupt) return [40, 46, 58][i];
+    if (interrupt) return [46, 46, 58][i];
     if (i === 2 && exposed && (zone === "lining" || zone === "head")) return 67;
     if (zone === "head") return [53, 53, 59][i];
     if (zone === "shell") return 48;
-    if (zone === "coat" || zone === "lining") return [35, 42, 54][i];
-    return [28, 32, 38][i];
+    if (zone === "coat" || zone === "lining") return [40, 42, 54][i];
+    return [33, 32, 38][i];
   }
   function shoot(w) {
     const h = w.hall;
@@ -560,7 +594,8 @@ const NightShift = (() => {
       const interrupt = counter(g, zone);
       const exposed = openValve(g);
       const amount = damageFor(g.i, zone, exposed, interrupt);
-      g.hp -= amount * (w.assist ? 2.04 : 1);
+      // Assist keeps the previous three headshots / four coat hits at reception.
+      g.hp -= amount * (w.assist ? (g.i === 0 ? 3.88 : 2.04) : 1);
       // A triangle address sticks to the actor in every pose. Fixed-size wound
       // history is discarded with the encounter, including on a retry.
       if (contact != null) {
@@ -618,13 +653,15 @@ const NightShift = (() => {
         cancelMove(g, interrupt ? 0.94 : w.assist ? 0.69 : 0.394);
         g.armour = 1.79;
         if (interrupt) w.fx(["plateDrop", "palmSlide", "steel"][g.i], point(g));
-      } else if (!g.attack && !g.dodge)
+      } else if (!g.attack && !g.dodge && !g.sprint)
         g.stagger = max(g.stagger, w.assist ? 0.18 : 0.049);
       if (g.hp <= g.full * 0.51 && g.hp > 0 && !g.enraged) {
         g.enraged = true;
         g.rupture = 0.001;
         if (g.i === 0 && !w.assist && !committed && !g.attack) {
           g.buckle = 0.001;
+          g.sprint = null;
+          g.nextSprint = 0;
           g.dodge = 0;
         }
         g.flank *= -1;
@@ -663,10 +700,9 @@ const NightShift = (() => {
     h.healthTime = w.time;
     h.hurtAngle = atan2(g.x - x, g.y - y);
     w.fx("wound");
-    w.fx("breath");
     if (!h.hp) w.fail("hall");
   }
-  const act = chase({ open, clear, point, hurt });
+  const act = chase({ open, clear, point, hurt, pose });
   function pursue(w, g, dt, x, y) {
     const h = w.hall,
       p = w.player;
@@ -704,6 +740,7 @@ const NightShift = (() => {
     // His key stays on the body when he drops to a knee. The shutter
     // announces the spring back up. A player can still finish him here.
     if (g.buckle) {
+      g.charge = 0;
       const before = g.buckle;
       g.buckle += dt;
       g.collapse =
@@ -759,6 +796,13 @@ const NightShift = (() => {
         voice(w, g, "Pain");
       }
     } else g.bleach = max(0, g.bleach - 2 * dt);
+    if (
+      !g.i &&
+      raiseCamera(w, g, aim, line && abs(delta) < 0.72 && d < 18.5, d)
+    ) {
+      g.yaw += delta * min(1, dt * 7);
+      return;
+    }
     if (g.stagger > 0.001) return;
     if (act(w, g, dt, x, y, d, front, line)) return;
     if (g.alert > 1.47 && w.time >= g.nextBreath) voice(w, g, "Breath");
@@ -802,8 +846,14 @@ const NightShift = (() => {
         }
       }
     g.yaw += ang(atan2(u, v) - g.yaw) * min(1, dt * 7.1);
+    // The first pair of taps in the music room is the warning. Come
+    // straight off the floor while the entrance is still in clear view.
+    const opening =
+      g.i === 1 && !w.assist && !g.round && g.alert < 1.86 && d < 10.4;
     const rush =
-      line && d < 7.4 && d > 2 && g.i !== 0 && sin(g.clock * 1.93) > 0.31;
+      line &&
+      d > 2 &&
+      (opening || (d < 7.4 && g.i !== 0 && sin(g.clock * 1.93) > 0.31));
     const surge =
       g.i === 0 &&
       line &&
@@ -849,10 +899,14 @@ const NightShift = (() => {
             : rush
               ? 1.29
               : 0.87;
+    // Close the gap while the plate develops. The Pianist has a shorter
+    // approach, then commits to a straight leap in pursuit.js.
+    const pace = w.assist ? 1 : g.i === 0 ? 1.41 : g.i === 1 ? 1.37 : 1;
     const sp =
       min(
-        g.i === 1 ? 6.9 : 6.1,
+        g.i === 1 ? (w.assist ? 6.9 : 8.1) : 6.1,
         g.speed *
+          pace *
           (1 + (g.i === 0 ? 0.86 : 0.27) * smooth(g.pitchDark / 0.42)) *
           haste *
           (0.94 + 0.103 * sin(g.walk * 2)),
@@ -884,7 +938,9 @@ const NightShift = (() => {
       h.windowAt = w.time + (w.knockDelay || 0.82);
       w.fx("tock", ring);
       w.after(w.knockDelay || 0.82, () => w.fx("tock", ring));
-      w.after((w.knockDelay || 0.82) + 0.32, () =>
+      // Leave time for the coughing fit and the first clear thought on dry ice.
+      const recovery = w.knee ? 7.57 - w.knee : 0;
+      w.after(max(recovery, (w.knockDelay || 0.82) + 0.32), () =>
         w.say(w.wet ? "shoreWet" : w.echoed ? "shoreDry" : "shoreClock"),
       );
     }
@@ -1125,7 +1181,7 @@ const NightShift = (() => {
       age: 0.01,
       caches: prev.caches,
       mag: capacity,
-      spare: max(21, prev.spare),
+      spare: max(guards[0].death ? 21 : reserve - capacity, prev.spare),
       shots: prev.shots,
       hits: prev.hits,
       raise: 1,
