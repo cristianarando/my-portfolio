@@ -164,7 +164,27 @@ export function initListManager(
     });
   }
 
-  let currentDateRange = dateRangeSelect ? dateRangeSelect.value : "all";
+  const range = initialParams.get("range") ?? "all";
+  if (dateRangeSelect) {
+    dateRangeSelect.value = Array.from(dateRangeSelect.options).some(
+      (option) => option.value === range,
+    )
+      ? range
+      : "all";
+  }
+  let currentDateRange = dateRangeSelect?.value || "all";
+  // Native date inputs also reject impossible calendar dates.
+  for (const [name, input] of [
+    ["from", startDateInput],
+    ["to", endDateInput],
+  ] as const) {
+    if (!input) continue;
+    const value = initialParams.get(name) ?? "";
+    input.value =
+      currentDateRange === "custom" && /^\d{4}-\d{2}-\d{2}$/.test(value)
+        ? value
+        : "";
+  }
   let customStartDate = startDateInput ? startDateInput.value : "";
   let customEndDate = endDateInput ? endDateInput.value : "";
 
@@ -259,6 +279,19 @@ export function initListManager(
     if (currentSort && currentSort !== defaultSort)
       url.searchParams.set("sort", currentSort);
     else url.searchParams.delete("sort");
+
+    if (dateRangeSelect) {
+      if (currentDateRange === "all") url.searchParams.delete("range");
+      else url.searchParams.set("range", currentDateRange);
+      for (const [key, value] of [
+        ["from", customStartDate],
+        ["to", customEndDate],
+      ]) {
+        if (currentDateRange === "custom" && value)
+          url.searchParams.set(key, value);
+        else url.searchParams.delete(key);
+      }
+    }
 
     if (currentPage > 1) url.searchParams.set("page", String(currentPage));
     else url.searchParams.delete("page");
@@ -487,15 +520,7 @@ export function initListManager(
     "change",
     () => {
       currentDateRange = dateRangeSelect.value;
-      customDateContainer?.classList.toggle(
-        "hidden",
-        currentDateRange !== "custom",
-      );
-      if (currentDateRange === "custom") {
-        customDateContainer?.classList.add("flex");
-      } else {
-        customDateContainer?.classList.remove("flex");
-      }
+      showDateInputs();
       reset();
     },
     { signal },
@@ -549,10 +574,17 @@ export function initListManager(
     },
     { signal },
   );
-  customDateContainer?.classList.toggle(
-    "hidden",
-    currentDateRange !== "custom",
-  );
+  function showDateInputs() {
+    customDateContainer?.classList.toggle(
+      "hidden",
+      currentDateRange !== "custom",
+    );
+    customDateContainer?.classList.toggle(
+      "flex",
+      currentDateRange === "custom",
+    );
+  }
+  showDateInputs();
   updateViewLayout();
   processItems();
   initialized = true;

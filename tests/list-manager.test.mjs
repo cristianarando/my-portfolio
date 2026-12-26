@@ -125,6 +125,12 @@ test("filters, views, pagination, DOM order and cleanup work together", async ()
     $("#date-range").dispatchEvent(new window.Event("change"));
     $("#start-date").value = "2026-10-25";
     $("#start-date").dispatchEvent(new window.Event("input"));
+    $("#end-date").value = "2026-10-31";
+    $("#end-date").dispatchEvent(new window.Event("input"));
+    assert.match(
+      window.location.search,
+      /range=custom&from=2026-10-25&to=2026-10-31/,
+    );
     $("#end-date").value = "2026-10-20";
     $("#end-date").dispatchEvent(new window.Event("input"));
     assert.equal(
@@ -138,6 +144,7 @@ test("filters, views, pagination, DOM order and cleanup work together", async ()
     );
     $("#date-range").value = "all";
     $("#date-range").dispatchEvent(new window.Event("change"));
+    assert.doesNotMatch(window.location.search, /range=|from=|to=/);
     $("#search").value = "missing";
     $("#search").dispatchEvent(new window.Event("input"));
     controller.abort();
@@ -147,6 +154,27 @@ test("filters, views, pagination, DOM order and cleanup work together", async ()
       ["oldest"],
       "navigation cancels pending search",
     );
+    window.history.replaceState(
+      null,
+      "",
+      "?range=custom&from=2025-02-01&to=2025-02-28",
+    );
+    const restored = new window.AbortController();
+    initListManager(config, restored.signal);
+    assert.deepEqual(visible(), ["middle"]);
+    assert.equal($("#date-range").value, "custom");
+    assert.ok($("#custom-dates").classList.contains("flex"));
+    restored.abort();
+    window.history.replaceState(
+      null,
+      "",
+      "?range=custom&from=2025-02-30&to=invalid",
+    );
+    const invalid = new window.AbortController();
+    initListManager(config, invalid.signal);
+    assert.equal($("#start-date").value, "");
+    assert.equal($("#end-date").value, "");
+    invalid.abort();
   } finally {
     controller.abort();
     dom.window.close();
