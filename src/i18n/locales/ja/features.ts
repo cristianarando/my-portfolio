@@ -78,12 +78,6 @@ export const features = {
   caseStudyTradeoffs: "トレードオフと設計判断",
   caseStudyTakeaway: "エンジニアリングの教訓",
   caseStudyValidateNext: "今後の検証ポイント",
-  caseStudyDisclaimer:
-    "ポートフォリオのプロジェクトカタログに基づく技術ケーススタディ。設計上の考慮事項とアーキテクチャ上の判断について解説しています。",
-  caseStudyRequestText:
-    "ユーザーインターフェース → アプリケーション境界 → データサービス → レスポンス → 画面更新。各レイヤー境界でバリデーション、エラーハンドリング、認可制御を実施します。",
-  caseStudyValidateText:
-    "リンク先のプロジェクトリポジトリで実際のデータモデル、テスト、デプロイ構成、アクセス制御を確認できます。パフォーマンス指標は実測値に基づいて検証されるべきです。",
   commandPalette: "コマンドパレット",
   commandPlaceholder: "プロジェクト、記事、学歴を検索するか、コマンドを入力…",
   quickActions: "クイックアクション",

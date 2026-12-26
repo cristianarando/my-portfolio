@@ -629,24 +629,24 @@ const telemetryByLang: Record<Lang, Record<ProjectId, ProjectTelemetry>> = {
     "inside-link": {
       metrics: [
         {
-          label: "Base Datos",
+          label: "Base de datos",
           value: "Turso / libSQL",
           detail: "Drizzle ORM + respaldo JSON",
         },
         {
           label: "Acceso",
-          value: "Single-Owner",
+          value: "Un administrador",
           detail: "Better-Auth + GitHub OAuth",
         },
         {
-          label: "Ruteo",
+          label: "Destino",
           value: "Condicional",
-          detail: "Idioma, dispositivo, OS y fecha",
+          detail: "Idioma, dispositivo y sistema operativo",
         },
         {
           label: "Analítica",
-          value: "Privacy-First",
-          detail: "Cero cookies y cero rastreo IP",
+          value: "Clics por origen",
+          detail: "Sin cookies de seguimiento",
         },
       ],
       axes: {
@@ -656,7 +656,7 @@ const telemetryByLang: Record<Lang, Record<ProjectId, ProjectTelemetry>> = {
         security: "OAuth de propietario único + bóvedas PIN con scrypt",
         footprint: "Next.js 16 serverless + base libSQL ligera",
         coreTradeoff:
-          "Omitir cookies e IPs garantiza privacidad absoluta a cambio de no correlacionar visitantes únicos entre sesiones.",
+          "Contar clics sin cookies de seguimiento impide identificar visitas repetidas entre sesiones.",
       },
     },
     "explora-bolivia": {

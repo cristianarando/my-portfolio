@@ -44,10 +44,9 @@ export const projectCopy = {
       "Creé un sistema de reservas que cada negocio puede adaptar a sus servicios, personal y horarios. Incorporé actualizaciones de la agenda en tiempo real y recordatorios automáticos de citas. Los clientes pueden guardar sus citas en Google Calendar o exportarlas a otras aplicaciones de calendario.",
   },
   "inside-link": {
-    title:
-      "InsideLink - Enlaces Cortos, Directorio y Tarjetas HUB Autoalojados",
+    title: "InsideLink · Enlaces cortos y fichas de proyectos",
     description:
-      "Motor autoalojado de enlaces cortos y directorio público construido con Next.js 16, React 19, Drizzle ORM, Turso/libSQL y Better-Auth, con tarjetas HUB monocromáticas, enrutamiento condicional, bóvedas con PIN, estudio QR y analítica privacy-first.",
+      "Con InsideLink comparto mi CV en varios idiomas desde una sola dirección. En cada ficha puedo reunir el código, una demo y las decisiones de diseño del proyecto.",
   },
   "explora-bolivia": {
     title: "Explora Bolivia - Travel Guide App",

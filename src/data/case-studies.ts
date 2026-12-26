@@ -9,6 +9,8 @@ export interface CaseStudyData {
   architecture: string[];
   tradeoff: string;
   lesson: string;
+  requestFlow?: string;
+  validateNext?: string;
 }
 
 export const caseStudiesByLang: Record<
@@ -29,6 +31,8 @@ export const caseStudiesByLang: Record<
         "Building five languages and checking each page with JSDOM takes extra time in CI. The checks catch broken links, missing metadata and inline scripts before publication.",
       lesson:
         "Treat a portfolio with the same architectural rigor as production systems: keep content, i18n, telemetry, and grounded retrieval verifiable through reproducible tests rather than hand-waved assertions.",
+      validateNext:
+        "Search for “Kerr” in English and then in all languages. Check that each result opens in the language shown.",
     },
     microstore: {
       problem:
@@ -42,6 +46,10 @@ export const caseStudiesByLang: Record<
         "A single Node.js process and SQLite keep the shop easy to host. SQLite handles one writer at a time, so sales and stock transfers need short transactions.",
       lesson:
         "Recording reservations separately from completed sales lets staff see what is on the shelf and what they can still promise to a customer.",
+      requestFlow:
+        "The store calculates a quote before opening WhatsApp. The branch tracks reserved units separately from those still available for sale.",
+      validateNext:
+        "Interrupt a sale after payment and retry with the same idempotency key. Verify one charge and one stock deduction.",
     },
     "onelink-saas": {
       problem:
@@ -57,6 +65,8 @@ export const caseStudiesByLang: Record<
         "Using TimescaleDB Hypertables provides automatic chunk partitioning and rapid aggregate rollups for analytics, but requires dedicated schema management alongside standard Prisma migrations. Cache-aside Redis guarantees fast lookups while requiring strict invalidation on profile updates.",
       lesson:
         "Decouple hot-path profile read operations from analytical write tracking using message queues. In high-traffic public profiles, no analytics logging should ever block page response latency.",
+      validateNext:
+        "Delay analytics processing in a test and check whether the destination opens while the click is pending.",
     },
     "kerr-spacetime-workstation": {
       problem:
@@ -72,6 +82,8 @@ export const caseStudiesByLang: Record<
         "Executing the entire numerical relativity pipeline inside WebGL shaders and browser JavaScript maximizes accessibility and portability (zero backend requirements), but limits the integration precision compared to heavy distributed relativistic GRMHD codes.",
       lesson:
         "Mathematical invariants (like Kretschmann scalar, conserved energy E, and angular momentum L_z) must serve as continuous unit tests and numerical stability checks in real-time physics simulations.",
+      validateNext:
+        "Repeat the orbit with half the integration step and compare the drift in energy and angular momentum.",
     },
     "crowdsafe-physics": {
       problem:
@@ -87,6 +99,8 @@ export const caseStudiesByLang: Record<
         "Microscopic social-force agent models capture panic clustering and arching bottlenecks at exits that macroscopic fluid models miss, but computational complexity scales quadratically O(N^2) with crowd density without spatial partitioning.",
       lesson:
         "Separate scenario authoring, physical numerical integration, and telemetry recording into decoupled pipelines so that experiment configurations remain completely deterministic and reproducible.",
+      validateNext:
+        "Keep the seed and crowd size fixed. Vary only the exit width and compare evacuation time and density near the door.",
     },
     fluenttube: fluenttubeByLang.en.study,
     "reservation-microsystem": {
@@ -103,6 +117,8 @@ export const caseStudiesByLang: Record<
         "SQLite allows one writer at a time. Keeping the transaction short reduces waiting for other bookings.",
       lesson:
         "In the concurrency test, two requests for one slot produce one booking and one BookingConflictError with HTTP status 409. A SQLite lock error would fail the test.",
+      validateNext:
+        "Send two simultaneous requests for the last slot. Check for one stored booking and one HTTP 409 conflict.",
     },
     "inside-link": {
       problem:
@@ -118,6 +134,10 @@ export const caseStudiesByLang: Record<
         "Restricting authentication to a single owner and keeping data and backups inside Turso/libSQL with JSON export/restore eliminates multi-tenant overhead and third-party SaaS dependencies, intentionally focusing on personal infrastructure rather than multi-tenant commercial hosting. Avoiding cookies and IP storage protects visitor privacy at the cost of not tracking unique cross-session visitors.",
       lesson:
         "Treating editorial workflow (manual category ordering, opt-in HUB sections, and live 1:1 preview) with the same rigor as conditional routing, cryptographic PIN protection, and non-destructive backups keeps a personal link directory maintainable and decoupled from the main portfolio.",
+      requestFlow:
+        "When someone opens /resume, the server matches the browser’s language preferences against the link rules. If none match, it serves the default PDF.",
+      validateNext:
+        "With the sample data, request /resume with es-BO, de-DE and fr-FR. Check that the 307 redirects point to the Spanish, German and English CVs respectively.",
     },
     "explora-bolivia": {
       problem:
@@ -131,6 +151,10 @@ export const caseStudiesByLang: Record<
         "A structured frontend/backend split provides room for independent evolution, with the cost of more contracts and services to maintain. Relational modelling makes consistency explicit but requires deliberate schema migrations.",
       lesson:
         "Explain the data model and API contract together: how a destination is represented, how it is fetched, and which layer owns validation.",
+      requestFlow:
+        "Next.js renders the places catalog. The NestJS API uses TypeORM to read related tourism records from PostgreSQL.",
+      validateNext:
+        "Try a place without a photo and one without a description. Check that both are identifiable and accessible from the catalog.",
     },
     "maxi-basquet": {
       problem:
@@ -144,6 +168,10 @@ export const caseStudiesByLang: Record<
         "An integrated framework can keep the deployment and development workflow compact. Rich live interactions may require additional client behavior as requirements grow.",
       lesson:
         "Put competition rules in a clear application layer and use database constraints for invariants. A successful form submission should represent a valid domain operation.",
+      requestFlow:
+        "Django validates the match data before writing it to PostgreSQL. The standings put the result in the context of the tournament.",
+      validateNext:
+        "Correct a score and check the standings. The new score should replace the previous one without counting the match twice.",
     },
     "long-old-live": {
       problem:
@@ -157,6 +185,10 @@ export const caseStudiesByLang: Record<
         "Direct use of browser primitives keeps the interface approachable and avoids a framework runtime. As complexity increases, consistent state handling and reusable modules require deliberate discipline.",
       lesson:
         "Start with semantic HTML, then add behavior through small modules. For any client-accessible backend, review access rules independently of interface controls.",
+      requestFlow:
+        "Selecting an activity updates the page through JavaScript. Firebase access stays separate from the page controls.",
+      validateNext:
+        "Zoom to 200% and open a routine with the keyboard. Check that focus stays visible and instructions remain readable.",
     },
   },
   es: {
@@ -173,6 +205,8 @@ export const caseStudiesByLang: Record<
         "Generar las cinco versiones y revisar cada página con JSDOM alarga la integración continua. Estas comprobaciones detectan enlaces rotos, metadatos faltantes y scripts en línea antes de publicar.",
       lesson:
         "Aplicar la misma disciplina arquitectónica al portafolio que a un sistema de producción —tratando i18n, SEO y recuperación RAG como contratos verificables— convierte la documentación técnica en evidencia viva.",
+      validateNext:
+        "Busca «Kerr» en español y luego en todos los idiomas. Abre un resultado y comprueba que el idioma de la ficha coincide con el indicado.",
     },
     microstore: {
       problem:
@@ -186,6 +220,10 @@ export const caseStudiesByLang: Record<
         "Un proceso de Node.js y una base SQLite simplifican la instalación en el comercio. SQLite admite una escritura a la vez, por lo que conviene que las transacciones de venta y traspaso sean breves.",
       lesson:
         "Registrar las reservas por separado permite distinguir cuántas unidades quedan en el estante y cuántas se pueden ofrecer al siguiente cliente.",
+      requestFlow:
+        "La tienda calcula el importe antes de abrir WhatsApp. Al reservar existencias, la sucursal distingue las unidades comprometidas de las que aún puede vender.",
+      validateNext:
+        "Interrumpe una venta después del cobro y reintenta con la misma clave de idempotencia. Comprueba que solo haya un cobro y un descuento de inventario.",
     },
     "onelink-saas": {
       problem:
@@ -201,6 +239,8 @@ export const caseStudiesByLang: Record<
         "TimescaleDB Hypertables brinda particionado automático de chunks y agregaciones ultra rápidas, pero exige migraciones dedicadas junto a Prisma. Redis como cache-aside acelera lecturas pero requiere invalidación rigurosa al actualizar perfiles.",
       lesson:
         "Desacopla las lecturas críticas de perfiles del registro analítico de escritura mediante colas de mensajes. En servicios públicos de alto tráfico, la analítica nunca debe penalizar la latencia de respuesta.",
+      validateNext:
+        "Retrasa el procesamiento de estadísticas en una prueba y comprueba si el visitante llega al destino mientras el clic sigue pendiente.",
     },
     "kerr-spacetime-workstation": {
       problem:
@@ -216,6 +256,8 @@ export const caseStudiesByLang: Record<
         "Ejecutar el pipeline completo de relatividad numérica en shaders WebGL y JavaScript maximiza la portabilidad y accesibilidad (cero infraestructura de servidor), sacrificando la altísima precisión de simulaciones masivas distribuidas de magnetohidrodinámica relativista (GRMHD).",
       lesson:
         "Los invariantes matemáticos (como el escalar de Kretschmann, la energía conservada E y el momento angular L_z) deben actuar como pruebas unitarias continuas y salvaguardas de estabilidad numérica en simulaciones físicas en tiempo real.",
+      validateNext:
+        "Repite la misma órbita con la mitad del paso de integración y compara la deriva de la energía y del momento angular.",
     },
     "crowdsafe-physics": {
       problem:
@@ -231,6 +273,8 @@ export const caseStudiesByLang: Record<
         "Los modelos microscópicos de fuerzas sociales capturan con realismo el agrupamiento por pánico y los arcos de bloqueo en salidas, pero su coste computacional escala de forma cuadrática O(N^2) con la densidad sin particionado espacial.",
       lesson:
         "Separa la edición de escenarios, la integración física numérica y la telemetría en pipelines desacoplados para que la configuración experimental sea totalmente determinista y reproducible.",
+      validateNext:
+        "Mantén la semilla y el número de peatones. Cambia solo el ancho de la salida y compara la duración de la evacuación y la densidad junto a la puerta.",
     },
     fluenttube: fluenttubeByLang.es.study,
     "reservation-microsystem": {
@@ -247,21 +291,25 @@ export const caseStudiesByLang: Record<
         "SQLite permite un escritor a la vez. Mantener corta la transacción reduce la espera de otras reservas.",
       lesson:
         "En la prueba de concurrencia, dos solicitudes para la misma franja producen una cita y un BookingConflictError con estado HTTP 409. Un error de bloqueo de SQLite haría fallar la prueba.",
+      validateNext:
+        "Envía dos solicitudes a la vez para la última cita. Comprueba que se guarda una sola reserva y que la otra solicitud recibe un conflicto HTTP 409.",
     },
     "inside-link": {
       problem:
-        "Los acortadores de enlaces y plataformas link-in-bio de terceros suelen incluir scripts de rastreo, cookies y límites de suscripción mientras fragmentan la presentación de proyectos. InsideLink resuelve esto como un motor autoalojado de enlaces cortos y directorio público en dominio propio (links.cristianarando.dev), unificando redirecciones, tarjetas HUB compactas y analítica privacy-first bajo control de propietario único.",
+        "Quería compartir una sola dirección para mi CV y poder actualizar los archivos sin volver a imprimir los códigos QR. Para los proyectos también necesitaba reunir la demo, el código y el caso de estudio.",
       architecture: [
-        "Next.js 16 y React 19 impulsan el directorio público, el resolvedor de slugs y el panel administrativo sobre Drizzle ORM y Turso/libSQL, con acceso single-owner mediante Better-Auth y GitHub OAuth.",
-        "Categorías dinámicas administrables con orden editorial manual y paginación por cursor, combinadas con vistas configurables del directorio público (Grouped, Bento, Grid y List).",
-        "Tarjetas HUB compactas monocromáticas (400px) con ilustraciones vectoriales propias por proyecto, secciones técnicas y galerías opcionales (opt-in) y editor administrativo rediseñado con vista previa pública 1:1 en vivo.",
-        "Enrutamiento condicional inteligente (Accept-Language, dispositivo, sistema operativo, país, programación y expiración) junto a bóvedas protegidas con PIN mediante scrypt y rate limiting.",
-        "Estudio de códigos QR en SVG/PNG, generación dinámica de Open Graph, Backup & Restore JSON no destructivo y analítica privacy-first sin cookies ni almacenamiento de direcciones IP.",
+        "En el panel edito los destinos y las reglas de cada enlace. Solo mi cuenta de GitHub puede administrar el directorio.",
+        "Next.js consulta el enlace en Turso mediante Drizzle. Según su configuración, redirige al visitante o muestra una ficha con varias acciones.",
+        "El directorio registra clics sin cookies de seguimiento. Los enlaces protegidos utilizan una cookie funcional para recordar el acceso.",
       ],
       tradeoff:
-        "Restringir la autenticación a un único propietario y mantener la persistencia en Turso/libSQL con respaldo y restauración JSON elimina la complejidad multi-inquilino y dependencias SaaS externas, priorizando infraestructura personal frente a un producto comercial multi-usuario. Prescindir de cookies e IPs protege la privacidad del visitante a cambio de no medir usuarios únicos entre sesiones.",
+        "Puedo comparar clics por origen, pero no saber cuántas personas distintas volvieron en otra sesión.",
       lesson:
-        "Diseñar el flujo editorial (orden manual de categorías, secciones opt-in y vista previa 1:1 en vivo) con el mismo rigor que el enrutamiento condicional, la protección criptográfica por PIN y los respaldos no destructivos mantiene el directorio mantenible e independiente del portfolio principal.",
+        "Separar la dirección pública del archivo de destino me permite actualizar el CV sin cambiar el enlace que ya compartí.",
+      requestFlow:
+        "Al abrir /resume, el servidor compara los idiomas preferidos del navegador con las reglas del enlace. Si ninguno coincide, usa el PDF predeterminado.",
+      validateNext:
+        "Con los datos de ejemplo, abre /resume con es-BO, de-DE y fr-FR. Comprueba el destino de cada redirección 307. Debes obtener el CV en español, alemán e inglés, respectivamente.",
     },
     "explora-bolivia": {
       problem:
@@ -275,6 +323,10 @@ export const caseStudiesByLang: Record<
         "Separar de forma estricta frontend y backend permite la evolución independiente de servicios, asumiendo el mantenimiento de contratos de API. El modelado relacional garantiza consistencia pero requiere migraciones ordenadas.",
       lesson:
         "Diseña el modelo de datos y el contrato de API en conjunto: cómo se define un destino, cómo se consulta y qué capa es responsable de su validación.",
+      requestFlow:
+        "Next.js presenta el catálogo de lugares. La API de NestJS consulta las relaciones entre los datos turísticos en PostgreSQL mediante TypeORM.",
+      validateNext:
+        "Prueba un lugar sin imagen y otro sin descripción. Comprueba que ambos se puedan identificar y abrir desde el catálogo.",
     },
     "maxi-basquet": {
       problem:
@@ -288,6 +340,10 @@ export const caseStudiesByLang: Record<
         "Un framework unificado como Django simplifica los despliegues y acelera el desarrollo, aunque interacciones complejas en vivo pueden demandar código de cliente adicional conforme crece el proyecto.",
       lesson:
         "Centraliza las reglas de competición en la capa de aplicación y delega los invariantes en restricciones de base de datos. Cada envío debe reflejar una operación de dominio válida.",
+      requestFlow:
+        "Django valida los datos del partido antes de guardarlos en PostgreSQL. La tabla de posiciones permite contrastar el resultado con el resto del torneo.",
+      validateNext:
+        "Corrige el marcador de un partido y revisa la clasificación. La corrección debe sustituir el resultado anterior sin sumar un segundo partido.",
     },
     "long-old-live": {
       problem:
@@ -301,6 +357,10 @@ export const caseStudiesByLang: Record<
         "Utilizar primitivas estándar del navegador elimina la sobrecarga de frameworks, pero requiere disciplina rigurosa para mantener el estado y la modularidad a medida que la aplicación crece.",
       lesson:
         "Comienza siempre con HTML semántico accesible y añade interactividad mediante módulos pequeños y testeables. En servicios accesibles desde el cliente, audita las reglas de acceso con independencia de los controles visuales.",
+      requestFlow:
+        "Al elegir una actividad, JavaScript actualiza la vista. La lógica de acceso a Firebase se mantiene separada de los controles de la página.",
+      validateNext:
+        "Amplía el texto al 200 % y abre una rutina usando solo el teclado. Comprueba que se vea el foco y que las instrucciones sigan completas.",
     },
   },
   de: {
@@ -317,6 +377,8 @@ export const caseStudiesByLang: Record<
         "Der Build für fünf Sprachen und die Prüfung jeder Seite mit JSDOM kosten zusätzliche Zeit in der CI. Die Prüfungen erkennen defekte Links, fehlende Metadaten und Inline-Skripte vor der Veröffentlichung.",
       lesson:
         "Dieselben Ingenieursmaßstäbe wie bei Produktivsystemen anzulegen — mit testbaren i18n-, Sicherheits- und Retrieval-Verträgen — macht Architekturqualität unmittelbar prüfbar.",
+      validateNext:
+        "Suche zuerst auf Deutsch und dann in allen Sprachen nach „Kerr“. Prüfe, ob die Zielsprache zur Anzeige passt.",
     },
     microstore: {
       problem:
@@ -330,6 +392,10 @@ export const caseStudiesByLang: Record<
         "Ein Node.js-Prozess und SQLite vereinfachen den Betrieb. Da SQLite jeweils nur einen Schreibzugriff zulässt, müssen Transaktionen für Verkäufe und Umlagerungen kurz bleiben.",
       lesson:
         "Getrennte Buchungen für Reservierungen und Verkäufe zeigen, wie viele Stücke im Regal liegen und wie viele davon noch verkauft werden können.",
+      requestFlow:
+        "Der Shop berechnet den Betrag vor dem Öffnen von WhatsApp. Die Filiale unterscheidet reservierte und frei verkäufliche Artikel.",
+      validateNext:
+        "Unterbrich den Verkauf nach der Zahlung und wiederhole ihn mit demselben Idempotenzschlüssel. Prüfe Zahlung und Bestandsabgang auf Duplikate.",
     },
     "onelink-saas": {
       problem:
@@ -345,6 +411,8 @@ export const caseStudiesByLang: Record<
         "TimescaleDB-Hypertables ermöglichen automatische Partitionierung und schnelle Aggregationen, verlangen aber separates Schema-Management neben Prisma. Cache-Aside mit Redis garantiert minimale Latenz, erfordert aber strikte Invalidierung bei Profilaktualisierungen.",
       lesson:
         "Trennen Sie zeitkritische Profilabfragen durch asynchrone Warteschlangen von analytischen Schreibvorgängen. Bei hohem Nutzeraufkommen darf Telemetrie niemals die Antwortzeit blockieren.",
+      validateNext:
+        "Verzögere im Test die Statistikverarbeitung und prüfe, ob sich das Ziel bereits vor der Erfassung des Klicks öffnet.",
     },
     "kerr-spacetime-workstation": {
       problem:
@@ -360,6 +428,8 @@ export const caseStudiesByLang: Record<
         "Die Ausführung der gesamten relativistischen Berechnungen in Shadern und WebGL maximiert Barrierefreiheit und Portabilität, limitiert jedoch die Integrationsgenauigkeit im Vergleich zu verteilten GRMHD-Supercomputer-Simulationen.",
       lesson:
         "Mathematische Invarianten wie der Kretschmann-Skalar, Energieerhaltung E und Drehimpuls L_z müssen als fortlaufende Stabilitätsprüfungen in Echtzeitsimulationen dienen.",
+      validateNext:
+        "Halbiere die Schrittweite für dieselbe Umlaufbahn und vergleiche die Abweichungen bei Energie und Drehimpuls.",
     },
     "crowdsafe-physics": {
       problem:
@@ -375,6 +445,8 @@ export const caseStudiesByLang: Record<
         "Mikroskopische Partikelmodelle erfassen Panikcluster und Bogenbildung an Ausgängen präzise, skalieren jedoch quadratisch O(N^2) mit der Dichte ohne Raumpartitionierung.",
       lesson:
         "Trennen Sie Szenario-Erstellung, numerische Integration und Telemetrieaufzeichnung in voneinander unabhängige Pipelines für vollständige Reproduzierbarkeit.",
+      validateNext:
+        "Behalte Startwert und Personenzahl bei. Ändere nur die Ausgangsbreite und vergleiche Räumungszeit und Dichte an der Tür.",
     },
     fluenttube: fluenttubeByLang.de.study,
     "reservation-microsystem": {
@@ -391,6 +463,8 @@ export const caseStudiesByLang: Record<
         "SQLite erlaubt jeweils nur einen Schreibzugriff. Kurze Transaktionen verkürzen die Wartezeit für andere Buchungen.",
       lesson:
         "Der Test mit zwei gleichzeitigen Anfragen erwartet eine Buchung und einen BookingConflictError mit HTTP-Status 409. Ein SQLite-Sperrfehler würde den Test scheitern lassen.",
+      validateNext:
+        "Sende zwei gleichzeitige Anfragen für den letzten Termin. Prüfe, dass nur eine Buchung gespeichert wird und die andere Anfrage HTTP 409 erhält.",
     },
     "inside-link": {
       problem:
@@ -406,6 +480,10 @@ export const caseStudiesByLang: Record<
         "Die Beschränkung auf einen Einzelbetreiber und die Datenhaltung in Turso/libSQL samt JSON-Backup/Restore vermeiden Multi-Tenant-Komplexität und externe SaaS-Abhängigkeiten, richten das System aber bewusst auf persönliche Infrastruktur statt auf Multi-Tenant-Betrieb aus. Der Verzicht auf Cookies und IP-Adressen stärkt den Datenschutz, schließt jedoch sitzungsübergreifende Nutzerzählung aus.",
       lesson:
         "Redaktionelle Abläufe (manuelle Sortierung, optionale HUB-Abschnitte und Live-1:1-Vorschau) mit derselben Konsequenz zu entwerfen wie bedingtes Routing, kryptografischen PIN-Schutz und nicht-destruktive Backups hält das Link-Verzeichnis wartbar und vollständig vom Hauptportfolio entkoppelt.",
+      requestFlow:
+        "Bei /resume gleicht der Server die Sprachen des Browsers mit den Linkregeln ab. Ohne Treffer wird das Standard-PDF verwendet.",
+      validateNext:
+        "Teste /resume mit den Beispieldaten für es-BO, de-DE und fr-FR. Die 307-Weiterleitungen sollten zum spanischen, deutschen und englischen Lebenslauf führen.",
     },
     "explora-bolivia": {
       problem:
@@ -419,6 +497,10 @@ export const caseStudiesByLang: Record<
         "Die klare Trennung zwischen Frontend und Backend ermöglicht unabhängige Skalierung, erfordert jedoch die Pflege getrennter Schnittstellenverträge.",
       lesson:
         "Entwickeln Sie Datenmodell und Schnittstellenvertrag gemeinsam: Wie ein Ziel definiert ist, wie es geladen wird und welche Schicht validiert.",
+      requestFlow:
+        "Next.js zeigt die Reiseziele an. Die NestJS-API liest verknüpfte Daten über TypeORM aus PostgreSQL.",
+      validateNext:
+        "Teste einen Ort ohne Foto und einen ohne Beschreibung. Beide sollten im Katalog erkennbar und erreichbar bleiben.",
     },
     "maxi-basquet": {
       problem:
@@ -432,6 +514,10 @@ export const caseStudiesByLang: Record<
         "Ein monolithisches Framework wie Django vereinfacht Entwicklung und Betrieb, erfordert bei interaktiven Echtzeitfunktionen jedoch zusätzlichen Client-Code.",
       lesson:
         "Verankern Sie Wettbewerbsregeln in einer sauberen Anwendungsschicht und nutzen Sie Datenbankbeschränkungen für fundamentale Invarianten.",
+      requestFlow:
+        "Django prüft die Spieldaten vor dem Speichern in PostgreSQL. Die Tabelle zeigt das Ergebnis im Turnierverlauf.",
+      validateNext:
+        "Korrigiere einen Spielstand und prüfe die Tabelle. Das Spiel darf nur einmal zählen.",
     },
     "long-old-live": {
       problem:
@@ -445,6 +531,10 @@ export const caseStudiesByLang: Record<
         "Der Verzicht auf Frameworks reduziert Ladezeiten und Komplexität, erfordert jedoch disziplinierte Modulstrukturen bei wachsender Funktionsvielfalt.",
       lesson:
         "Beginnen Sie mit barrierefreiem semantischem HTML und ergänzen Sie Funktionalität in kleinen Modulen. Prüfen Sie Zugriffsregeln unabhängig von der UI.",
+      requestFlow:
+        "Bei der Auswahl einer Aktivität aktualisiert JavaScript die Ansicht. Der Firebase-Zugriff ist von den Bedienelementen getrennt.",
+      validateNext:
+        "Öffne eine Übung bei 200 % Zoom per Tastatur. Prüfe, ob Fokus und Anleitung vollständig sichtbar bleiben.",
     },
   },
   ru: {
@@ -461,6 +551,8 @@ export const caseStudiesByLang: Record<
         "Сборка пяти языковых версий и проверка каждой страницы через JSDOM требуют дополнительного времени в CI. Проверки выявляют неработающие ссылки, недостающие метаданные и встроенные скрипты до публикации.",
       lesson:
         "Применение тех же инженерных стандартов и автотестов к собственному портфолио превращает документацию системных компромиссов в проверяемый артефакт.",
+      validateNext:
+        "Найди «Kerr» сначала на русском, затем на всех языках. Проверь, что язык страницы совпадает с меткой результата.",
     },
     microstore: {
       problem:
@@ -474,6 +566,10 @@ export const caseStudiesByLang: Record<
         "Одного процесса Node.js и базы SQLite достаточно для установки в магазине. SQLite допускает только одну операцию записи одновременно, поэтому транзакции продаж и перемещения товаров должны быть короткими.",
       lesson:
         "Раздельный учёт резервов и продаж показывает, сколько товара лежит на полке и сколько ещё можно предложить следующему покупателю.",
+      requestFlow:
+        "Магазин рассчитывает сумму до перехода в WhatsApp. Филиал ведёт раздельный учёт зарезервированных и доступных товаров.",
+      validateNext:
+        "Прерви продажу после оплаты и повтори её с тем же ключом идемпотентности. Проверь, что оплата и списание товара прошли один раз.",
     },
     "onelink-saas": {
       problem:
@@ -489,6 +585,8 @@ export const caseStudiesByLang: Record<
         "TimescaleDB Hypertables обеспечивает автоматическое секционирование и быструю агрегацию, но требует отдельного управления схемой параллельно с Prisma. Redis гарантирует минимальную задержку, требуя четкой инвалидации при обновлении профиля.",
       lesson:
         "Изолируйте критический путь чтения профилей от аналитической записи через очереди сообщений. Аналитика не должна влиять на время отклика страницы.",
+      validateNext:
+        "Замедли обработку статистики в тесте. Открывается ли ссылка до завершения обработки клика?",
     },
     "kerr-spacetime-workstation": {
       problem:
@@ -504,6 +602,8 @@ export const caseStudiesByLang: Record<
         "Выполнение релятивистских расчетов в шейдерах WebGL обеспечивает максимальную доступность и кроссплатформенность, но уступает в абсолютной точности тяжелым распределенным кодам GRMHD.",
       lesson:
         "Математические инварианты (скаляр Кречмана, сохранение энергии E и углового момента L_z) должны служить непрерывными тестами устойчивости симуляции.",
+      validateNext:
+        "Уменьши шаг интегрирования вдвое для той же орбиты и сравни отклонения энергии и углового момента.",
     },
     "crowdsafe-physics": {
       problem:
@@ -519,6 +619,8 @@ export const caseStudiesByLang: Record<
         "Микроскопические модели точно отражают заторы и паническое арочное запирание у дверей, однако вычислительная сложность растет квадратично O(N^2) без пространственного разбиения.",
       lesson:
         "Разделяйте создание сценариев, физический расчет и запись метрик на независимые этапы для обеспечения полной воспроизводимости экспериментов.",
+      validateNext:
+        "Сохрани начальное значение генератора и число людей. Измени только ширину выхода и сравни время эвакуации и плотность у двери.",
     },
     fluenttube: fluenttubeByLang.ru.study,
     "reservation-microsystem": {
@@ -535,6 +637,8 @@ export const caseStudiesByLang: Record<
         "SQLite допускает только одну операцию записи одновременно. Короткие транзакции сокращают ожидание для других клиентов.",
       lesson:
         "В тесте два параллельных запроса на одно время дают одну запись и один BookingConflictError с кодом HTTP 409. При ошибке блокировки SQLite тест не пройдёт.",
+      validateNext:
+        "Отправь два одновременных запроса на последнее время. Проверь, что создана одна запись, а второй запрос получил HTTP 409.",
     },
     "inside-link": {
       problem:
@@ -550,6 +654,10 @@ export const caseStudiesByLang: Record<
         "Ограничение доступа одним владельцем и хранение состояния в Turso/libSQL с JSON Backup & Restore избавляют от мультитенантной сложности и внешних SaaS-зависимостей, намеренно ориентируя систему на личную инфраструктуру. Отказ от cookies и сохранения IP защищает приватность посетителей ценой отсутствия межсессионного учёта уникальных пользователей.",
       lesson:
         "Отношение к редакционному процессу (ручной порядок категорий, opt-in секции и предпросмотр 1:1 в реальном времени) с той же инженерной строгостью, что к условной маршрутизации, криптографической защите PIN и неразрушающим бэкапам, сохраняет каталог поддерживаемым и независимым от основного портфолио.",
+      requestFlow:
+        "Для /resume сервер сопоставляет языки браузера с правилами ссылки. Если совпадений нет, он выбирает PDF по умолчанию.",
+      validateNext:
+        "На тестовых данных запроси /resume с es-BO, de-DE и fr-FR. Проверь, что ответы 307 ведут на резюме на испанском, немецком и английском соответственно.",
     },
     "explora-bolivia": {
       problem:
@@ -563,6 +671,10 @@ export const caseStudiesByLang: Record<
         "Разделение на фронтенд и бэкенд упрощает независимое масштабирование, но увеличивает количество контрактов API.",
       lesson:
         "Проектируйте модель данных и контракт API совместно: формат представления сущности, методы выборки и слой валидации.",
+      requestFlow:
+        "Next.js показывает каталог мест. API на NestJS получает связанные записи из PostgreSQL через TypeORM.",
+      validateNext:
+        "Добавь одно место без фото и другое без описания. Проверь, что оба можно найти и открыть в каталоге.",
     },
     "maxi-basquet": {
       problem:
@@ -576,6 +688,10 @@ export const caseStudiesByLang: Record<
         "Монолит на Django ускоряет запуск продукта, однако динамичные интерактивные сценарии требуют дополнительного клиентского кода.",
       lesson:
         "Определяйте регламент турнира в слое бизнес-логики, а инварианты фиксируйте ограничениями БД. Отправка формы должна соответствовать валидной доменной операции.",
+      requestFlow:
+        "Django проверяет данные матча перед сохранением в PostgreSQL. Турнирная таблица показывает влияние результата на положение команд.",
+      validateNext:
+        "Исправь счёт и проверь таблицу. Матч должен учитываться только один раз.",
     },
     "long-old-live": {
       problem:
@@ -589,6 +705,10 @@ export const caseStudiesByLang: Record<
         "Отказ от тяжелых фреймворков гарантирует легкость сайта, но требует дисциплины в организации модулей по мере роста функционала.",
       lesson:
         "Начинайте с доступного семантического HTML, наращивая логику модулями. Правила доступа к бэкенду проверяйте отдельно от визуальных элементов.",
+      requestFlow:
+        "При выборе занятия JavaScript обновляет страницу. Работа с Firebase отделена от элементов управления.",
+      validateNext:
+        "Увеличь масштаб до 200 % и открой упражнение с клавиатуры. Проверь видимость фокуса и текста инструкций.",
     },
   },
   ja: {
@@ -605,6 +725,8 @@ export const caseStudiesByLang: Record<
         "5言語のページを生成し、JSDOMで各ページを検証するため、CIの処理時間が増えます。公開前にリンク切れ、メタデータの欠落、インラインスクリプトを検出できます。",
       lesson:
         "ポートフォリオ自体にも本番システムと同等の自動テストと境界検証を適用することで、i18n・セキュリティ・RAG精度を客観的に維持できます。",
+      validateNext:
+        "日本語で「Kerr」を検索し、次に全言語で検索します。各結果を開き、表示された言語と一致するか確認します。",
     },
     microstore: {
       problem:
@@ -618,6 +740,10 @@ export const caseStudiesByLang: Record<
         "Node.js の単一プロセスと SQLite で動作するため、店舗への導入は容易です。SQLite は書き込みを一度に一つずつ処理するので、販売や店舗間移動のトランザクションは短く保つ必要があります。",
       lesson:
         "取り置きと売上を分けて記録することで、棚にある数量と、次のお客様に販売できる数量を区別できます。",
+      requestFlow:
+        "WhatsApp を開く前に見積もりを計算します。店舗では確保済みの在庫と販売できる在庫を分けて管理します。",
+      validateNext:
+        "決済後に通信を切り、同じ冪等キーで再試行します。決済と在庫の減少がそれぞれ一度だけか確認します。",
     },
     "onelink-saas": {
       problem:
@@ -633,6 +759,8 @@ export const caseStudiesByLang: Record<
         "TimescaleDBは時系列の自動パーティション分割と高速集計を実現しますが、Prismaとは別にスキーマ管理が必要です。Redisキャッシュは高速配信を保証する一方、更新時の厳格なキャッシュ破棄が必須となります。",
       lesson:
         "高頻度の読み取りパスと書き込みログ集約をメッセージキューで完全に分離すること。公開プロフィールのレスポンス速度をアナリティクス処理で低下させてはなりません。",
+      validateNext:
+        "テストで集計処理を遅らせ、クリックの記録が完了する前にリンク先が開くか確認します。",
     },
     "kerr-spacetime-workstation": {
       problem:
@@ -648,6 +776,8 @@ export const caseStudiesByLang: Record<
         "すべての数値相対論計算をGLSLシェーダーとブラウザJavaScriptで完結させることでゼロ構成の移植性を実現していますが、大規模並列スーパーコンピュータによるGRMHDコードと比較すると積分精度に限界があります。",
       lesson:
         "クレッチマンスカラー、保存エネルギーE、角運動量L_zなどの物理的不変量を、リアルタイムシミュレーションの継続的ユニットテストおよび数値安定性の指標として機能させること。",
+      validateNext:
+        "同じ軌道で積分の刻み幅を半分にし、エネルギーと角運動量のずれを比較します。",
     },
     "crowdsafe-physics": {
       problem:
@@ -663,6 +793,8 @@ export const caseStudiesByLang: Record<
         "微視的な社会力モデルは出口付近の閉塞アーチ形成を忠実に捉えますが、空間分割を適用しない場合、計算量は密度の2乗 O(N^2) で急激に増加します。",
       lesson:
         "シナリオ作成、数値積分、テレメトリ記録のパイプラインを疎結合に保ち、実験条件の決定性と再現性を完全に担保すること。",
+      validateNext:
+        "乱数シードと人数を固定し、出口の幅だけを変えて避難時間と扉付近の密度を比較します。",
     },
     fluenttube: fluenttubeByLang.ja.study,
     "reservation-microsystem": {
@@ -678,6 +810,8 @@ export const caseStudiesByLang: Record<
         "SQLiteで同時に書き込めるのは1件だけです。トランザクションを短くするとほかの予約の待ち時間を減らせます。",
       lesson:
         "同じ枠に2件を並行して申し込むテストで、成功が1件、HTTP 409のBookingConflictErrorが1件になることを確認します。SQLiteのロックエラーではテストが失敗します。",
+      validateNext:
+        "最後の空き枠に同時に2件のリクエストを送り、予約は1件だけ保存され、もう一方に HTTP 409 が返ることを確認します。",
     },
     "inside-link": {
       problem:
@@ -693,6 +827,10 @@ export const caseStudiesByLang: Record<
         "単一オーナー認証とTurso/libSQLおよびJSONバックアップ／復元への集約により、マルチテナントの複雑さや外部SaaS依存を排除できる一方、商用マルチテナントではなく個人インフラ専用に最適化した設計となっています。CookieやIPを保存しないことでプライバシーを守れる反面、セッション横断のユニーク訪問者追跡は行いません。",
       lesson:
         "編集体験（手動カテゴリ順、opt-inセクション、1:1ライブプレビュー）を条件付きルーティングや暗号学的PIN保護、非破壊バックアップと同等の設計規律で扱うことで、メインポートフォリオから独立した保守しやすいリンク基盤を維持できます。",
+      requestFlow:
+        "/resume ではブラウザーの優先言語とリンクのルールを照合し、一致しない場合は標準の PDF を選びます。",
+      validateNext:
+        "サンプルデータで /resume に es-BO、de-DE、fr-FR を指定します。307 の転送先が順にスペイン語、ドイツ語、英語の履歴書になるか確認します。",
     },
     "explora-bolivia": {
       problem:
@@ -706,6 +844,10 @@ export const caseStudiesByLang: Record<
         "フロントエンドとバックエンドの厳格な分離により個別の機能拡張が容易になる一方、維持すべきAPIスキーマの保守コストが発生します。",
       lesson:
         "データモデルとAPI仕様を一体で設計すること。目的地情報の保持方法、取得フロー、各層のバリデーション責務を明確にします。",
+      requestFlow:
+        "Next.js が観光地一覧を表示し、NestJS の API が TypeORM を使って PostgreSQL から関連情報を取得します。",
+      validateNext:
+        "写真のない場所と説明のない場所を用意し、一覧で見分けて開けるか確認します。",
     },
     "maxi-basquet": {
       problem:
@@ -719,6 +861,10 @@ export const caseStudiesByLang: Record<
         "Djangoフレームワークの採用により開発速度と安全性を最大化できますが、即時性の高いライブ配信機能には追加のクライアントスクリプトが必要となります。",
       lesson:
         "競技規約をアプリケーション層に明示し、不変条件はDBの制約として設定すること。すべてのデータ更新は有効なドメイン操作として完結させる必要があります。",
+      requestFlow:
+        "Django が試合データを検証して PostgreSQL に保存します。順位表で試合結果が大会に与える影響を確認できます。",
+      validateNext:
+        "スコアを訂正し、順位表で同じ試合が二重に計上されないか確認します。",
     },
     "long-old-live": {
       problem:
@@ -732,6 +878,10 @@ export const caseStudiesByLang: Record<
         "フレームワークを排除することで軽量性と高い互換性を得られますが、機能拡張時には状態管理の規律を自前で維持する必要があります。",
       lesson:
         "アクセシビリティを考慮したHTMLから設計を開始し、小さなモジュールで機能を追加すること。セキュリティルールはUIとは独立して検証します。",
+      requestFlow:
+        "アクティビティを選ぶと JavaScript が画面を更新します。Firebase へのアクセス処理は操作部分から分離しています。",
+      validateNext:
+        "表示を200％に拡大し、キーボードだけで運動メニューを開きます。フォーカスと説明文が見えるか確認します。",
     },
   },
 };

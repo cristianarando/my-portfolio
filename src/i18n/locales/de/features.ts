@@ -78,12 +78,6 @@ export const features = {
   caseStudyTradeoffs: "Kompromisse & Entwurfsentscheidungen",
   caseStudyTakeaway: "Erkenntnisse der Systemtechnik",
   caseStudyValidateNext: "Nächste Validierungsschritte",
-  caseStudyDisclaimer:
-    "Redaktionelle Fallstudie basierend auf dem Projektkatalog des Portfolios. Die Architekturanalyse erläutert Entwurfsüberlegungen und Systementscheidungen statt ungeprüfter Behauptungen.",
-  caseStudyRequestText:
-    "Benutzeroberfläche → Anwendungsgrenze → Datendienst → Antwort → Oberflächenaktualisierung. An jeder Grenze sind Validierung, Fehlerbehandlung und Zugriffsberechtigungen zu beachten.",
-  caseStudyValidateText:
-    "Im verlinkten Repository finden sich das Datenmodell, automatisierte Tests, Deployment-Konfigurationen und Zugriffskontrollen. Leistungsdaten sollten stets durch Messungen untermauert werden.",
   commandPalette: "Befehlspalette",
   commandPlaceholder:
     "Projekte, Artikel oder Bildung suchen oder Befehl eingeben…",

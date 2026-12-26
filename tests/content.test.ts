@@ -514,3 +514,28 @@ test("InsideLink remains decoupled while SITE.links, footer translations, and pr
   assert.ok(insideLink, "inside-link entry must exist in projectCatalog");
   assert.equal(insideLink.live, SITE.links);
 });
+
+test("localized case studies each offer a concrete flow and a distinct next check", async () => {
+  const { projectCatalog } = await import("../src/data/projects.ts");
+  const { getCaseStudy } = await import("../src/data/case-studies.ts");
+  const { fluenttubeByLang } = await import("../src/i18n/fluenttube.ts");
+  const { getArchitectureFlow } =
+    await import("../src/data/architecture-flows.ts");
+  for (const lang of ["es", "en", "de", "ja", "ru"] as const) {
+    const checks = new Set<string>();
+    for (const { id } of projectCatalog) {
+      const study = getCaseStudy(id, lang);
+      const extra = id === "fluenttube" ? fluenttubeByLang[lang] : undefined;
+      const check = extra?.validateNext ?? study.validateNext;
+      assert.ok(check?.trim(), `${lang}/${id} needs a verification step`);
+      assert.ok(
+        extra?.requestFlow ||
+          study.requestFlow ||
+          getArchitectureFlow(id, lang),
+        `${lang}/${id} needs a flow`,
+      );
+      checks.add(check!);
+    }
+    assert.equal(checks.size, projectCatalog.length);
+  }
+});

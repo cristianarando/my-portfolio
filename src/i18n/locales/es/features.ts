@@ -77,12 +77,6 @@ export const features = {
   caseStudyTradeoffs: "Compromisos y decisiones de diseño",
   caseStudyTakeaway: "Conclusión de ingeniería",
   caseStudyValidateNext: "Próximos pasos de validación",
-  caseStudyDisclaimer:
-    "Estudio de caso editorial basado en el catálogo de proyectos del portafolio. Las decisiones tecnológicas están documentadas allí; la discusión arquitectónica a continuación explica consideraciones de diseño en lugar de asumir métricas no verificadas.",
-  caseStudyRequestText:
-    "Interfaz → límite de aplicación → servicio de datos → respuesta → actualización de interfaz. En cada frontera se debe validar, gestionar errores y verificar permisos de acceso.",
-  caseStudyValidateText:
-    "Inspecciona el repositorio enlazado para examinar el modelo de datos real, las pruebas, la configuración de despliegue y los controles de acceso. Las métricas de rendimiento deben incorporarse siempre respaldadas por mediciones.",
   commandPalette: "Paleta de comandos",
   commandPlaceholder:
     "Busca proyectos, artículos o formación, o escribe un comando…",
@@ -115,7 +109,7 @@ export const features = {
   lagrangeResetProbe: "Reiniciar órbita",
   lagrangeJacobi: "JACOBI C_J",
   telemetryTitle: "Telemetría de Arquitectura",
-  compareToggle: "Comparar Trade-offs de Arquitectura",
+  compareToggle: "Comparar decisiones técnicas",
   compareTitle: "Comparador de Trade-offs Arquitectónicos",
   compareSubtitle:
     "Contrasta modelos de persistencia, control de concurrencia, fronteras de seguridad y compromisos clave lado a lado.",

@@ -35,14 +35,16 @@ const fluenttube = project.id === "fluenttube" ? fluenttubeByLang[lang] : null;
 const screenshots = [libraryImage, dictationImage, projectImage];
 const fullScreenshot = project.imageFit === "contain";
 
+const requestFlow = fluenttube?.requestFlow ?? study.requestFlow;
+const validateNext = fluenttube?.validateNext ?? study.validateNext;
 const studyText = [
   study.problem,
   ...study.architecture,
   study.tradeoff,
   study.lesson,
   ...(fluenttube?.features ?? []),
-  fluenttube?.requestFlow ?? "",
-  fluenttube?.validateNext ?? "",
+  requestFlow,
+  validateNext,
 ].join(" ");
 const readTime = getReadTime(studyText, lang);
 
@@ -235,10 +237,6 @@ const tocHeadings = [
       </div>
 
       <article class="reader-article min-w-0 prose max-w-none prose-headings:scroll-mt-24 prose-headings:font-bold prose-a:text-primary prose-a:no-underline hover:prose-a:underline prose-img:rounded-xl">
-        <p class="border-l-4 border-primary pl-4 py-1 text-xs md:text-sm opacity-90 italic">
-          {c.caseStudyDisclaimer}
-        </p>
-
         <h2 id="the-problem">{c.caseStudyTheProblem}</h2>
         <p>{study.problem}</p>
 
@@ -278,7 +276,7 @@ const tocHeadings = [
         </ol>
 
         <h2 id="a-request-through-the-system">{c.caseStudyRequestFlow}</h2>
-        <p>{fluenttube?.requestFlow ?? c.caseStudyRequestText}</p>
+        {requestFlow && <p>{requestFlow}</p>}
         {archFlow && <ArchitectureFlow flow={archFlow} lang={lang} />}
 
         <h2 id="tradeoffs">{c.caseStudyTradeoffs}</h2>
@@ -288,7 +286,7 @@ const tocHeadings = [
         <p>{study.lesson}</p>
 
         <h2 id="what-to-validate-next">{c.caseStudyValidateNext}</h2>
-        <p>{fluenttube?.validateNext ?? c.caseStudyValidateText}</p>
+        <p>{validateNext}</p>
       </article>
 
       <div class="flex flex-wrap gap-4 pt-6 border-t border-base-300">
