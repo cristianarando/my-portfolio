@@ -5,3 +5,7 @@ export const mixDefaults = Object.freeze({
   fx: 0.68,
   voice: 0.9,
 });
+
+// Raise playback by a third (+2.50 dB) even at the top of a slider.
+// Leave the sliders linear, with the same headroom above their defaults.
+export const playbackBoost = 4 / 3;

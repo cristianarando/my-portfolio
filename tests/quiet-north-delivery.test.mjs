@@ -459,7 +459,7 @@ test("Projection resets stall on resume, does not blacklist on transient stall, 
   idle.player.clear();
 });
 
-test("Audio04 tolerates blocked UI AudioContext, clears voice ducking, and disposes cleanly", async () => {
+test("Audio04 handles blocked UI audio, clears the underwater filter on retry and disposes cleanly", async () => {
   const hook = registerHooks({
     resolve(specifier, context, nextResolve) {
       if (specifier.endsWith(".m4a?url"))
@@ -497,6 +497,7 @@ test("Audio04 tolerates blocked UI AudioContext, clears voice ducking, and dispo
       stop() {},
     });
     let closedCtx = false;
+    const filters = [];
     const mockCtx = {
       currentTime: 0,
       sampleRate: 44100,
@@ -523,7 +524,14 @@ test("Audio04 tolerates blocked UI AudioContext, clears voice ducking, and dispo
         attack: param(),
         release: param(),
       }),
-      createBiquadFilter: node,
+      createBiquadFilter() {
+        const filter = node();
+        filter.frequency.setTargetAtTime = function (hz) {
+          this.value = hz;
+        };
+        filters.push(filter);
+        return filter;
+      },
       createConvolver: () => ({ ...node(), buffer: null }),
       createPeriodicWave: () => ({}),
       createPanner: () => ({
@@ -562,7 +570,7 @@ test("Audio04 tolerates blocked UI AudioContext, clears voice ducking, and dispo
     audio.pause(false);
     audio.say("outside");
     audio.clearVoice();
-    audio.update({
+    const world = {
       time: 1,
       intro: 9,
       player: { x: 0, y: 2, yaw: 0, pitch: 0 },
@@ -570,7 +578,22 @@ test("Audio04 tolerates blocked UI AudioContext, clears voice ducking, and dispo
       hall: { guards: [] },
       bridge: {},
       volumes: { music: 0.6, fx: 0.68, ambience: 0.52, voice: 0.9 },
-    });
+    };
+    audio.update(world);
+    const water = filters.find((f) => f.frequency.value === 20000);
+    assert.ok(water);
+    world.player.y = 136;
+    for (const explicitReset of [true, false]) {
+      world.under = true;
+      world.fall = { kind: "lake", t: 0.91 };
+      audio.update(world);
+      assert.equal(water.frequency.value, 687);
+      world.under = false;
+      world.fall = null;
+      if (explicitReset) audio.reset();
+      audio.update(world);
+      assert.equal(water.frequency.value, 20000);
+    }
     await audio.dispose();
     assert.equal(closedCtx, true);
     audio.fx("wood");

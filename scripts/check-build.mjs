@@ -160,15 +160,21 @@ const assetList = [
   "bough.webp",
   "cast.bin",
   "cover.webp",
+  "dread.m4a",
+  "effects.m4a",
+  "events.m4a",
   "fleece.webp",
   "foley.m4a",
   "hand.bin",
+  "last-plate.m4a",
   "massif.webp",
   "occlusion.bin",
   "powder.webp",
+  "pursuit.m4a",
   "range.bin",
   "room.bin",
   "slate.webp",
+  "valley.m4a",
 ];
 assert.deepEqual(
   (await files(path.join(game, "assets")))

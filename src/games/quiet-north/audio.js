@@ -1,9 +1,39 @@
-import { mixDefaults as defaults } from "./mix.js";
+import { mixDefaults as defaults, playbackBoost } from "./mix.js";
+import { eventBank, fallbackEffect } from "./events.js";
+import { scoreSection, threat, threatMusic } from "./threat.js";
+import { valleyAmbience } from "./soundscape.js";
 import { NorthMusic } from "./score.js";
 import { NorthPower } from "./power.js";
 import { clamp } from "./math.js";
 import foleyURL from "./assets/foley.m4a?url";
+import effectsURL from "./assets/effects.m4a?url";
+import valleyURL from "./assets/valley.m4a?url";
+import eventsURL from "./assets/events.m4a?url";
+import dreadURL from "./assets/dread.m4a?url";
+import lastPlateURL from "./assets/last-plate.m4a?url";
+import pursuitURL from "./assets/pursuit.m4a?url";
+import takes from "./data/takes.json" with { type: "json" };
 import timing from "./data/timing.json" with { type: "json" };
+
+const scores = { hotel: dreadURL, gate: lastPlateURL, ridge: pursuitURL };
+
+// These accents sit under the existing musical cues. Their offsets are
+// independent of the live / filmed clock and never schedule a second strike.
+const accents = new Map([
+  ["handShock", ["thump", 0.44, 0.92]],
+  ["splinter", ["snap", 0.42, 0.84]],
+  ["plank", ["snap", 0.52, 0.71]],
+  ["railStep", ["board0", 0.19, 0.87]],
+  ["dragHeel", ["creak", 0.126, 0.67]],
+  ["lineBreath", ["exhale", 0.128, 1.13]],
+  ["airIntake", ["draw", 0.176, 0.89]],
+  ["passengerCry", ["snarl", 0.46, 0.77]],
+  ["bellow", ["lunge", 0.38, 0.88]],
+  ["ward", ["exhale", 0.18, 0.72]],
+  ["crack", ["frost", 0.56, 0.73]],
+  ["echo", ["rap1", 0.22, 0.59]],
+  ["watch", ["exhale", 0.159, 0.83]],
+]);
 
 // Edition 04. One pausable sound world. The short mechanical touches while
 // reading a stopped panel have a separate clock and never advance the score.
@@ -20,10 +50,10 @@ const Audio04 = (() => {
   function head(ctx, w, prev) {
     const l = ctx.listener,
       p = w.player,
-      eye = w.eye?.() || p,
+      eye = w.reel?.view?.eye ?? w.eye?.() ?? p,
       t = ctx.currentTime;
-    const a = p.yaw || 0,
-      b = p.pitch || 0,
+    const a = eye.yaw ?? p.yaw ?? 0,
+      b = eye.pitch ?? p.pitch ?? 0,
       c = Math.cos(b);
     const f = [Math.sin(a) * c, Math.cos(a) * c, Math.sin(b)];
     const up = [-Math.sin(a) * Math.sin(b), -Math.cos(a) * Math.sin(b), c];
@@ -43,7 +73,7 @@ const Audio04 = (() => {
     }
     return pose;
   }
-  async function create(busContext) {
+  async function create(busContext, initialVolumes = defaults) {
     if (!window.AudioContext) return silent;
     const ctx = busContext || new AudioContext({ latencyHint: "interactive" });
     const master = ctx.createGain(),
@@ -51,7 +81,8 @@ const Audio04 = (() => {
     water.type = "lowpass";
     water.frequency.value = 20000;
     water.Q.value = 0.17;
-    master.gain.value = 0.91;
+    const level = 0.91 * playbackBoost;
+    master.gain.value = level;
     // A single final stage catches overlapping impacts. Keep the gain low on
     // normal material so breathing and distant machinery retain their range.
     const peaks = ctx.createDynamicsCompressor();
@@ -66,7 +97,7 @@ const Audio04 = (() => {
       routed = [];
     for (const [key, volume] of Object.entries(defaults)) {
       const bus = (channels[key] = ctx.createGain());
-      bus.gain.value = volume;
+      bus.gain.value = clamp(initialVolumes[key] ?? volume);
       bus.connect(water);
     }
     const score = new NorthMusic(ctx, channels);
@@ -78,37 +109,90 @@ const Audio04 = (() => {
       lastPose = null,
       voiceUntil = 0,
       clip = null,
+      effects = null,
+      landscape = null,
+      events = null,
+      music = null,
+      eventsRequested = false,
+      section = null,
+      scoreRequest = null,
+      focusUntil = 0,
+      knocks = 0,
       lastFall = false;
     let opening = false,
       introSource = null,
       crank = false,
+      // The master filter survives a retry. Remember its actual state so
+      // the first dry frame opens it after a death beneath the ice.
       lastWater = false,
       lastCurtain = false,
       lastTime = -1;
     const pending = new AbortController();
-    fetch(foleyURL, { signal: pending.signal })
-      .then((response) => {
-        if (!response.ok) throw Error("Sound unavailable");
-        return response.arrayBuffer();
-      })
-      .then((bytes) => ctx.decodeAudioData(bytes))
-      .then((sound) => {
-        if (!disposed) clip = sound;
-      })
-      .catch(() => {
-        /* Procedural ambience remains available. */
-      });
+    async function load(url, ready, signal = pending.signal) {
+      try {
+        const response = await fetch(url, { signal });
+        if (!response.ok || disposed || signal.aborted) return;
+        const bytes = await response.arrayBuffer();
+        if (disposed || signal.aborted) return;
+        const sound = await ctx.decodeAudioData(bytes);
+        if (!disposed && !signal.aborted) ready(sound);
+      } catch {
+        // Each bank can fail independently. Live synthesis remains available.
+      }
+    }
+    function loadScore(next) {
+      if (section === next) return;
+      section = next;
+      scoreRequest?.abort();
+      // Fade an active track before relinquishing its decoded buffer.
+      music?.update(null);
+      music = null;
+      if (!section) return;
+      scoreRequest = new AbortController();
+      load(
+        scores[section],
+        (sound) => {
+          music = threatMusic(ctx, channels.music, sound, next);
+        },
+        scoreRequest.signal,
+      );
+    }
+    load(foleyURL, (sound) => {
+      clip = sound;
+    });
+    load(effectsURL, (sound) => {
+      effects = sound;
+    });
+    load(valleyURL, (sound) => {
+      landscape = valleyAmbience(ctx, channels, sound);
+    });
     if (!busContext) ctx.resume().catch(() => {});
     const room = { intro: 0, panel: 0, recover: 0, curtain: 0 };
-    function route(pos, channel, close = false) {
+    function route(pos, channel, mode = "space") {
+      // Keep the Passenger as present as the cut when control returns.
+      // HRTF also distinguishes a source behind us from one straight ahead.
+      const resident = mode === "resident";
+      const focus = mode === "focus" || mode === "hunt" || resident;
       const output = channels[channel];
       if (!pos || !Number.isFinite(pos[0]) || !Number.isFinite(pos[1]))
         return output;
       const panner = ctx.createPanner();
-      panner.panningModel = "HRTF";
+      panner.panningModel = mode === "focus" ? "equalpower" : "HRTF";
       panner.distanceModel = "inverse";
-      panner.refDistance = channel === "voice" ? 13 : 7.5;
-      panner.rolloffFactor = channel === "voice" ? 0.24 : 0.45;
+      panner.refDistance = resident
+        ? 3.5
+        : focus
+          ? 14
+          : channel === "voice"
+            ? 13
+            : 7.5;
+      panner.rolloffFactor = resident
+        ? 0.14
+        : focus
+          ? 0.29
+          : channel === "voice"
+            ? 0.24
+            : 0.45;
       panner.maxDistance = 95;
       const pz = Number.isFinite(pos[2]) ? pos[2] : 0;
       if (panner.positionX) {
@@ -118,9 +202,14 @@ const Audio04 = (() => {
       } else panner.setPosition(pos[0], pos[1], pz);
       const distant = ctx.createBiquadFilter();
       distant.type = "lowpass";
-      distant.frequency.value = channel === "voice" ? 5440 : 3710;
+      distant.frequency.value = focus
+        ? 11400
+        : channel === "voice"
+          ? 5440
+          : 3710;
+      if (focus) distant.Q.value = 0.35;
       panner.connect(distant).connect(output);
-      if (close) {
+      if (mode === "close") {
         routed.push({
           expire: ctx.currentTime + 6.5,
           nodes: [panner, distant],
@@ -177,7 +266,23 @@ const Audio04 = (() => {
         sources.delete(source);
       };
       source.start(t, offset, duration);
-      return source;
+      return {
+        addEventListener: source.addEventListener.bind(source),
+        stop(at = ctx.currentTime) {
+          // Let a new cry interrupt the previous one without a hard PCM edge.
+          if (at > ctx.currentTime && at < end) {
+            const now = ctx.currentTime;
+            const amp = volume.gain;
+            if (amp.cancelAndHoldAtTime) amp.cancelAndHoldAtTime(now);
+            else {
+              amp.cancelScheduledValues(now);
+              amp.setValueAtTime(amp.value, now);
+            }
+            amp.linearRampToValueAtTime(0, at);
+          }
+          source.stop(Math.min(end, at));
+        },
+      };
     }
     function say(id) {
       if (active && !disposed)
@@ -198,7 +303,7 @@ const Audio04 = (() => {
         return;
       }
       ui.resume().catch(() => {});
-      const volume = clamp(lastW?.volumes?.fx ?? defaults.fx);
+      const volume = playbackBoost * clamp(lastW?.volumes?.fx ?? defaults.fx);
       const low = name === "brake" || name === "winch",
         paper = name === "paper";
       const freq = low ? 113 : paper ? 166 : name === "cable" ? 421 : 726;
@@ -230,7 +335,10 @@ const Audio04 = (() => {
         else touch(name);
         return;
       }
-      const dest = route(pos, "fx"),
+      if (name === "concierge") focusUntil = ctx.currentTime + 1.33;
+      if (events?.trigger(name, pos, lastW, score.rnd)) return;
+      name = fallbackEffect(name);
+      const dest = route(pos, "fx", name === "concierge" ? "focus" : "space"),
         dry = score.effects;
       if (pos) score.effects = dest;
       try {
@@ -239,17 +347,51 @@ const Audio04 = (() => {
         const foot = () => feet++ % 4;
         const sample = (start, len, vol, rate = 1, pan = 0) =>
           play(clip, dest, vol, start, len, rate, pan);
+        function take(key, gain, rate = 1, pan = 0) {
+          if (!effects) return;
+          const [start, length] = takes[key];
+          return play(
+            effects,
+            dest,
+            gain,
+            start / 1000,
+            length / 1000,
+            rate,
+            pan,
+          );
+        }
+        const accent = accents.get(name);
+        if (accent) take(...accent);
+        if (name === "panelRap" || name === "tock") {
+          const high = name === "tock";
+          if (take("rap" + (knocks++ % 2), high ? 0.37 : 0.52, high ? 0.82 : 1))
+            return;
+        }
+        if (name === "wardrobe") {
+          if (!take("creak", 0.235, 0.72)) score.effect("cloth");
+          take("rustle", 0.185, 0.83);
+          return;
+        }
+        if (name === "follower") {
+          if (!take("snow" + foot(), 0.44, 0.84)) score.effect("ice");
+          return;
+        }
+        if (name === "slamOak" && take("slam", 0.78, 0.87)) return;
+        if (name === "swingOak" && take("hinge", 0.206, 0.73)) return;
+        if (name === "report" && take("report", 0.37, 0.963 + 0.067 * rnd()))
+          return;
+        if (name === "door") take("creak", 0.137, 0.92);
         if (name === "concierge") {
           // Two close partials beat against the metal dome on the night desk.
           const t = ctx.currentTime,
             ratio = 0.995 + rnd() * 0.011;
           score.rush(t, 0.063, 0.059, 0, 3670, 552, 0.78, 0.001);
           for (const [hz, level, decay] of [
-            [1241, 0.058, 2.31],
-            [1244.7, 0.044, 2.19],
-            [2286, 0.029, 1.32],
-            [3570, 0.015, 0.72],
-            [4883, 0.008, 0.45],
+            [1241, 0.144, 2.31],
+            [1244.7, 0.103, 2.19],
+            [2286, 0.065, 1.32],
+            [3570, 0.036, 0.72],
+            [4883, 0.018, 0.45],
           ]) {
             score.tone(t, decay, hz * ratio, level, 0, "felt", 0.002, 0, dest);
             score.tone(
@@ -269,8 +411,8 @@ const Audio04 = (() => {
         if (name === "report") {
           const t = ctx.currentTime,
             ratio = 0.961 + rnd() * 0.075;
-          score.rush(t, 0.124, 0.52, 0.072, 5400, 241, 1.31, 0.001);
-          score.rush(t + 0.019, 0.304, 0.28, -0.046, 930, 119, 0.87, 0.007);
+          score.rush(t, 0.124, 0.22, 0.072, 5400, 241, 1.31, 0.001);
+          score.rush(t + 0.019, 0.304, 0.119, -0.046, 930, 119, 0.87, 0.007);
           score.tone(
             t,
             0.477,
@@ -279,7 +421,7 @@ const Audio04 = (() => {
               [0.034, 71],
               [0.45, 44],
             ],
-            0.216,
+            0.092,
             0.044,
             "felt",
             0.002,
@@ -290,7 +432,7 @@ const Audio04 = (() => {
             t + 0.036,
             0.123,
             630 * ratio,
-            0.063,
+            0.027,
             0.12,
             "felt",
             0.001,
@@ -301,7 +443,7 @@ const Audio04 = (() => {
             score.rush(
               t + 0.058 + i * 0.061,
               0.61 + i * 0.096,
-              0.109 / (1 + i),
+              0.046 / (1 + i),
               i % 2 ? 0.58 : -0.64,
               1530,
               164,
@@ -314,7 +456,7 @@ const Audio04 = (() => {
               t + 0.702 + k * 0.093,
               0.252,
               2219 * ratio,
-              0.019 / (1 + k),
+              0.008 / (1 + k),
               0.52,
               "bell",
               0.001,
@@ -358,9 +500,12 @@ const Audio04 = (() => {
           sample(21.55, 1.49, 0.57);
           return;
         }
-        if (name === "cloth" && clip) {
+        if (name === "cloth" && (clip || effects)) {
           const curtain = lastW?.drapeStarted && !lastCurtain;
           if (curtain) lastCurtain = true;
+          if (!clip || !curtain) {
+            if (take("cloth", 0.19, 0.93 + rnd() * 0.15)) return;
+          }
           sample(
             curtain ? 11.99 : 3.13,
             curtain ? 3.41 : 0.65,
@@ -383,17 +528,23 @@ const Audio04 = (() => {
           const rate =
             0.9 + rnd() * 0.13 + (run ? 0.09 : 0) + (ice ? 0.158 : 0);
           const central = pos ? 0 : i % 2 ? 0.079 : -0.079;
+          const span = wood && lastW?.player?.y > 89 && lastW.player.y < 109;
+          const key = span ? "board" + (i % 2) : (wood ? "floor" : "snow") + i;
+          const volume = span ? 0.215 : wood ? 0.26 : ice ? 0.16 : 0.315;
+          const step = take(key, volume * (run ? 1.13 : 1), rate, central);
           sample(
             offset,
             wood ? 0.301 : 0.483,
-            (ice ? 0.105 : wood ? 0.163 : 0.184) * (run ? 1.11 : 1),
+            (ice ? 0.105 : wood ? 0.163 : 0.184) *
+              (run ? 1.11 : 1) *
+              (step ? 0.35 : 1),
             rate,
             central,
           );
-          if (ice || !clip) score.effect(name, central);
+          if (ice || (!clip && !step)) score.effect(name, central);
           else if (name === "gravel")
             score.rush(ctx.currentTime, 0.31, 0.077, central, 2520, 833, 0.83);
-          if (wood && lastW?.player?.y > 89)
+          if (span)
             score.tone(
               ctx.currentTime,
               0.39,
@@ -420,7 +571,7 @@ const Audio04 = (() => {
         inside = p.x > 0 && p.y < 5.1;
       const cue = (at, clock = w.intro, prev = room.intro) =>
         clock >= at && clock < at + 0.23 && prev < at;
-      const local = (pos, bus = "fx") => route(pos, bus, true);
+      const local = (pos, bus = "fx") => route(pos, bus, "close");
       if (inside) {
         // The ballast is only audible when a surge crosses its striking
         // voltage. The smaller afterflashes and most of the room stay quiet.
@@ -547,16 +698,29 @@ const Audio04 = (() => {
       for (const entry of routed)
         for (const node of entry.nodes) node.disconnect();
       routed.length = 0;
+      events?.reset();
+      music?.reset();
       score.reset();
+      focusUntil = 0;
       filament = null;
       lastContact = -10;
       voiceUntil = 0;
       lastPose = null;
-      lastWater = false;
+      lastFall = false;
+      lastTime = -1;
     }
     function update(w) {
       if (!w || !active || disposed) return;
       lastW = w;
+      // Outdoor effects start after the bedroom. Only the current section
+      // of the stereo score needs to be resident in memory.
+      if (!eventsRequested && (w.doorStarted || w.player.y >= 5)) {
+        eventsRequested = true;
+        load(eventsURL, (sound) => {
+          events = eventBank(ctx, sound, play, route);
+        });
+      }
+      loadScore(scoreSection(w, section));
       const t = ctx.currentTime,
         vol = w.volumes || defaults;
       for (let i = routed.length - 1; i >= 0; i--) {
@@ -582,12 +746,17 @@ const Audio04 = (() => {
         fx("winch");
       }
       lastPose = head(ctx, w, lastPose);
+      events?.update(w);
       electricalNoise(w);
-      const speaking = t < voiceUntil;
+      const danger = threat(w);
+      // A resident's theme already leaves room for each attack. The normal
+      // hall attenuation and subtitle duck would bury it a second time.
+      const foreground = danger?.guest || danger?.exit != null;
+      const speaking = t < voiceUntil && !foreground;
       const cut = w.reel;
       const intake =
         (cut?.id === "threshold" && cut.t > 0.65 && cut.t < 1.32) ||
-        (cut?.id === "tram" && cut.t > 2.44 && cut.t < 3.62) ||
+        (cut?.id === "tram" && cut.t > 2.44 && cut.t < 3.62 && !music) ||
         (cut?.id === "runout" && cut.t > 2.74 && cut.t < 3.67);
       for (const [k, bus] of Object.entries(channels)) {
         const duck = speaking
@@ -621,16 +790,25 @@ const Audio04 = (() => {
           clamp(vol[k] ?? defaults[k]) *
           duck *
           quiet *
+          (t < focusUntil && (k === "ambience" || k === "music") ? 0.48 : 1) *
           (1 -
             (w.hall?.fade || 0) *
-              (k === "ambience" ? 0.93 : k === "music" ? 0.27 : 0));
+              (k === "ambience"
+                ? 0.93
+                : k === "music" && !foreground
+                  ? 0.27
+                  : 0));
         if (bus.desired !== desired) {
+          // Respect sliders set on the title before the very first sample.
+          if (bus.desired === undefined || desired === 0)
+            bus.gain.setValueAtTime(desired, t);
+          else
+            bus.gain.setTargetAtTime(
+              desired,
+              t,
+              w.under ? 0.025 : speaking ? 0.047 : 0.143,
+            );
           bus.desired = desired;
-          bus.gain.setTargetAtTime(
-            desired,
-            t,
-            w.under ? 0.025 : speaking ? 0.047 : 0.143,
-          );
         }
       }
       if (lastWater !== !!w.under) {
@@ -648,10 +826,11 @@ const Audio04 = (() => {
           : 1;
       if (master.fade !== fade) {
         master.fade = fade;
-        master.gain.setTargetAtTime(0.91 * fade, t, 0.012);
+        master.gain.setTargetAtTime(level * fade, t, 0.012);
       }
       if (w.player.y < 15 && !w.ending && !w.fall) prologue(w, t);
-      score.travel(w);
+      landscape?.update(w);
+      score.travel(w, music, danger);
     }
     function pause(state) {
       if (disposed) return;
@@ -674,6 +853,12 @@ const Audio04 = (() => {
       reset();
       score.dispose();
       pending.abort();
+      scoreRequest?.abort();
+      landscape?.dispose();
+      landscape = null;
+      music = null;
+      events = null;
+      effects = null;
       clip = null;
       lastW = null;
       master.disconnect();

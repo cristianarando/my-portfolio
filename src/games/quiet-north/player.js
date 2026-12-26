@@ -800,7 +800,7 @@ export async function boot(context, shouldPause) {
   w.directed = true;
   BorealCut.begin(w, "wake");
   screening.prepare();
-  Audio04.create(context)
+  Audio04.create(context, w.volumes)
     .then((a) => {
       if (closed) return a.dispose();
       sound = a;

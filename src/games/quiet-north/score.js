@@ -1,10 +1,11 @@
 import { playEncounterEffect } from "./score-fx-encounters.js";
 import { playWorldEffect } from "./score-fx-world.js";
 import { QN } from "./world.js";
+import { threat } from "./threat.js";
 import { lcg32 } from "./math.js";
 
 // Meridian • original score and environmental voices. All scheduled times use the audio clock.
-// Original timbres retained from the private study. No imported score or simulated speech.
+// Live instruments and cues play over the wind and bow in soundscape.js.
 class NorthMusic {
   constructor(ctx, channels) {
     this.c = ctx;
@@ -659,19 +660,14 @@ class NorthMusic {
     }
   }
 
-  // Use crossing marks, never a looping soundtrack. Waiting anywhere in the
-  // world cannot trigger a new narrative cue. An entire stretch can be silent.
-  // One shared figure for the whole climb. The shutter drops its last beat,
-  // the piano answers in semitones, and the Well pulls the downbeat early.
-  // Write only the next stroke so a finish, a retreat or a retry is audible.
-  pursuit(w, t, y) {
-    const run = w.line?.hunt;
-    const guest =
-      y > 189 && y < 213 && !w.reel
-        ? w.hall?.guards.find((g) => g.active && !g.death && g.alert > 0.06)
-        : null;
-    const live = !w.fall && !w.ending && w.collapse < 0;
-    const part = !live ? -1 : run && !w.reel ? 3 : (guest?.i ?? -1);
+  // If music decoding fails, play the next live stroke on the same
+  // encounter clock. Retreating or retrying cancels pending accents.
+  pursuit(t, state) {
+    // Fallback when AAC is unavailable. Reprise the Photographer's pulse
+    // during the struggle and choke it off as the iron drops.
+    const { guest, pressure: tension = 0 } = state || {};
+    const part =
+      state?.part === 4 ? (state.exit < 10.51 ? 0 : -1) : (state?.part ?? -1);
     if (part !== this.threat) {
       this.threat = part;
       this.beat = 0;
@@ -684,12 +680,6 @@ class NorthMusic {
       );
     }
     if (part < 0 || t < this.accent) return;
-    const player = w.player;
-    const gap =
-      part === 3
-        ? y - run.y
-        : Math.hypot(guest.x + QN.hallX - player.x, guest.y + QN.hallY - y);
-    const tension = Math.max(0, Math.min(1, (14 - gap) / 11));
     const step =
       [0.346, 0.241, 0.313, 0.205][part] *
       (1 - 0.159 * tension) *
@@ -820,7 +810,7 @@ class NorthMusic {
       );
     }
   }
-  travel(w) {
+  travel(w, music, danger = threat(w)) {
     const p = w.player,
       y = p.y,
       t = this.c.currentTime,
@@ -863,6 +853,8 @@ class NorthMusic {
       this.submerged = w.under;
       this.shelter = w.calm;
     }
+    music?.update(danger);
+    this.pursuit(t, music ? null : danger);
     if (w.under) {
       if (t > (this.bubble || 0)) {
         const hz = 152 + this.rnd() * 372;
@@ -885,7 +877,6 @@ class NorthMusic {
       }
       return;
     }
-    this.pursuit(w, t, y);
     if (w.fall || w.ending) return;
     if (fall >= 0) {
       // The delay between seeing the lake shear and hearing it is intentional.
@@ -1029,7 +1020,13 @@ class NorthMusic {
         );
         this.tone(t + 0.159, 0.32, 53, 0.062 * pulse, 0.04, "sine", 0.01);
       }
-      if (t > (this.bellSong || 0) && h.gate < 1) {
+      if (danger && music) return;
+      if (
+        t > (this.bellSong || 0) &&
+        h.gate < 1 &&
+        !h.crushed &&
+        w.reel?.id !== "unlock"
+      ) {
         this.bellSong = t + 2.26 + this.rnd() * 1.91 - pulse;
         const root =
           p.x < QN.hallX - 3.7 ? 48.999 : p.x > QN.hallX + 3.7 ? 55 : 51.91;
@@ -1086,52 +1083,9 @@ class NorthMusic {
         );
       }
     } else if (y > 224 && y < 238)
-      once("ascent", w.hall.gate > 0.9, () => this.phrase(5, t, 0));
-    else if (w.reel?.id === "tram")
-      once("carriage", true, () => {
-        this.tone(
-          t,
-          5.534,
-          [
-            [0, 46.18],
-            [2.318, 50.47],
-            [5.39, 45.82],
-          ],
-          0.067,
-          -0.24,
-          "bow",
-          1.081,
-          3.74,
-        );
-        this.tone(
-          t + 1.178,
-          4.302,
-          [
-            [0, 199],
-            [2.061, 187.4],
-            [3.76, 181],
-          ],
-          0.035,
-          0.44,
-          "glass",
-          0.983,
-          2.855,
-        );
-        this.tone(
-          t + 2.849,
-          3.621,
-          [
-            [0, 702],
-            [1.34, 693],
-            [3.49, 399],
-          ],
-          0.014,
-          0.02,
-          "glass",
-          1.197,
-          1.314,
-        );
-      });
+      once("ascent", w.hall.departed || (w.hall.gate > 0.9 && !w.reel), () =>
+        this.phrase(5, t, 0),
+      );
     else if (w.line?.swept && y > 351 && y < 360)
       once("aftermath", true, () =>
         this.voice(42, t, 6.09, 0.023, -0.13, true),

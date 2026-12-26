@@ -1,0 +1,12 @@
+{
+  "hotel": {
+    "photographer": [250, 33333],
+    "pianist": [34083, 32000],
+    "well": [66583, 29400]
+  },
+  "gate": { "lastPlate": [293, 15200] },
+  "ridge": {
+    "suspended": [483, 11250],
+    "pursuit": [12233, 25000]
+  }
+}
