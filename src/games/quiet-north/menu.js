@@ -46,6 +46,28 @@ if (!desktop) {
       // Storage may be blocked in restricted browsing contexts.
     }
   };
+  // Keep gain and sensitivity local, including a deliberately muted slider.
+  for (const input of settings.querySelectorAll('input[type="range"]')) {
+    const key = "qn:" + input.name;
+    const saved = readPref(key);
+    if (
+      saved &&
+      Number(saved) >= Number(input.min) &&
+      Number(saved) <= Number(input.max)
+    )
+      input.value = saved;
+    const readout = input.nextElementSibling;
+    const display = () => {
+      readout.textContent =
+        input.name === "sensitivity"
+          ? input.valueAsNumber.toFixed(2)
+          : Math.round(input.valueAsNumber * 100) + "%";
+      input.setAttribute("aria-valuetext", readout.textContent);
+    };
+    display();
+    input.addEventListener("input", display);
+    input.addEventListener("change", () => writePref(key, input.value));
+  }
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   setCheck("reduced", reduced);
   setCheck("flashes", reduced);
@@ -54,12 +76,10 @@ if (!desktop) {
   if (validQualities.has(savedQuality)) {
     setRadio("quality", savedQuality);
     settings.dataset.qualityManual = "true";
-  } else if (navigator.connection?.saveData) {
-    setCheck("cinema", false);
-    setRadio("quality", "low");
   } else {
     setRadio("quality", "low");
   }
+  if (navigator.connection?.saveData) setCheck("cinema", false);
   if (validCaps.has(savedCap)) setRadio("fpsCap", savedCap);
   else setRadio("fpsCap", "30");
 
@@ -91,6 +111,8 @@ if (!desktop) {
     }
     const red = settings.querySelector('[name="reduced"]').checked;
     document.documentElement.dataset.reduced = String(red);
+    $("assist-note").hidden = !settings.querySelector('input[name="assist"]')
+      .checked;
     const locked = red || settings.querySelector('[name="flashes"]').checked;
     cinema.disabled = locked;
     $("live-note").hidden = !locked;
@@ -114,7 +136,19 @@ if (!desktop) {
   listen($("resume"), "click", () => preferences(false));
   listen($("exit"), "click", () => location.replace($("home").href));
   listen(window, "keydown", (event) => {
-    if (!$("pause").hidden && event.key === "Escape") preferences(false);
+    if (!$("pause").hidden) {
+      if (event.key === "Escape") preferences(false);
+      return;
+    }
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+      event.preventDefault();
+      const selected = document.activeElement;
+      const first =
+        selected === options ||
+        (selected !== start && event.key === "ArrowDown");
+      (first ? start : options).focus();
+    }
   });
   listen(start, "click", async () => {
     menu.abort();

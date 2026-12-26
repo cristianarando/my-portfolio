@@ -1,5 +1,5 @@
 ---
-import ReturnIcon from "@assets/icons/quasar-return.svg";
+import NorthMark from "../../games/quiet-north/north.svg";
 import BrandHead from "@components/BrandHead.astro";
 import { getLocaleStaticPaths } from "../../config/paths";
 import en from "../../games/quiet-north/locales/en.json";
@@ -12,6 +12,7 @@ const { lang } = Astro.locals;
 // The game runs in British English while preserving the visitor's portfolio return route.
 const copy = en;
 const label = (id: keyof typeof copy.words) => copy.words[id];
+const controls = copy.words.help.split(" · ").map((row) => row.split(" – "));
 const sliders = [
   ["sensitivity", 0.15, 2.4, 1],
   ["music", 0, 1, mixDefaults.music],
@@ -67,52 +68,51 @@ const fpsOptions = [
         disablepictureinpicture
       ></video>
       <section id="splash" aria-labelledby="title">
-        <a id="home" class="btn btn-outline" href={`/${lang}/`}>
-          <ReturnIcon />
-          <span id="home-label">{label("home")}</span>
-        </a>
-        <div class="eyebrow">QUASAR β</div>
-        <h1 id="title">
-          The Quiet <br />
-          North
-        </h1>
-        <div class="row">
-          <button class="btn btn-primary quasar-advance" id="enter" disabled>
-            {label("enter")}
-          </button>
-          <button id="options" class="btn btn-outline" disabled>
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              aria-hidden="true"
-            >
-              <path d="M2 7h4m6 0h10M2 17h10m6 0h4" />
-              <circle cx="9" cy="7" r="3" />
-              <circle cx="15" cy="17" r="3" />
+        <div class="northern-sky" aria-hidden="true">
+          <div class="spindrift"></div>
+        </div>
+        <header class="title-bar">
+          <a id="home" href={`/${lang}/`}>
+            <svg viewBox="0 0 30 14" aria-hidden="true">
+              <path d="M9 1 1 7l8 6M1 7h28" stroke="currentColor" fill="none" />
             </svg>
-            {label("settings")}
-          </button>
+            <span id="home-label">{label("home")}</span>
+          </a>
+        </header>
+        <div class="title-art">
+          <h1 id="title">
+            <span>The Quiet North</span>
+            <NorthMark />
+          </h1>
+          <div class="title-actions">
+            <button id="enter" disabled>
+              {label("enter")}
+            </button>
+            <button id="options" disabled>
+              {label("settings")}
+            </button>
+          </div>
+        </div>
+        <footer class="title-bar">
+          <div class="load-feedback">
+            <p
+              id="status"
+              role="status"
+              data-loading={label("loading")}
+              data-desktop={label("desktop")}
+              data-error={label("unavailable")}
+              data-retry={label("retry")}
+            >
+              {label("quick")}
+            </p>
+            <progress id="load-meter" aria-labelledby="status"></progress>
+          </div>
           <span
             id="preset-badge"
             class="preset-badge"
             aria-hidden="true"
           ></span>
-        </div>
-        <div class="load-feedback">
-          <p
-            id="status"
-            role="status"
-            data-loading={label("loading")}
-            data-desktop={label("desktop")}
-            data-error={label("unavailable")}
-            data-retry={label("retry")}
-          >
-            {label("quick")}
-          </p>
-          <progress id="load-meter" aria-labelledby="status"></progress>
-        </div>
+        </footer>
         <noscript>{label("javascript")}</noscript>
       </section>
       <div id="hud" hidden>
@@ -146,19 +146,28 @@ const fpsOptions = [
         aria-label={label("settings")}
       >
         <article>
-          <h2>The Quiet North</h2>
-          <div class="row">
-            <button id="resume" class="btn btn-primary">
-              {label("back")}
-            </button>
-            <button id="exit" class="btn btn-outline">
-              {label("exit")}
-            </button>
-          </div>
-          <p id="help">{label("help")}</p>
+          <header class="pause-header">
+            <button id="resume">{label("back")}</button>
+            <h2>The Quiet North</h2>
+            <button id="exit">{label("exit")}</button>
+          </header>
+          <aside id="help">
+            <h3>{label("controls")}</h3>
+            <dl>
+              {controls.map(([keys, action]) => (
+                <div>
+                  <dt>
+                    <kbd>{keys}</kbd>
+                  </dt>
+                  <dd>{action}</dd>
+                </div>
+              ))}
+            </dl>
+          </aside>
           <div id="settings">
+            <h3>{label("sound")}</h3>
             {sliders.map(([name, min, max, value]) => (
-              <label>
+              <label class="adjust">
                 {label(name)}
                 <input
                   type="range"
@@ -168,18 +177,34 @@ const fpsOptions = [
                   step="0.01"
                   value={value}
                 />
+                <span aria-hidden="true">
+                  {name === "sensitivity"
+                    ? value.toFixed(2)
+                    : Math.round(value * 100) + "%"}
+                </span>
               </label>
             ))}
+            <h3>{label("access")}</h3>
             {toggles.map((name) => (
               <label>
                 {label(name)}
                 <input
                   type="checkbox"
                   name={name}
+                  aria-describedby={
+                    name === "assist" ? "assist-note" : undefined
+                  }
                   checked={name === "subtitles" || name === "cinema"}
                 />
               </label>
             ))}
+            <p id="assist-note" hidden>
+              {label("assistNote")}
+            </p>
+            <p id="live-note" hidden>
+              {label("liveNote")}
+            </p>
+            <h3>{label("display")}</h3>
             <fieldset
               class="setting-group"
               role="radiogroup"
@@ -220,11 +245,8 @@ const fpsOptions = [
                 ))}
               </div>
             </fieldset>
+            <p id="quality-note">{label("qualityNote")}</p>
           </div>
-          <p id="quality-note">{label("qualityNote")}</p>
-          <p id="live-note" hidden>
-            {label("liveNote")}
-          </p>
         </article>
       </section>
       <div id="dim"></div>

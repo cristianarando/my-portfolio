@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 573 215" fill="none" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="frost" x1="0" x2=".1" y1="0" y2="1">
+      <stop stop-color="#fffdf1"/>
+      <stop offset=".46" stop-color="#e0eaeb"/>
+      <stop offset="1" stop-color="#97b3c0"/>
+    </linearGradient>
+    <filter id="ice-wear" x="-2%" y="-5%" width="104%" height="110%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".42 .18" numOctaves="3" seed="13" result="veins"/>
+      <feColorMatrix in="veins" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  3.85 0 0 0 -.53" result="etch"/>
+      <feComposite in="SourceGraphic" in2="etch" operator="in" result="worn"/>
+      <feDisplacementMap in="worn" in2="veins" scale="1.9" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+  <g stroke="#c8d6d7" opacity=".65">
+    <path d="M5 27h65m433 0h65"/>
+  </g>
+  <text x="286.5" y="41" textLength="380" lengthAdjust="spacing" font-family="Georgia, 'Times New Roman', serif" font-size="42" font-weight="400" fill="#f0eee3" text-anchor="middle">THE QUIET</text>
+  <g fill="url(#frost)" fill-rule="evenodd" filter="url(#ice-wear)">
+    <path d="M2 66h26l65 95V80q0-10-13-11v-3h32v3q-13 1-13 11v113h-3L20 84v90q0 12 14 12v3H2v-3q12-1 12-12V78Q10 70 2 69Z"/>
+    <path d="M172 63c32-1 52 26 52 63 0 40-22 66-53 66-33 0-52-27-52-63 0-40 22-66 53-66Zm-1 5c-23 0-34 25-34 58 0 40 13 61 35 61s34-24 34-59c0-37-13-60-35-60Z"/>
+    <path d="M237 66h45c24 0 39 11 39 30 0 17-11 28-28 33l26 40c8 12 13 16 22 17v3h-26q-7-3-15-17l-24-40h-10v43q0 10 13 11v3h-42v-3q13-1 13-11V80q0-10-13-11ZM266 72v55h10c18 0 27-10 27-29 0-17-9-27-26-27Z"/>
+    <path d="M340 62q4 4 11 4h72q8 0 11-4l2 30h-3q-3-20-19-20h-19v102q0 11 15 12v3h-46v-3q15-1 15-12V72h-19q-16 0-19 20h-3Z"/>
+    <path d="M451 66h42v3q-13 1-13 11v42h62V80q0-10-13-11v-3h42v3q-13 1-13 11v95q0 10 13 11v3h-42v-3q13-1 13-11v-47h-62v47q0 10 13 11v3h-42v-3q13-1 13-11V80q0-10-13-11Z"/>
+  </g>
+</svg>
