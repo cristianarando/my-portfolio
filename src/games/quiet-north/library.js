@@ -626,20 +626,20 @@ const NorthLibrary = (() => {
         ",0 3px 0 8px #23130f,0 7px 17px #000a";
     }
     let closed = false;
-    function close() {
+    function close(event) {
       if (closed) return;
       closed = true;
       window.removeEventListener("keydown", key, true);
       if (modal.open) modal.close();
       modal.remove();
-      onClose?.();
+      onClose?.(event);
     }
     function key(e) {
       e.stopImmediatePropagation();
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (["Escape", "KeyE"].includes(e.code)) {
         e.preventDefault();
-        if (!e.repeat) close();
+        if (!e.repeat) close(e);
         return;
       }
     }
@@ -649,7 +649,7 @@ const NorthLibrary = (() => {
     });
     modal.oncancel = (e) => {
       e.preventDefault();
-      close();
+      close(e);
     };
     document.body.append(modal);
     modal.showModal();

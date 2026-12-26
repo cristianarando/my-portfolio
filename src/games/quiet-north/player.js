@@ -192,7 +192,13 @@ function schedule() {
   cancelAnimationFrame(raf);
   if (active()) raf = requestAnimationFrame(frame);
 }
-function pause(state) {
+// Escape also releases pointer lock at the browser level. If we recapture it
+// on keydown, the same press can cause an unlock and open Settings again.
+function returnToGame(event) {
+  canvas.focus({ preventScroll: true });
+  if (event?.code !== "Escape" && event?.type !== "cancel") cursor();
+}
+function pause(state, event) {
   if (!live || reading || closed || state === paused) return;
   paused = state;
   clear();
@@ -203,10 +209,7 @@ function pause(state) {
     release();
     $("pause").scrollTop = 0;
     $("resume").focus();
-  } else {
-    canvas.focus({ preventScroll: true });
-    cursor();
-  }
+  } else returnToGame(event);
   screening.pause(state);
   sound?.pause(state);
   schedule();
@@ -219,7 +222,7 @@ w.panel = (a) => {
   release();
   sound?.pause(true);
   $("hud").hidden = true;
-  const close = () => {
+  const close = (event) => {
     closePanel = null;
     reading = false;
     clear();
@@ -230,7 +233,7 @@ w.panel = (a) => {
     }
     sound?.pause(false);
     $("hud").hidden = false;
-    cursor();
+    returnToGame(event);
     schedule();
   };
   closePanel = (a === "winch" ? Bridge04 : NorthLibrary).open(w, w.lang, close);
@@ -601,7 +604,7 @@ function hud() {
 on(window, "keydown", (e) => {
   if (reading || closed || e.defaultPrevented || e.altKey || e.metaKey) return;
   if (e.code === "Escape" && !e.repeat) {
-    if (paused || live) pause(!paused);
+    if (paused || live) pause(!paused, e);
     return;
   }
   if (!active()) return;
@@ -652,7 +655,10 @@ on(window, "keydown", (e) => {
     w.fx(w.light ? "lampOn" : "lampOff");
   }
 });
-on(window, "keyup", (e) => keys.delete(e.code));
+on(window, "keyup", (e) => {
+  keys.delete(e.code);
+  if (e.code === "Escape" && active()) cursor();
+});
 on(canvas, "contextmenu", (e) => e.preventDefault());
 on(canvas, "mousedown", (e) => {
   if (!active()) return;

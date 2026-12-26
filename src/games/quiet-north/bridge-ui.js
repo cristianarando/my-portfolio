@@ -173,13 +173,13 @@ export function openWinch(w, lang, onClose, edit, release) {
     w.redraw?.();
   }
   let closed = false;
-  function close() {
+  function close(event) {
     if (closed) return;
     closed = true;
     window.removeEventListener("keydown", key, true);
     if (panel.open) panel.close();
     panel.remove();
-    onClose?.();
+    onClose?.(event);
   }
   function command(action, index, drop = -1) {
     if (action === "close") return close();
@@ -216,7 +216,9 @@ export function openWinch(w, lang, onClose, edit, release) {
     }[e.code];
     if (!action && !/^(Digit|Numpad)[1-5]$/.test(e.code)) return;
     e.preventDefault();
-    if (!e.repeat) command(action || "place", Number(e.code.slice(-1)) - 1);
+    if (e.repeat) return;
+    if (action === "close") close(e);
+    else command(action || "place", Number(e.code.slice(-1)) - 1);
   }
   let held;
   const releasePlate = () => {
@@ -262,7 +264,7 @@ export function openWinch(w, lang, onClose, edit, release) {
   };
   panel.oncancel = (e) => {
     e.preventDefault();
-    close();
+    close(e);
   };
   document.body.append(panel);
   report();
