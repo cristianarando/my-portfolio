@@ -112,7 +112,11 @@ onPageLoad((signal) => {
       { signal },
     );
   }
-  let p = preferences(readLocal("portfolio-reader-v1", defaults));
+  // In v1 a stored 14 meant the responsive default, including 12px on mobile.
+  const legacy = preferences(readLocal("portfolio-reader-v1", defaults));
+  if (legacy.size === 14) legacy.size = null;
+  const key = "portfolio-reader-v2";
+  let p = preferences(readLocal(key, legacy));
   const inputs = Object.fromEntries(
     ["size", "spacing", "width", "font"].map((k) => [
       k,
@@ -121,8 +125,16 @@ onPageLoad((signal) => {
         | HTMLSelectElement,
     ]),
   );
+  const syncSize = () => {
+    const size = p.size ?? parseFloat(getComputedStyle(article).fontSize);
+    inputs.size.value = String(size);
+    document.getElementById("reader-size-value")!.textContent = `${size}px`;
+  };
+  window
+    .matchMedia("(min-width: 768px)")
+    .addEventListener("change", syncSize, { signal });
   const apply = () => {
-    if (p.size === defaults.size) {
+    if (p.size === null) {
       article.style.removeProperty("--reader-size");
     } else {
       article.style.setProperty("--reader-size", `${p.size / 16}rem`);
@@ -136,9 +148,9 @@ onPageLoad((signal) => {
       { narrow: "55ch", standard: "68ch", wide: "85ch" }[p.width]!,
     );
     article.dataset.readerFont = p.font;
-    for (const key of Object.keys(inputs))
-      inputs[key].value = String(p[key as keyof typeof p]);
-    document.getElementById("reader-size-value")!.textContent = `${p.size}px`;
+    for (const field of ["spacing", "width", "font"] as const)
+      inputs[field].value = p[field];
+    syncSize();
   };
   apply();
   for (const input of Object.values(inputs))
@@ -146,13 +158,13 @@ onPageLoad((signal) => {
       "input",
       () => {
         p = preferences({
-          size: Number(inputs.size.value),
+          size: input === inputs.size ? Number(inputs.size.value) : p.size,
           spacing: inputs.spacing.value,
           width: inputs.width.value,
           font: inputs.font.value,
         });
         preservePassage(apply);
-        writeLocal("portfolio-reader-v1", p);
+        writeLocal(key, p);
       },
       { signal },
     );
@@ -161,7 +173,7 @@ onPageLoad((signal) => {
     () => {
       p = { ...defaults };
       preservePassage(apply);
-      writeLocal("portfolio-reader-v1", p);
+      writeLocal(key, p);
     },
     { signal },
   );

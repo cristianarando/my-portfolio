@@ -1,11 +1,12 @@
 export interface Preferences {
-  size: number;
+  // null follows the responsive CSS size until the reader chooses a size.
+  size: number | null;
   spacing: string;
   width: string;
   font: string;
 }
 export const defaults: Preferences = {
-  size: 14,
+  size: null,
   spacing: "standard",
   width: "wide",
   font: "sans",
@@ -17,7 +18,7 @@ export function preferences(value: unknown): Preferences {
   return {
     size:
       typeof p.size === "number" && Number.isFinite(p.size)
-        ? Math.max(14, Math.min(28, p.size))
+        ? Math.max(12, Math.min(28, Math.round(p.size)))
         : defaults.size,
     spacing: p.spacing === "relaxed" ? "relaxed" : "standard",
     width: ["narrow", "standard", "wide"].includes(p.width || "")

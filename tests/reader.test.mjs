@@ -14,9 +14,9 @@ import {
 test("reader preferences constrain corrupted or obsolete stored values", () => {
   assert.deepEqual(preferences(null), defaults);
   assert.equal(preferences({ size: 100 }).size, 28);
-  assert.equal(preferences({ size: -8 }).size, 14);
+  assert.equal(preferences({ size: -8 }).size, 12);
   assert.equal(preferences({ size: 14 }).size, 14);
-  assert.equal(preferences({ size: NaN }).size, 14);
+  assert.equal(preferences({ size: NaN }).size, null);
   assert.equal(defaults.width, "wide");
   assert.equal(preferences({ width: "standard" }).width, "standard");
   assert.deepEqual(
@@ -84,6 +84,10 @@ test("reader restores preferences, saves, resumes within a resized section and c
     },
   );
   const w = dom.window;
+  const viewport = new w.EventTarget();
+  w.matchMedia = () => viewport;
+  const article = w.document.querySelector("article");
+  article.style.fontSize = "12px";
   Object.defineProperty(globalThis, "localStorage", {
     value: w.localStorage,
     configurable: true,
@@ -180,6 +184,27 @@ test("reader restores preferences, saves, resumes within a resized section and c
     "Back preserves reader settings",
   );
   w.document.getElementById("reader-settings").click();
+  w.document.getElementById("reader-reset").click();
+  const slider = w.document.getElementById("reader-size");
+  const output = w.document.getElementById("reader-size-value");
+  assert.equal(slider.value, "12");
+  assert.equal(output.textContent, "12px");
+  const spacing = w.document.getElementById("reader-spacing");
+  spacing.dispatchEvent(new w.Event("input"));
+  assert.equal(readLocal("portfolio-reader-v2", {}).size, null);
+  article.style.fontSize = "14px";
+  viewport.dispatchEvent(new w.Event("change"));
+  assert.equal(output.textContent, "14px");
+  for (const size of [12, 15, 14]) {
+    slider.value = String(size);
+    slider.dispatchEvent(new w.Event("input"));
+    assert.equal(
+      article.style.getPropertyValue("--reader-size"),
+      `${size / 16}rem`,
+    );
+    assert.equal(readLocal("portfolio-reader-v2", {}).size, size);
+    assert.equal(output.textContent, `${size}px`);
+  }
   w.document.getElementById("reader-close").click();
   assert.equal(
     w.document.body.classList.contains("reader-settings-open"),
