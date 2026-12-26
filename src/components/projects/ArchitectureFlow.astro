@@ -18,7 +18,7 @@ const titleId = `arch-flow-title-${flow.projectId}`;
 ---
 
 <section
-  class="arch-flow not-prose relative overflow-hidden rounded-2xl border border-base-content/15 bg-base-200 p-5 md:p-6 my-8 space-y-5 shadow-sm"
+  class="arch-flow not-prose min-w-0 max-w-full relative overflow-hidden rounded-2xl border border-base-content/15 bg-base-200 p-5 md:p-6 my-8 space-y-5 shadow-sm"
   aria-labelledby={titleId}
   data-flow={JSON.stringify(flow.scenarios)}
   data-play-label={c.archFlowPlay}
@@ -43,7 +43,7 @@ const titleId = `arch-flow-title-${flow.projectId}`;
       </div>
 
       <!-- Playback & Stepper Toolbar -->
-      <div class="flex flex-wrap items-center gap-2 shrink-0">
+      <div class="flex min-w-0 max-w-full flex-wrap items-center gap-2">
         <button
           type="button"
           class="btn btn-outline btn-xs md:btn-sm gap-1.5"
