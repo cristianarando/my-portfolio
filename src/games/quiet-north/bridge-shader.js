@@ -84,6 +84,11 @@ export function createBridgeMaterial(T, U, clock, lamp, frostLight, vec) {
           frost=max(frost,smoothstep(.854,1.012,worn)*top);
           occlusion*=1.-.47*smoothstep(.38,.81,side);
           occlusion*=1.-.52*smoothstep(.47,.5,edge.y);
+          // Pools of melt water follow the worn centre of each tread.
+          float melt=top*(1.-smoothstep(.24,.69,side))*smoothstep(.24,.71,patina+.21*fibre);
+          gloss+=.29*melt;
+          shine+=41.*melt;
+          n=normalize(n+vec3(.062*(grit-.5),.081*(bark-.5),0.)*melt);
         }
       }else if(kind<2.5){
         float rust=smoothstep(.52,.76,.39*patina+.32*fleck+.23*coarse+.13*grit);
@@ -175,8 +180,16 @@ export function createBridgeMaterial(T, U, clock, lamp, frostLight, vec) {
       L=normalize(L);
       float lam=max(0.,dot(n,L));
       c+=vec3(1.,.47,.135)*falloff*(reflectance*(.073+.46*lam)+gloss*.37*pow(max(0.,dot(n,normalize(L+e))),23.));
+      if(kind<.5 && point.y>89. && point.y<108. && point.z<1.63){
+        vec3 reflected=reflect(-e,n);
+        float glint=pow(max(0.,dot(reflected,normalize(vec3(-.11,.944,.31)))),21.);
+        c+=vec3(.104,.181,.23)*gloss*(.19+1.47*glint)*(.39+grit);
+      }
       c*=occlusion*.63;
-      if(kind>7.5&&kind<8.5)c=heat*vec3(2.7,1.09,.24)*(1.+.31*grit);
+      if(kind>7.5&&kind<8.5){
+        float core=1.-smoothstep(.018,.102,abs(point.z-lantern.z));
+        c=heat*vec3(3.8,1.52,.29)*(.81+.38*grit+.45*core);
+      }
       if(light04>0.){
         vec3 away=point-beams[0];float l=length(away);away/=max(.01,l);
         float t=dot(away,directions[0]);

@@ -872,7 +872,7 @@ export function createBridge(T, scene, U = {}, bridgeMath) {
     end = p;
   }
   const halo = new T.Mesh(
-    new T.PlaneGeometry(1.2, 1.2),
+    new T.PlaneGeometry(2, 2),
     new T.ShaderMaterial({
       uniforms: { heat: frostLight },
       transparent: true,
@@ -887,7 +887,8 @@ export function createBridge(T, scene, U = {}, bridgeMath) {
       fragmentShader: `varying vec2 offset;uniform float heat;
       void main(){
         float r=length(offset*vec2(1.07,.91));
-        gl_FragColor=vec4(1.,.41,.102,heat*.11*exp(-r*10.)*(1.-smoothstep(.37,.56,r)));
+        float halo=.32*exp(-r*5.)+.53*exp(-r*16.);
+        gl_FragColor=vec4(1.,.352,.075,heat*halo*(1.-smoothstep(.57,.91,r)));
       }`,
     }),
   );
@@ -1004,6 +1005,40 @@ export function createBridge(T, scene, U = {}, bridgeMath) {
     m.renderOrder = 20 + Math.round(level);
     stage.add(m);
   }
+  // Spindrift beyond the broken boards. Test depth against the cables and
+  // the figure. Thin out before crossing the sheet in either direction.
+  const spindrift = new T.Mesh(
+    new T.PlaneGeometry(29, 10),
+    new T.ShaderMaterial({
+      uniforms: { windMap: U.windMap, windTime: clock },
+      side: T.DoubleSide,
+      transparent: true,
+      depthWrite: false,
+      vertexShader: `
+      varying vec2 point;
+      void main(){
+        point=position.xy;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }`,
+      fragmentShader: `
+      uniform sampler2D windMap;
+      uniform float windTime;
+      varying vec2 point;
+      void main(){
+        vec2 st=point*vec2(.034,.047)+vec2(windTime*.013,0.);
+        float r=texture2D(windMap,st).r*.71+texture2D(windMap,st*3.7).r*.29;
+        float skirt=1.-smoothstep(.25,1.,length(point*vec2(.072,.2)));
+        float dist=109.-cameraPosition.y;
+        float bank=smoothstep(2.,8.,dist)*(1.-smoothstep(27.,41.,dist));
+        gl_FragColor=vec4(.124,.19,.232,bank*skirt*(.12+.36*r));
+      }`,
+    }),
+  );
+  spindrift.material.forceSinglePass = true;
+  spindrift.rotation.x = Math.PI / 2;
+  spindrift.position.set(centre, 109, 1.78);
+  spindrift.renderOrder = 25;
+  stage.add(spindrift);
   let disposed = false;
   function update(w) {
     if (disposed) return;
@@ -1011,6 +1046,7 @@ export function createBridge(T, scene, U = {}, bridgeMath) {
     if (b) clock.value = w.time || 0;
     stage.visible = !!b && w.player.y > 45 && w.player.y < 182;
     if (!stage.visible) return;
+    spindrift.visible = w.player.y > 67 && w.player.y < 108;
     const palm = material.uniforms.railPalm.value;
     if (w.target && (w.gesture === "cable" || w.gesture === "brace")) {
       palm.copy(w.target);
@@ -1025,7 +1061,7 @@ export function createBridge(T, scene, U = {}, bridgeMath) {
     spool.rotation.x = t * 14.6;
     lid.rotation.x = b.inspected ? -1.8 : 0;
     frostLight.value =
-      0.109 + 0.008 * Math.sin(w.time * 2.33) + 0.013 * Math.cos(w.time * 3.71);
+      0.62 + 0.018 * Math.sin(w.time * 2.33) + 0.036 * Math.cos(w.time * 3.71);
     const a = pulley,
       end = hinge.localToWorld(vec(-0.762, 3.85, -0.09));
     const distance = a.distanceTo(end);

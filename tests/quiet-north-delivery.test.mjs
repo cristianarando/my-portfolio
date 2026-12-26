@@ -189,6 +189,27 @@ function setup(id, overrides = {}) {
   return { video, world, player, requests };
 }
 
+test("The camera prepares the footprints from the new recovery point outside the closed gate", () => {
+  for (const light of [true, false]) {
+    const { player, world, requests } = setup("unlock", {
+      light,
+      reel: null,
+      intro: 8.6,
+      doorStarted: true,
+      player: { x: -1.2, y: 212.16 },
+      hall: { kills: 3, crushed: true, departed: false, unlocked: true },
+    });
+    player.prepare();
+    player.prepare();
+    assert.deepEqual(requests, [
+      films["./films/depart" + (light ? "" : "-night") + ".mp4"],
+    ]);
+    world.hall.departed = true;
+    player.prepare();
+    assert.equal(requests.length, 1);
+  }
+});
+
 test("Each camera cut selects one film, including the unlit variants, without reloading it per frame", () => {
   const seen = new Set();
   for (const id of sortedKeys(BorealCut.seconds)) {

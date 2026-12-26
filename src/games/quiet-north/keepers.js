@@ -149,7 +149,7 @@ function bellKeepers(ctx, cast) {
       for (let i = 0; i < w.hall.guards.length; i++) {
         // A pursuit can cross a portal. Keep the last metre on either
         // side live so a glove can enter the hall before its owner.
-        const g = w.hall.guards[i];
+        const g = (i === 0 && w.hall.returning) || w.hall.guards[i];
         const vis = g.x < -5.45 ? showWest : g.x > 5.45 ? showEast : near;
         if (guards[i].update(g, w, vis)) dirty = true;
       }

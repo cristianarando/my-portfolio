@@ -20,10 +20,11 @@ export function createHallMaterial(T, uniforms) {
    varying vec4 dye;
    uniform sampler2D slate,bark;
    uniform vec3 bo,bd,spark,wickPos;uniform float wickPower;
-   uniform float heat,lit,t,move,fog,surge,dread,inCase;
+   uniform float heat,lit,t,move,fog,surge,dread,inCase,windowTime;
    uniform sampler2D lampDepth,floorAO,bootInk;
    uniform vec2 otherWalk;
-   uniform vec4 spills[12];
+   uniform vec4 spills[12],returnLamp,droppedGun;
+   uniform float lastPlate,droppedHeight;
    uniform int spillCount;
    uniform mat4 lampView;
    uniform float shadowOn,shadowMode,shadowTexel,mains,current;
@@ -177,6 +178,16 @@ export function createHallMaterial(T, uniforms) {
         a*=1.-.36*under*step(0.,p.z-3.9);
         float edge=smoothstep(9.,13.6,p.z+mineral.r*.91);
         amb+=vec3(.045,.091,.153)*(.073+.484*edge+.33*ice)*(.41+.59*max(0.,n.z));
+        // The cold key grazes snow caps and the projecting timber bays.
+        // Warm spill stays local to the two occupied rooms and gate lamps.
+        float sky=.26+.74*max(0.,dot(n,normalize(vec3(-.57,-.44,.85))));
+        amb+=vec3(.19,.36,.62)*sky*(.52+.41*edge+.42*ice)*(.59+.41*rain);
+        if(p.y<0.){
+           vec3 bay=vec3(p.x<0.?-9.396:5.47,p.x<0.?-4.56:-1.56,6.27);
+           amb+=localLight(p,n,bay,vec3(1.69,.58,.125),2.41);
+           amb+=localLight(p,n,vec3(sign(p.x)*3.82,-9.8,1.82),vec3(2.45,1.15,.37),1.57)*supply;
+           amb+=localLight(p,n,vec3(0.,-3.1,3.83),vec3(1.24,.58,.22),3.58);
+        }
         if(m>8.5&&m<9.5){
            float tiles=abs(fract(dot(p,vec3(.029,1.53,2.47)))-.5);
            a*=.54+.45*(1.-smoothstep(.438,.49,tiles));
@@ -240,11 +251,24 @@ export function createHallMaterial(T, uniforms) {
        if(p.y<-.56&&dye.r>.28){
          float curtain=.39+.61*smoothstep(.13,.69,abs(sin(12.4*p.x+.47*patina)));
          float transom=.11+.89*smoothstep(.053,.29,abs(sin(p.z*2.32)));
-         c+=dye.rgb*curtain*transom*supply*(.54+.31*patina)*(.3+.7*smoothstep(.11,.6,grime));
+         float shade=1.;
+         if(p.x<0. && windowTime>=0. && windowTime<5.){
+           float x=p.x+9.396+.83-1.72*smoothstep(0.,.8,windowTime)*.49-.99*smoothstep(2.6,4.5,windowTime);
+           float z=p.z-6.79-.036*sin(t*2.4);
+           float head=length(vec2(x+.073,z)*vec2(6.6,4.9));
+           float body=length(vec2(x,max(0.,z+.44))*vec2(3.14,3.96));
+           shade=1.-.96*(1.-smoothstep(.75,1.22,min(head,body)));
+         }
+         c+=dye.rgb*shade*(.5+.68*curtain)*(.59+.57*transom)*(.47+1.94*supply)*(.63+.55*patina);
        }
        c*=mix(.91,.42,hall);
      }
-     if(m>3.5&&m<4.5)c+=dye.rgb*(.39*supply+surge*.32+.008);
+     if(m>3.5&&m<4.5){
+       c+=dye.rgb*(.39*supply+surge*.32+.008);
+       if(p.y<0.) c+=dye.rgb*(.41+supply*1.32)*(.62+.55*chalk);
+     }
+     if(p.y<-.8 && abs(p.x)<1.68 && p.z>5.8 && p.z<9.34 && m>5.5&&m<6.5)
+       c+=dye.rgb*(.29+.24*supply);
      if(m>4.5&&m<5.5){
        float env=pow(1.-abs(v.z),3.);
        float ripple=.06*chalk+.19*patina;
@@ -275,8 +299,9 @@ export function createHallMaterial(T, uniforms) {
      if(m<3.5)c*=1.-.45*hall*exp(-square(5.*(abs(p.x)-3.67)))*exp(-p.z);
      float sh=clamp(1.-max(abs(p.x)*.19,abs((p.y-11.)*.091)),0.,1.);
      c+=vec3(.0018,.0038,.0071)*min(1.,d*.063)*(.4+sh);
-     c=mix(c,vec3(.013,.025,.054),smoothstep(16.,81.,d)*(.43+fog*.5));
-     c=mix(c,vec3(.021,.044,.069),smoothstep(22.,83.,d)*(.68+.21*patina)*(1.-smoothstep(.2,5.4,p.z)));
+     float veil=smoothstep(16.,104.,d)*(.23+fog*.42);
+     c=mix(c,vec3(.029,.052,.093),veil);
+     c=mix(c,vec3(.044,.084,.128),smoothstep(22.,98.,d)*(.21+.17*patina)*(1.-smoothstep(.2,5.4,p.z)));
      c*=1.-dread*hall*(.67-.59*smoothstep(.05,.476,beam));
      // Project on the actual lit surface. The radius is clipped in three
      // dimensions so a stain near a skirting board cannot bleed upstairs.
@@ -301,6 +326,68 @@ export function createHallMaterial(T, uniforms) {
        vec3 wet=vec3(.202,.004,.005)*(.049+beam*.41+.22*heat+.34*c.r);
        wet+=vec3(.139,.067,.059)*pow(max(0.,dot(n,v)),28.)*beam*(.43+chalk);
        c=mix(c,c*vec3(.21,.033,.057)+wet,stain*.94);
+     }
+     // The returning bulb moves from the far side of the locks to the
+     // threshold. The fallen reflector grazes the stone and the wet iron.
+     if (lastPlate>0. && p.y>14. && abs(p.x)<4.5) {
+       vec3 delta=returnLamp.xyz-P;
+       float sq=dot(delta,delta);
+       vec3 dir=delta*inversesqrt(.0001+sq);
+       float glow=returnLamp.w/(.236+sq);
+       float rim=pow(max(0.,dot(n,normalize(v+dir))),26.);
+       float amb=max(0.,.29+.71*dot(n,dir));
+       c+=glow*vec3(1.,.492,.183)*(a*(.9*amb+.204)+(.036+.291*metal)*rim+.012);
+       // The player's silhouette crosses the light while the gate rises.
+       if (p.y>20.41 && p.y<20.93 && lastPlate<5.25) {
+         vec2 shade=p.xz-vec2(.34-.52*smoothstep(3.59,4.44,lastPlate),1.56);
+         float person=1.-smoothstep(.22,.336,length(shade*vec2(1.02,.82)));
+         person=max(person,(1.-smoothstep(.469,.624,abs(shade.x)))*(1.-smoothstep(-.32,-.144,shade.y)));
+         c*=1.-.79*person*smoothstep(3.19,3.66,lastPlate)*(1.-smoothstep(4.17,4.83,lastPlate));
+       }
+       if(p.x< -1.72 && abs(p.y-17.6)<1.74){
+         vec3 H=vec3(-3.39,17.6,2.47)-p;
+         float sconce=smoothstep(5.11,6.8,lastPlate);
+         c+=vec3(1.,.503,.24)*sconce*(a*(.2+.64*max(.0,dot(n,normalize(H))))+.021)/(.56+dot(H,H));
+       }
+       if (p.x< -2.1 && abs(p.y-17.51)<.401 && abs(p.z-.86)<.05 && lastPlate>7.21) {
+         vec2 D=P.xy-droppedGun.xy;
+         vec2 uvGun=vec2(dot(D,droppedGun.zw),dot(D,droppedGun.wz*vec2(1.,-1.)));
+         float contact=max(.0,droppedHeight-P.z);
+         float blur=.005+.34*contact;
+         float shadow=length(vec2(max(abs(uvGun.x)-.091,.0),uvGun.y-.027));
+         shadow=min(shadow,length(vec2(uvGun.x+.054,max(abs(uvGun.y+.024)-.048,.0))));
+         c*=1.-(.85-.54*smoothstep(.021,.269,contact))*(1.-smoothstep(.014,.038+blur,shadow));
+       }
+       if (lastPlate>10.44 && p.y>20.29 && p.y<22. && abs(p.x)<1.5 && p.z<2.34) {
+         float seep=smoothstep(10.594,11.18,lastPlate)+.37*smoothstep(10.93,14.69,lastPlate);
+         vec2 q=p.xy-vec2(-.119,20.995);
+         vec2 r=q*vec2(1.,.847);
+         float shape=length(r)+.087*(chalk-.5)+.154*(mineral.g-.5)+.036*sin(10.*atan(r.y,r.x+.0001));
+         float edge=1.-smoothstep(.506*seep,.521*seep,shape);
+         vec2 drops=uv*vec2(13.,14.);
+         vec2 seed=fract(sin(vec2(11.14,31.2)*dot(floor(drops),vec2(11.45,81.3)))*3924.);
+         float beads=(1.-smoothstep(.035,.18*seed.y+.051,length(fract(drops)-.21-.54*seed)))*
+           step(.49,seed.x)*(1.-smoothstep(.52,1.21,length(r)));
+         float contact=1.-smoothstep(.21,.42,length(q*vec2(.74,1.25)));
+         float pool=smoothstep(10.681,10.837,lastPlate)*max(edge,beads);
+         float stain=0.;
+         if(p.z<.059){
+           c*=1.-.895*contact;
+           stain=pool;
+         }else if(metal>.1 && abs(p.y-20.61)<.187){
+           float drip=.471+.072*cos(31.*p.x)+.124*sin(81.*p.x);
+           float trail=abs(p.x+.126)+.571*p.z+chalk*.263+.047*cos(412.*p.x);
+           stain=max(1.-smoothstep(drip,drip+.132,trail),beads*.84)*smoothstep(10.468,10.735,lastPlate);
+         }
+         vec3 wet=vec3(.117,.0021,.003)*(.227+.17*min(1.,beam)+.39*glow+.26*chalk);
+         wet*=mix(.76,1.22,smoothstep(.39,.58,mineral.g))*(1.-.31*contact);
+         float reflection = max(0.,dot(normalize(vec3(n.xy+.037*(mineral.rg-.5),n.z)),normalize(v+vec3(-.81,-1.61,.41))));
+         wet+=vec3(.521,.167,.113)*pow(reflection,51.)*(.161+.87*chalk);
+         if(metal>.1) wet*= .42+.53*chalk;
+         wet+=vec3(.78,.352,.223)*glow*pow(max(0.,dot(n,normalize(dir+v))),52.)*(.2+.79*chalk);
+         wet+=vec3(.178,.079,.067)*pow(1.-abs(dot(n,v)),4.)*(.13+.52*chalk);
+         c=mix(c,c*vec3(.174,.042,.087)+wet,stain*.971);
+       }
      }
      if(otherWalk.y>0.&&abs(p.x)<.62&&p.z<.037&&p.y>otherWalk.x-.23&&p.y<21.84){
        float index=floor((p.y-otherWalk.x)/.669+.5);

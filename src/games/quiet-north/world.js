@@ -19,6 +19,7 @@ import {
   hallY,
   hallZ,
   trail,
+  trailHalfWidth,
   platform,
   firstPair,
   sentries,
@@ -32,8 +33,10 @@ import {
   railYaw,
   slopeWaves,
   tramPose,
+  pineCues,
 } from "./geography.js";
 import { createWalker } from "./walker.js";
+import { followAcross } from "./double.js";
 
 const QN = (() => {
   const { sin, cos, hypot, atan2, abs, PI, min, max } = Math;
@@ -117,11 +120,7 @@ const QN = (() => {
     } else {
       if (y > 188.8 && y < 212.8) return NightShift.open(x - hallX, y - hallY);
       if (y > 244.435 && y < 245.565 && x < telephone().x + 0.632) return false;
-      if (
-        y > SUMMIT ||
-        abs(x - trail(y)) > 1.17 + 0.81 * range(20, 42, y) + 7.02 * lake(y)
-      )
-        return false;
+      if (y > SUMMIT || abs(x - trail(y)) > trailHalfWidth(y)) return false;
     }
     for (const [x0, y0, x1, y1] of blocks) {
       const dx = x - clamp(x, x0, x1),
@@ -145,6 +144,18 @@ const QN = (() => {
     at = (x, y, d = 0) => [x, y, ground(x, y) + d],
     vicinity = (p, x, y, r, c = 0.38) =>
       hypot(p.x - x, p.y - y) < r && p.faces(x, y, c);
+  const clues = {
+    puma: [0.62, 2.51, 2.699],
+    photo: [0.948, 0.063, 1.667],
+  };
+  function lookingAt(p, crouch, [x, y, z]) {
+    const d = hypot(x - p.x, y - p.y);
+    return (
+      d < 3.38 &&
+      p.faces(x, y, 0.976) &&
+      abs(p.pitch - atan2(z - 1.621 + 0.684 * crouch, d)) < 0.167
+    );
+  }
   class World {
     constructor(lang = "en", copy) {
       this.copy = copy;
@@ -155,6 +166,8 @@ const QN = (() => {
         intro: 0,
         curtain: 0,
         drapeStarted: false,
+        pumaInspected: false,
+        pumaTurned: false,
         door: 0,
         doorGoal: 0,
         windowOpen: 0, // Only the curtains move. The pane stays shut.
@@ -255,6 +268,10 @@ const QN = (() => {
         if (vicinity(p, post.x + 0.351, post.y, 1.89, 0.61)) return "phone";
       }
       if (y < 5.1 && x > 0) {
+        // Keep the object under the reticle in focus after a close-up.
+        // The lines are single-use, but the player can check the clues again.
+        if (lookingAt(p, this.crouch, clues.puma)) return "puma";
+        if (y > 0.72 && lookingAt(p, this.crouch, clues.photo)) return "photo";
         if (
           !this.torchOwned &&
           vicinity(p, 0.1, 3.94, 1.14, 0.79) &&
@@ -293,6 +310,15 @@ const QN = (() => {
         p = this.player;
       if (!a) return;
       switch (a) {
+        case "puma":
+          this.pumaInspected = true;
+          this.hand("puma", 2.8);
+          this.say("glassEyes");
+          break;
+        case "photo":
+          this.hand("photo", 2.8);
+          this.say("lakePhoto");
+          break;
         case "phone":
           BorealCut.begin(this, "phone");
           break;
@@ -357,6 +383,22 @@ const QN = (() => {
     }
     room(dt) {
       const p = this.player;
+      if (
+        this.pumaInspected &&
+        !this.doorStarted &&
+        !this.reach &&
+        !p.seated &&
+        !this.gesture
+      ) {
+        // Turn the head once, only behind the viewer. Do not depend on
+        // the field of view, the frame rate, or the state of the torch.
+        if (!this.pumaTurned && !p.faces(clues.puma[0], clues.puma[1], -0.18)) {
+          this.pumaTurned = true;
+          this.fx("wardrobe", [0.61, 2.73, 2.38]);
+          this.caption("rustle");
+        } else if (this.pumaTurned && lookingAt(p, this.crouch, clues.puma))
+          this.say("turned");
+      }
       if (this.reach) {
         this.reach.t += dt;
         this.curtain = clamp(this.reach.t, 0, 3.89);
@@ -466,9 +508,8 @@ const QN = (() => {
       if (this.ridge) this.ridge += dt;
       if (!this.pine && y >= 54.7 && (!this.directed || y >= 57)) {
         this.pine = 0.001;
-        this.fx("rockslide", at(trail(70) - 9, 70, 6));
-        this.after(1.08, () => this.fx("branch", at(trail(70) - 4.1, 70, 1.9)));
-        this.after(3.34, () => this.fx("rumble", at(trail(70) + 2.41, 70)));
+        for (const [time, name, dx, y, dz] of pineCues)
+          this.after(time, () => this.fx(name, at(trail(70) + dx, y, dz)));
         if (!this.directed) this.after(3.9, () => this.say("timber"));
       }
       if (this.pine) this.pine += dt;
@@ -876,6 +917,28 @@ const QN = (() => {
       const p = this.player,
         e = p.eye(this.time, this.reduced);
       e.z -= 0.684 * this.crouch;
+      if (
+        (this.gesture === "puma" || this.gesture === "photo") &&
+        !this.reduced
+      ) {
+        const r =
+          range(0, 0.76, this.gestureT) * (1 - range(2, 2.8, this.gestureT));
+        const [cx, cy, z] = clues[this.gesture];
+        const x = cx - e.x,
+          y = cy - e.y,
+          d = hypot(x, y);
+        e.yaw += short(atan2(x, y) - e.yaw) * r;
+        e.pitch = mix(e.pitch, atan2(z - e.z, d), r);
+        e.zoom = mix(
+          1,
+          clamp(
+            (this.gesture === "puma" ? 1.39 : 1.14) * hypot(d, z - e.z),
+            1,
+            4.2,
+          ),
+          r,
+        );
+      }
       if (this.gesture === "heel") {
         const r =
           range(0, 0.98, this.gestureT) *
@@ -1089,9 +1152,17 @@ const QN = (() => {
         this.grabWait ||
         (this.knee > 0 && this.knee < 4.08) ||
         (this.swim && this.swim < 1.26) ||
-        ["grab", "torch", "door", "box", "knock", "heel", "pickup"].includes(
-          this.gesture,
-        );
+        [
+          "grab",
+          "torch",
+          "door",
+          "box",
+          "knock",
+          "heel",
+          "pickup",
+          "puma",
+          "photo",
+        ].includes(this.gesture);
       p.slow = !!(low || this.swim || this.top || this.hall.ads > 0.22);
       p.rate = this.swim
         ? 1.64
@@ -1122,6 +1193,7 @@ const QN = (() => {
       if ((y >= 84 && y <= 112) || this.bridge.lifting)
         Bridge04.step(this, dt, keys, x, y);
       if (y >= 110 && y < 184) this.lakeStep(dt, keys);
+      if (this.double || (y >= 73 && y <= 135)) followAcross(this, dt, ground);
       if (this.knee) this.knee += dt;
       if (
         p.foot !== foot &&
@@ -1150,7 +1222,7 @@ const QN = (() => {
         p.y = 405;
       }
       if (
-        this.hall.gate >= 0.89 &&
+        (this.hall.departed || this.hall.gate >= 0.89) &&
         !this.line.hunt &&
         (this.examined || (this.directed && this.hall.departed)) &&
         p.y > 304 &&

@@ -1,4 +1,6 @@
+import { unlock } from "./north-exit.js";
 import { QN } from "./world.js";
+import { pineCues } from "./geography.js";
 import { Chase } from "./chase.js";
 import { NightShift } from "./hotel.js";
 import { Bridge04 } from "./bridge.js";
@@ -42,6 +44,21 @@ function wake(ctx) {
   fx(6.53, "wood");
   const raise = on(6.11, 6.47, 6.93, 7.64);
   view.roll = -0.011 * raise;
+  // The first blink masks the cut from the bedside clock to the pillow.
+  // Its frozen time is repeated in the register at reception.
+  if (t < 1.72 && !w.reduced && !w.flashes) {
+    const drift = F(0, 2.13);
+    frame(
+      "clock",
+      [1.773 + 0.06 * drift, 0.832 - 0.044 * drift, 0.751 - 0.038 * drift],
+      [2.102, 0.255, 0.633],
+      57,
+      lerp(0.98, 0.627, F(0.07, 1.16)),
+      0.014,
+      0.03 - 0.021 * drift,
+    );
+    view.exposure = 1.33;
+  }
   say(3.52, "wake");
 }
 
@@ -272,12 +289,9 @@ function tree(ctx) {
       -0.03 + 0.042 * k + j * 0.35,
     );
   }
-  fx(1.08, "branch", [x0 - 4.15, 70, ground + 1.89]);
-  fx(1.32, "splinter", [x0 - 4.11, 70, ground + 1.6]);
-  fx(2.84, "swingPine", [x0 - 2, 70, ground + 4.81]);
-  fx(3.34, "rumble", [x0 + 2.41, 70, ground]);
+  for (const [time, name, dx, y, dz] of pineCues)
+    if (cue(time)) w.fx(name, [x0 + dx, y, ground + dz]);
   fx(3.471, "breath");
-  fx(3.83, "powder");
   beat(0.304, 0.911, 1.397, 2.86, 3.651, 4.43, 4.97, 5.49);
   say(4.32, "timber");
 }
@@ -317,13 +331,25 @@ function span(ctx) {
     : 0.032 * sin((t - 2.78) * 43) * on(2.73, 2.825, 2.838, 3.341);
   const look = on(0.21, 1.051, 2.253, 2.969),
     down = on(2.27, 3.304, 3.716, 5.832);
+  // Beyond the failing board, the coat straightens at the sound of the
+  // cable. Return the lens to the original mark before the player slips.
+  const glimpse = w.reduced ? 0 : on(0, 0.43, 0.764, 1.455);
+  if (t < 1.32) {
+    view.figure = {
+      x: -1.124,
+      y: 105.53,
+      yaw: -0.13,
+      opacity: on(0.05, 0.35, 0.82, 1.32),
+      turn: w.reduced ? 0 : F(0.36, 0.734),
+    };
+  }
   const ty = 100.845 + 0.488 * on(2.463, 2.98, 3.898, 5.084);
   const railZ = Bridge04.railHeight(ty);
   const examine = on(3.341, 4.112, 4.824, 5.906);
   const height = QN.ground(x, y) + 1.621 - 0.635 * strain;
   const pitch =
     lerp(
-      -0.127 - 0.286 * look - 0.933 * down - 0.321 * easeOut,
+      -0.127 - 0.286 * look + 0.239 * glimpse - 0.933 * down - 0.321 * easeOut,
       atan2(railZ - height - 0.041, hypot(0.423 + x, ty - y)),
       examine,
     ) + shock;
@@ -347,11 +373,16 @@ function span(ctx) {
   view.roll =
     -0.027 * look + 0.18 * lurch - 0.043 * on(3.89, 4.39, 4.94, 5.641);
   view.zoom =
-    1 + 0.147 * look - 0.04 * down + 0.116 * on(3.89, 4.296, 4.781, 5.71);
-  view.focus = lerp(lerp(4.67, 1.25, down), 0.547, examine);
-  view.stop = 0.004 * strain;
+    1 +
+    0.152 * glimpse +
+    0.147 * look -
+    0.04 * down +
+    0.357 * on(3.77, 4.337, 4.781, 5.79);
+  view.focus = lerp(lerp(4.67, 1.25, down), 0.547, examine) + 3.5 * glimpse;
+  view.stop = 0.004 * strain + 0.009 * glimpse;
   fx(0.113, "wood");
   fx(0.324, "cable", [-0.423, 102.6, 2.1]);
+  fx(0.378, "watch", [-1.124, 105.53, 3.08]);
   fx(0.584, "wood");
   fx(0.756, "boltShear", [-1.84, 102.74, 1.4]);
   fx(1.143, "plank", [-1.2, 102.42, 1.3]);
@@ -420,7 +451,7 @@ function hotel(ctx) {
   view.zoom = 1 + 0.071 * glance + 0.113 * on(1.23, 1.92, 2.34, 3.52);
   fx(0.49, "panelRap", [-1.2, 190, 4.36]);
   fx(1.31, "panelRap", [-1.2, 190, 4.36]);
-  fx(1.71, "lockSlide", [-1.16, 190, 4.34]);
+  fx(1.71, "bolt0", [-1.16, 190, 4.34]);
   fx(1.93, "swingOak", [-1.2, 190, 4.48]);
   beat(0.62, 1.25, 1.86, 2.54, 3.22, 3.9, 4.58, 5.25, 5.98, 6.7, 7.42, 8.13);
   say(3.53, "reception");
@@ -488,7 +519,7 @@ function guest(ctx) {
   h.bolt = 1 - F(0.82, 0.963);
   fx(0.076, "swingShort", [-1.2, 190.16, 4.74]);
   fx(0.652, "slamOak", [-1.2, 190.16, 4.63]);
-  fx(0.892, "lockSlide", [-1.143, 190.17, 4.44]);
+  fx(0.892, "bolt1", [-1.143, 190.17, 4.44]);
   fx(1.033, "dragHeel", [-0.87, 206.31, 3.2]);
   if (t > 0.068 && t < 1.086 && !w.reduced) {
     const k = F(0.068, 1.07),
@@ -710,81 +741,8 @@ function power(ctx) {
   }
   fx(0.18, "cloth");
   fx(0.51, "lever");
-  fx(2.935, "lockSlide", [-13.458, 205.44, 6.14]);
+  fx(2.935, "bolt2", [-13.458, 205.44, 6.14]);
   beat(1.887, 2.517);
-}
-
-function unlock(ctx) {
-  const {
-    w,
-    r,
-    t,
-    dt,
-    p,
-    h,
-    g,
-    view,
-    cue,
-    pos,
-    fx,
-    say,
-    F,
-    on,
-    beat,
-    frame,
-    setTarget,
-  } = ctx;
-  // Reach, seat the bit, turn it, let go. Keep the three bows in view.
-  h.age += dt;
-  h.raise = 1 - F(0.01, 0.337);
-  h.turnTime = t;
-  w.gestureT = t;
-  const k = F(0.961, 1.29) + F(1.982, 2.311),
-    retreat = F(3.28, 5.62);
-  const lean = on(0.04, 0.479, 3.17, 3.92);
-  const x = -1.26 + 0.084 * k - 0.108 * retreat,
-    y = 209.836 + 0.036 * lean - 1.771 * retreat;
-  const yaw = -0.13 + 0.117 * k - 0.104 * retreat,
-    pitch =
-      -0.329 -
-      0.101 * lean +
-      0.181 * retreat +
-      0.199 * on(3.52, 4.32, 4.63, 5.71);
-  pos(x, y, yaw, pitch, 0.61 * on(3.39, 3.82, 5.21, 5.67), retreat * 8.47);
-  view.zoom = 1 + 0.197 * lean;
-  view.focus = 0.621 + 2.82 * retreat;
-  view.stop = 0.005 * lean;
-  view.roll = -0.011 * lean + 0.01 * retreat;
-  const i = min(2, Math.floor((t + 0.006) / 1.02)),
-    u = t - 1.02 * i;
-  if (t < 3.49) {
-    h.twist = fade(u, 0.592, 0.865);
-    setTarget(
-      w,
-      QN.hallX + 0.245 * (i - 1),
-      210.326 - 0.117 * (1 - fade(u, 0.309, 0.556)),
-      QN.hallZ + 1.39,
-    );
-  } else {
-    w.gesture = "";
-    w.target = null;
-  }
-  for (let j = 0; j < 3; j++) {
-    const at = [QN.hallX + (j - 1) * 0.245, 210.43, QN.hallZ + 1.39];
-    fx(0.472 + 1.02 * j, "keyRing", at);
-    fx(0.824 + 1.02 * j, "lockSlide", at);
-  }
-  h.unlocked = t > 2.89;
-  h.clearTime = max(0, t - 2.177);
-  h.gate = ease((h.clearTime - 1.13) / 3.1);
-  fx(0.154, "cloth");
-  fx(3.31, "winch", [-1.2, 210.63, 4.12]);
-  beat(3.798, 4.489, 5.211);
-  if (t > 5.79) {
-    w.gesture = "";
-    w.target = null;
-    h.unlocked = true;
-  }
 }
 
 function depart(ctx) {
@@ -809,25 +767,25 @@ function depart(ctx) {
   } = ctx;
   h.clearTime += dt;
   h.age += dt;
-  const over = F(0.02, 2.78),
-    walk = F(2.62, 6.2);
-  const look = on(0.47, 2.01, 3.58, 5.57);
+  const over = F(0.02, 1.55),
+    walk = F(2.85, 4.8);
+  const look = on(0.47, 1.82, 3.53, 4.77);
   const x = -1.2 - 0.052 * over + 0.052 * walk,
-    y = 210.36 + 1.905 * over + 3.413 * walk;
+    y = 212.39 + 0.14 * over + 3.148 * walk;
   pos(
     x,
     y,
-    -0.074 * look - 0.02 * on(2.18, 3.11, 3.87, 4.86),
-    -0.026 - 0.426 * look + 0.158 * F(4.12, 6.2),
-    0.844 * on(0.03, 0.56, 5.55, 6.2),
-    (y - 210.36) * 4.67,
+    -0.074 * look - 0.02 * on(2.18, 3.11, 3.87, 4.75),
+    -0.06 - 0.392 * look + 0.192 * F(3.86, 4.8),
+    0.91 * on(2.89, 3.27, 4.39, 4.8),
+    (y - 212.39) * 4.67,
   );
   h.fade = 1 - F(0.08, 2.1);
   h.raise = 0;
   view.roll = -0.017 * look;
-  view.focus = lerp(2.32, 14, F(3.37, 5.49));
-  view.stop = 0.006 * on(0.26, 0.74, 3.98, 6.2);
-  beat(0.69, 1.34, 2.12, 3.39, 3.95, 4.43, 4.94, 5.38, 5.91);
+  view.focus = lerp(2.32, 14, F(3.37, 4.78));
+  view.stop = 0.006 * on(0.26, 0.74, 3.98, 4.8);
+  beat(3.23, 3.66, 4.05, 4.48);
   fx(1.38, "cloth");
   fx(1.69, "gustDoor");
   // The first snow isn't a painted insert. The very same prints remain

@@ -52,6 +52,10 @@ export function createSkyMesh(THREE, U) {
     c=mix(c,nightCloud,squall*squall*.74);
     c+=vec3(.036,.093,.098)*polar*halo*(1.-.6*stratus);
     c*=mix(vec3(.33,.253,.342),vec3(.82,.76,.86),zenith*.69);
+    // A small ice halo centred on the moon, muted under cloud and gone at totality.
+    float gauze=(1.-.84*overcast)*(1.-smoothstep(.0,.26,totality));
+    c+=vec3(.134,.169,.211)*exp(-29.*length(n-axis))*gauze;
+    c*=1.+vec3(.13,.24,.19)*aurora*gauze;
     if(totality>.0001){
       // A dark disc grows over the moon. The corona follows magnetic field lines.
       vec3 pole=normalize(vec3(-.11,.944,.31));
@@ -147,7 +151,7 @@ export function createWorldMaterial(THREE, U) {
     }`,
     fragmentShader: `
     varying vec3 world,N,albedo,objectCoord; varying float kind; varying float lifted;
-    varying float twinRidge;  uniform float reverie,sink,maw;uniform float tm,opening,latch,pulse,torch,lcd,notebook,squall,heightBase,zenith,still,halo,iceTime,totality,stress,plunge;
+    varying float twinRidge;  uniform float reverie,sink,maw;uniform float tm,opening,latch,pulse,lcd,notebook,squall,heightBase,zenith,still,halo,iceTime,totality,stress,plunge,hotelPower;
     uniform sampler2D slate,powder,bark,iceScene;uniform mat4 iceProjection;uniform float iceWeight;
     uniform vec4 icePatches[2];
     uniform vec2 puncture;
@@ -182,7 +186,6 @@ export function createWorldMaterial(THREE, U) {
         if(submerged>.5)discard;
         if(break04>.5&&(distance(p.xy,opening04)<1.04||distance(p.xy,impact04)<1.03))discard;
       }
-      if(abs(p.x-2.11)<.034&&p.y>.172&&p.y<.383&&p.z>.5719&&p.z<.634)discard;
       if(sink>0.){
         float angular=length(-v-normalize(vec3(-.11,.944,.31)));
         if(angular<.025+.068*totality+.98*maw && (dist>6.||sink>10.)) discard;
@@ -329,7 +332,7 @@ export function createWorldMaterial(THREE, U) {
               color*=1.-reach*(.11*exp(-.89*across*across)+(.24+.09*drift)*exp(-7.78*across*across))*sqrt(felledPine);
             }
             // Soft amber falloff from the caged lamp next to the report.
-            if(abs(p.y-89.6)<4.4)color+=vec3(.21,.083,.02)*lamp(powderN,vec3(-.243,89.595,3.129),1.31)*(.57+.63*drift);
+            if(abs(p.y-89.6)<4.4)color+=vec3(.52,.198,.048)*lamp(powderN,vec3(-.243,89.595,3.129),1.31)*(.57+.63*drift);
             color*=1.-.53*smoothstep(.33,.8,canopy)*underPines;
             color*=mix(1.,.74,smoothstep(1.54,4.9,abs(p.x-pathX)));
             color+=near*vec3(.42,.68,.73)*(.006*crystals+glitter*.073)*(.36+.64*(1.-smoothstep(.001,.012,pixel)));
@@ -469,6 +472,23 @@ export function createWorldMaterial(THREE, U) {
         float level=mix(.389-.191*valley,.49,lakeBand);
         level=mix(level,.85,zenith);
         color*=level*vec3(1.01,.898,.91);
+        if(tag==19 && p.y>165. && p.y<190. && abs(p.x+1.2)<23.){
+          // Light actually falls on the rising snow. Keep a dark contact
+          // under the west bay and where each cheek wall meets the drive.
+          vec2 q=p.xy-vec2(-1.2,190.);
+          float foot=max(0.,-q.y-(abs(q.x+9.4)<3.51?4.1:.89));
+          float walls=abs(abs(q.x)-(2.565-.128*q.y));
+          float drive=smoothstep(-11.,-9.7,q.y);
+          float postDist=length(vec2(abs(q.x)-3.82,q.y+9.8));
+          float occlusion=(1.-.74*exp(-1.73*foot))*(1.-.73*drive*exp(-3.*walls))*(1.-.85*exp(-.74*postDist*postDist));
+          float pools=lamp(n,vec3(-1.2+sign(q.x)*3.82,180.2,4.94),.16);
+          float doorway=lamp(n,vec3(-1.2,188.4,6.33),.087);
+          float bank=smoothstep(165.,178.,p.y)*(1.-smoothstep(17.,23.,abs(q.x)));
+          vec3 snow=color*(1.28+.34*noise(p.xy*.61))+vec3(.026,.049,.078)*(.33+.67*n.z);
+          snow+=vec3(.75,.32,.088)*(pools+.68*doorway)*(.24+.76*hotelPower);
+          snow*=.64+.62*texture2D(powder,p.xy*.46).b+.23*noise(p.xy*2.6);
+          color=mix(color,snow*occlusion,bank);
+        }
         if(tag==21&&sink>1.7){
           float grain=fb(p.xy*.4);
           float lines=fb(objectCoord.xy*.072+vec2(objectCoord.z*.116,.23*grain));
@@ -491,7 +511,11 @@ export function createWorldMaterial(THREE, U) {
         // Only the vertical margins of the casement transmit light when shut.
         // A soft shadow cuts through the right-hand rim before the first look.
         float across=1.-.83*(1.-opening)*smoothstep(.48,.96,sin(tm*.39-1.43+.44*p.z-.53*p.x));
-        vec3 l=vec3(.014,.022,.033)+cold*.14*bounce;
+        vec3 l=vec3(.023,.032,.047)+cold*.173*bounce;
+        // Warm light grazes the lower panels, opposed by the two cold
+        // slits at the edges of the curtain. Leave the far corners dark.
+        l+=vec3(.197,.102,.049)*lamp(n,vec3(2.21,.46,1.03),1.35);
+        l+=vec3(.045,.123,.169)*lamp(n,vec3(1.71,3.02,2.45),.64);
         l+=vec3(.84,.92,1.)*panel*1.15*pulse*(.21+.79*visibility.r);
         l+=mix(cold,mint,.57)*(.97*slit+sideLight*(.33*lamp(n,vec3(2.,4.61,2.26),.55)+.26*rimlight))*(.81+.3*wave)*across;
         float dx=abs(p.x-2.)-1.13;
@@ -515,7 +539,38 @@ export function createWorldMaterial(THREE, U) {
           floorShadow*=.54+.46*smoothstep(.012,.38,max(3.62-p.x,abs(p.y-2.982)-.54));
           floorShadow*=.64+.36*smoothstep(.012,.27,max(p.x-.616,abs(p.y-2.95)-.91));
         }
-        if(tag==16)l*=.6+.4*smoothstep(.0,.62,min(p.z,3.-p.z));
+        if(tag==16){
+          vec2 uv=abs(n.z)>.7?p.xy:vec2(p.x+p.y,p.z);
+          vec3 flake=texture2D(slate,uv*.57).rgb;
+          float rough=noise(uv*352.);
+          float stain=noise(uv*.82)+.34*noise(uv*6.);
+          float damp=smoothstep(.49,1.14,stain)*smoothstep(1.91,3.08,p.z);
+          a*=.64+.49*flake.b+.32*rough+.18*noise(uv*19.);
+          a*=1.-vec3(.38,.34,.31)*damp;
+          l*=.52+.48*smoothstep(.0,.54,min(p.z,3.-p.z));
+          if(p.y<.016){
+            vec2 shadow=max(abs(p.xz-vec2(.941,1.65))-vec2(.512,.353),0.);
+            l*=1.-.62*exp(-32.*length(shadow));
+          }
+        }
+        if(tag==2){
+          // Aged walnut takes a narrow glint across the grain.
+          vec2 uv=abs(n.z)>.65?p.xy:vec2(p.x+p.y,p.z);
+          float oak=noise(uv*vec2(153.,6.));
+          float gloss=pow(max(.0,dot(n,normalize(v+normalize(toWindow)))),13.);
+          a*=vec3(1.47,1.27,1.17)*(.68+.61*oak);
+          l+=vec3(.19,.233,.27)*gloss*(.32+oak);
+
+          if(p.z<.572&&p.x>1.82&&p.x<2.39&&p.y<.49){
+            float glow=spot((p.xy-vec2(2.1,.254))*vec2(7.,10.));
+            l+=vec3(1.14,.109,.029)*glow*max(0.,n.z);
+          }
+        }
+        if(tag==12&&p.y>4.){
+          // Bare upholstery. The seat meets the back along a welt.
+          float welt=abs(p.y-4.611)+abs(p.z-.456);
+          a*=1.58*(.77+.46*noise(cloth*247.))*(1.-.69*exp(-27.*welt));
+        }
         color=a*l*max(.074,floorShadow)*occl;
         if(tag==16)color+=a*vec3(.012,.088,.092)*slit*across;
         if(tag==17){
@@ -523,7 +578,13 @@ export function createWorldMaterial(THREE, U) {
           float edgeSeep=smoothstep(.87,1.1,abs(p.x-2.))*across;
           float linen=noise(p.xz*vec2(356.,770.));
           color*=.73+.34*linen;
-          color+=vec3(.002,.007,.009)*pleat*(.34+opening);
+          float edge=abs(p.x-2.)+.015*sin(p.z*6.);
+          float hem=1.-smoothstep(.003,.013,abs(p.z-.653));
+          float rib=noise(vec2(198.*p.x,4.6*p.z));
+          float fold=pow(abs(n.x),1.35)*(.49+.78*rib);
+          color+=vec3(.004,.016,.022)*(pleat+fold)*(.51+opening);
+          color+=vec3(.003,.019,.022)*(.25+.73*linen)*smoothstep(.46,1.19,edge);
+          color*=1.-.52*hem;
           color+=vec3(.003,.044,.047)*edgeSeep*(.42+pleat)*wave*(.86+.28*linen);
         }
         float spec=pow(max(0.,dot(reflect(-v,n),normalize(toWindow))),tag==6?24.:12.);
@@ -556,10 +617,6 @@ export function createWorldMaterial(THREE, U) {
           color+=.008*vec3(.10,1.,.84)*exp(-1.07*abs(abs(p.x-2.)-1.12))*smoothstep(1.6,4.3,p.y);
         }
         if(tag==3)color+=vec3(.84,.92,1.)*pulse*1.87;
-        if(tag==4){
-          float lensEdge=length((p.xz-vec2(2.11,.599))/.027);
-          color=color*.14+vec3(.31,1.,.93)*torch*2.65*(1.-.56*smoothstep(.57,1.,lensEdge));
-        }
         if(tag==5){
           bool laptop=p.x<2.96;
           vec2 uv=laptop?(p.xz-vec2(2.74,1.102))/vec2(.337,.202):(p.xz-vec2(3.3,1.11))/vec2(.593,.335);
@@ -600,6 +657,19 @@ export function createWorldMaterial(THREE, U) {
         // Preserve the dark grain and the ruts, even at the centre of the beam.
         vec3 response=clamp(sqrt(max(color,vec3(.0)))*3.71,vec3(.083),vec3(1.34));
         color+=vec3(1.04,.996,.906)*incidence*response;
+      }
+
+      if(tag==2&&p.x<.66&&p.y>2.033&&p.z>1.73&&p.z<2.38){
+        // The paws press on the lip. The tail curves back under itself,
+        // about a hand's width off the front panel.
+        vec2 q=p.yz-vec2(3.605,1.979);
+        float bend=abs(length(q)-.092);
+        float drape=abs(q.x-.092-.226*q.y);
+        float tip=length(q+vec2(.092,0.));
+        float tail=q.y<0.?bend:min(tip,drape);
+        float contact=spot((p.yz-vec2(2.578,2.365))*vec2(2.37,19.))+
+          spot((p.yz-vec2(3.441,2.369))*vec2(3.5,19.));
+        color*=1.-.76*min(1.,contact+.8*exp(-235.*tail*tail));
       }
 
       // Handle plate and enamel. Work in door space to keep the brushed

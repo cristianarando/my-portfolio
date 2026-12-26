@@ -127,7 +127,10 @@ export function createPostPipeline(THREE, renderer, camera, U) {
             vec2 dir=vec2(cos(a),sin(a))*radius*(.17+float(i)*.16)/res;
             float near=z-zAt(t+dir);
             float far=zAt(t-dir)-z;
-            ao+=smoothstep(.008,.046,near-far)*(1.-smoothstep(.061,.34,abs(near)));
+            // A silhouette can fall on either side of the pair. Do not
+            // darken the distant wall behind a much closer foreground edge.
+            float dz=max(abs(near),abs(far));
+            ao+=smoothstep(.008,.046,near-far)*(1.-smoothstep(.055,.22,dz));
           }
           c*=1.-(postMode>1.5?.105:.15)*ao;
         }
@@ -239,8 +242,10 @@ export function createPostPipeline(THREE, renderer, camera, U) {
         float lake=smoothstep(109.,125.,observer.y)*(1.-smoothstep(158.,179.,observer.y));
         float climb=smoothstep(217.,267.,observer.y);
         float mid=mix(.1937,.2579,climb)+.0298*lake;
+        float gorge=smoothstep(61.,83.,observer.y)*(1.-smoothstep(111.,128.,observer.y));
+        mid+=.077*gorge;
         mid=mix(mid,.4554,ridge);
-        mid=mix(mid,.4592,home);
+        mid=mix(mid,.524,home);
         mid=mix(mid,.242,interior);
         if(light04>.025 && z<24.){
           vec3 viewRay=(toWorld*vec4(t*2.-1.,1.,1.)).xyz;

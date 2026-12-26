@@ -21,16 +21,20 @@ function winterPass(T, scene, material, add, forest, fixed, frustum, U) {
     return g;
   };
   const parts = new Map();
-  function sector(section) {
+  const distant = new Map();
+  function sector(section, coarse = false) {
     const points = [],
       shades = [],
       idx = [];
     const first = 5.12 + 16 * section,
       n = 80,
-      m = 63;
-    const casters = nearShadow.get(section) || [];
-    const detailed = section === 13 || section === 1,
+      m = coarse ? 7 : 63;
+    // Keep the same 81 vertices along every join. Every ninth row is
+    // sufficient over the distant ice, including the rise to the hotel.
+    const casters = coarse ? [] : nearShadow.get(section) || [];
+    const detailed = !coarse && (section === 13 || section === 1),
       row0 = section === 1 ? 44 : 0;
+    const unmarked = [];
     for (let j = 0; j <= m; j++) {
       const y = first + (j * 16) / m;
       for (let i = 0; i <= n; i++) {
@@ -62,27 +66,40 @@ function winterPass(T, scene, material, add, forest, fixed, frustum, U) {
         }
         points.push(x, y, z);
         shades.push(Math.max(31, Math.round(255 * shade)), 209, 231, 19);
-        if (
-          i < n &&
-          j < m &&
-          !(detailed && i >= 38 && i < 42 && j >= row0 && j < row0 + 5)
-        ) {
+        if (i < n && j < m) {
           const k = j * (n + 1) + i;
-          idx.push(k, k + 1, k + n + 1, k + 1, k + n + 2, k + n + 1);
+          const sole =
+            detailed && i >= 38 && i < 42 && j >= row0 && j < row0 + 5;
+          (sole ? unmarked : idx).push(
+            k,
+            k + 1,
+            k + n + 1,
+            k + 1,
+            k + n + 2,
+            k + n + 1,
+          );
         }
       }
     }
     // The exposure at the back porch resolves individual lugs. Refine only
     // the cells beneath the two soles, using exactly the parent triangles
     // on their edges. 64 px/m is sufficient for ordinary tracks further on.
+    const baseCount = idx.length + unmarked.length;
+    const printBounds = detailed ? new T.Box3() : null;
     if (detailed) {
       const cols = 104,
         rows = 222,
-        start = points.length / 3;
+        start = points.length / 3,
+        corner = new T.Vector3();
+      for (let j = row0; j <= row0 + 5; j++)
+        for (let i = 38; i <= 42; i++)
+          printBounds.expandByPoint(
+            corner.fromArray(points, (j * (n + 1) + i) * 3),
+          );
       const imprint = document.createElement("canvas");
       imprint.width = 256;
       imprint.height = 192;
-      const ctx = imprint.getContext("2d");
+      const ctx = imprint.getContext("2d", { willReadFrequently: true });
       const centre =
         section === 1
           ? QN.firstPair
@@ -163,10 +180,46 @@ function winterPass(T, scene, material, add, forest, fixed, frustum, U) {
           }
         }
     }
-    let mesh = add(geometry(points, shades, idx));
+    // One draw, two ranges in one index buffer. Plain snow uses the first
+    // 40 triangles, the close-up uses the last 46,176. Both share the rest
+    // of the band. Keep the original normals on the detailed print seam.
+    const geo = geometry(points, shades, idx);
+    if (detailed) {
+      geo.setIndex(unmarked.concat(idx));
+      geo.userData.print = {
+        start: unmarked.length,
+        plain: baseCount,
+        marked: idx.length,
+        bounds: printBounds.expandByScalar(0.12),
+      };
+    }
+    const mesh = add(geo);
+    mesh.name = (coarse ? "Horizon " : "Terrain ") + section;
     mesh.geometry.computeBoundingBox();
     mesh.renderOrder = -2;
     return mesh;
+  }
+  // The lodge is visible beyond the streaming radius. Fill any missing
+  // bands up to its foundations, even on the first frame after a cut.
+  // Swap a whole band when its close mesh arrives, never draw both.
+  function approach(eye, section, show) {
+    const south = eye.y < QN.hallY;
+    const first = south ? section + 1 : 11;
+    const last = south ? 12 : section - 1;
+    for (const [i, mesh] of distant) {
+      if (!show || i < first || i > last || parts.has(i)) {
+        scene.remove(mesh);
+        mesh.geometry.dispose();
+        distant.delete(i);
+      }
+    }
+    if (!show) return;
+    for (let i = first; i <= last; i++) {
+      if (parts.has(i)) continue;
+      if (!distant.has(i)) distant.set(i, sector(i, true));
+      const m = distant.get(i);
+      m.visible = frustum.intersectsBox(m.geometry.boundingBox);
+    }
   }
   // Local, hand-built silhouettes for distant conifers, granite, windfall and grass.
   const wood = [49, 41, 37, 2],
@@ -679,7 +732,10 @@ function winterPass(T, scene, material, add, forest, fixed, frustum, U) {
         m.geometry.dispose();
         parts.delete(idx);
       }
+    const vista =
+      show && !hidden && !northPeepOnly && eye.y > 73 && eye.y < 302;
     if (!show) {
+      approach(eye, section, false);
       for (let i = 0; i < batches.length; i++) {
         batches[i].count = 0;
         batches[i].visible = false;
@@ -688,6 +744,7 @@ function winterPass(T, scene, material, add, forest, fixed, frustum, U) {
       return;
     }
     if (hidden) {
+      approach(eye, section, false);
       for (const m of parts.values()) m.visible = false;
       for (let i = 0; i < batches.length; i++) batches[i].visible = false;
       lastHidden = true;
@@ -705,6 +762,7 @@ function winterPass(T, scene, material, add, forest, fixed, frustum, U) {
         }
       }
     }
+    approach(eye, section, vista);
     // The switchback subducts below the rear fault as the ridge breaks.
     const drop = 70 * clamp((collapse - 8.1) / 2.7) ** 2;
     // A strip can be 160 m wide but only 16 m deep. Sphere culling
@@ -717,6 +775,15 @@ function winterPass(T, scene, material, add, forest, fixed, frustum, U) {
       m.visible =
         (!northPeepOnly || idx === 12 || idx === 13) &&
         frustum.intersectsBox(bandBox);
+      const print = m.geometry.userData.print;
+      if (m.visible && print) {
+        const close =
+          U.leaving?.value >= 2.18 && frustum.intersectsBox(print.bounds);
+        m.geometry.setDrawRange(
+          close ? print.start : 0,
+          close ? print.marked : print.plain,
+        );
+      }
     }
     const zone = Math.floor(eye.y / 16);
     const camEl = camera.matrixWorldInverse.elements;
@@ -750,7 +817,12 @@ function winterPass(T, scene, material, add, forest, fixed, frustum, U) {
     lastCam.set(camEl);
     for (let i = 0; i < batches.length; i++) batches[i].count = 0;
     const minBin = northPeepOnly ? 13 : zone - radius;
-    const maxBin = northPeepOnly ? 14 : zone + radius;
+    const lakeView = vista && eye.y < 174;
+    const maxBin = northPeepOnly
+      ? 14
+      : lakeView
+        ? Math.max(12, zone + radius)
+        : zone + radius;
     const maxD2 = northPeepOnly
       ? 820
       : (lowDetail ? 2000 : 3190) * (1 - 0.33 * storm);
@@ -766,7 +838,14 @@ function winterPass(T, scene, material, add, forest, fixed, frustum, U) {
         const dx = p.x - eye.x,
           dy = p.y - eye.y,
           d2 = dx * dx + dy * dy;
-        if (d2 > maxD2 || (d2 > 544 && p.type >= 6 && p.type !== 9)) continue;
+        // A sparse fringe of the cheapest spruces breaks the line of the
+        // far bank. Do not extend the range of rocks or the dense forest.
+        if (
+          d2 > maxD2 &&
+          !(lakeView && p.type < 6 && p.y > 159 && p.y < 202 && p.size > 0.91)
+        )
+          continue;
+        if (d2 > 544 && p.type >= 6 && p.type !== 9) continue;
         const tall = p.type < 6 || p.type === 9;
         sphere.center.set(p.x, p.y, p.z - drop + (tall ? 3.9 : 0.25) * p.size);
         sphere.radius = p.size * (tall ? 4.55 : 1.45);

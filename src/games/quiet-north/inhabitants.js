@@ -1,3 +1,4 @@
+import { photographerCuff } from "./photographer-hand.js";
 import { QN } from "./world.js";
 import { NightShift } from "./hotel.js";
 import { unpack } from "./assets.js";
@@ -131,6 +132,7 @@ const Inhabitants = (() => {
  }`;
   const fragment = `
  uniform sampler2D colorMap,bark,slate,lampDepth;
+ uniform float lastPlate;
  uniform float t,lit,heat,signal,wound,dissolve,bleach,awake,siren,shadowOn,shadowMode,shadowTexel;
  uniform vec3 bo,bd,spark,scar,pulse,reflector;
  uniform vec4 injuries[8];
@@ -210,6 +212,14 @@ const Inhabitants = (() => {
       edgeLight=k==9.?.63:.19;
    }else if(k==3. || k==11.){
       base=base*vec3(.81,.84,.89)*brushed;
+      #if GUEST == 0
+        if(lastPlate>.0){
+          if (P.x>.264 && P.z<.976 && k==3.) discard;
+          float veins=abs(sin(83.*P.z+5.2*sin(39.*P.y)+1.3*grain));
+          base=mix(base,vec3(.191,.146,.123)*(.34+.67*grey+.42*dust),.84);
+          base*=.87+.17*grain+.09*veins;
+        }
+      #endif
       #if GUEST == 2
         // Follow the palm in bind space. The heel, three principal folds
         // and the tendons stay put as the individual knuckles articulate.
@@ -318,6 +328,17 @@ const Inhabitants = (() => {
    c+=vec3(1.,.616,.205)*gold*(.039+.21*win+.037*beam);
    c*=mix(vec3(.16,.13,.11),vec3(1.),contact);
    c+=radiance;
+   #if GUEST == 0
+     if(lastPlate>0.) {
+       float glint=spec(n,lightDir,v,33.);
+       c+=vec3(1.,.57,.31)*signal*(base*.45+.052*rim+.063*glint)*(.18+.82*max(0.,dot(n,lightDir)))/(.11+sq);
+       c+=vec3(.092,.143,.195)*(rim*.27+base*.57)*(.4+.6*up);
+       if(lastPlate>10.44 && k!=10. && k!=9.) {
+         float red=smoothstep(10.44,10.692,lastPlate)*(1.-smoothstep(.429,.71,abs(W.x+1.322)+.19*grain+.77*abs(W.y-210.88)));
+         c=mix(c,c*vec3(.498,.068,.024)+vec3(.103,.003,.005)*(.104+.71*grey+.27*glint),red);
+       }
+     }
+   #endif
    c+=pulse*(.013+.074*rim)*siren*(.48+grain);
    c+=(base+.18)*vec3(1.,.42,.123)*heat*(.14+max(.0,dot(n,normalize(spark-W))))/(1.+.28*distance(W,spark));
    float tear=length(scar-W);
@@ -376,6 +397,7 @@ const Inhabitants = (() => {
     actor.name = "Boreal • " + r.name;
     mesh.name = r.name;
     actor.add(mesh);
+    const cuff = i === 0 ? photographerCuff(T, actor, u, r.bones) : null;
     root.add(actor);
     actor.visible = false;
     mesh.layers.enable(6);
@@ -583,6 +605,13 @@ const Inhabitants = (() => {
             ? w.reel.t
             : 0;
         bones.pose(g, gap, shotTime);
+        if (cuff) {
+          cuff.visible = !!g.grab;
+          if (cuff.visible) {
+            cuff.matrix.fromArray(bones.links[14]);
+            cuff.matrixWorldNeedsUpdate = true;
+          }
+        }
         bones.deform(s.v);
         if (transition >= 0) {
           const weight = ramp(clock - transition, 0, span);
@@ -679,8 +708,13 @@ const Inhabitants = (() => {
           ramp(g.attack, 0, g.lock) *
           (1 - ramp(g.attack, g.wind, g.wind + 0.24));
         u.signal.value =
+          g.signal ??
           (poseLight + exposure * (w.flashes ? 0.22 : 0.88)) *
-          (1 - u.dissolve.value);
+            (1 - u.dissolve.value);
+        if (i === 0 && g.exitTime != null) {
+          const p = u.reflector.value;
+          u.returnLamp.value.set(p.x, p.y, p.z, u.signal.value);
+        }
       }
       return dirty;
     }

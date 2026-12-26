@@ -158,6 +158,7 @@ function borealRooms(ctx) {
     glow(s * 1.08, -1.69, 3.48, 0xffad64, 1.67, 0.32);
   }
   const facade = batch("Boréal • annexes and canopy", clothMat);
+  facade.layers.enable(2);
   facade.userData.noShadow = true;
   // Joinery, thresholds and room lighting.
   function pendant(x, y, z = 2.8, w = 0.41, shade = cream) {

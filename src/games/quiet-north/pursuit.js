@@ -1,3 +1,4 @@
+import { voice } from "./resident-voice.js";
 import { clamp, smooth as ease, wrapAngle as angle } from "./math.js";
 
 // Combat runs on the simulation clock. Each attack has a readable lock,
@@ -204,6 +205,7 @@ function chase({ open, clear, point, hurt }) {
         g.sting = dir;
       }
     }
+    voice(w, g, "Prime");
     w.fx(["plateWind", "palmTap", "knock"][g.i], point(g));
   }
   function committed(w, g, dt, px, py) {
@@ -233,7 +235,11 @@ function chase({ open, clear, point, hurt }) {
         w.fx(["shutter", "keyStop", "knock"][g.i], point(g));
       }
     }
-    if (crossed(g.wind)) w.fx(["expose", "stride", "hinge"][g.i], point(g));
+    if (crossed(g.wind)) {
+      w.fx(["expose", "stride", "hinge"][g.i], point(g));
+      // A cancelled wind-up must not consume a take.
+      voice(w, g, g.cries++ % 2 ? "Rush" : "Strike");
+    }
     const end = g.wind + g.flight;
     if (g.attack >= g.wind && before < end) {
       const along = sin(g.line),

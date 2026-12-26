@@ -33,6 +33,15 @@ const sentries = [
   [79.2, 2.54],
 ].map(([y, d]) => ({ y, x: trail(y) + d, dir: -Math.sign(d) }));
 const lake = (y) => range(108, 123, y) * (1 - range(172, 189, y));
+// Taper the playable shore into the space between the lodge's stone walls.
+// Keep enough clearance for the walker at the broad lamp bases (y = 180.2).
+export function trailHalfWidth(y) {
+  const half = 1.17 + 0.81 * range(20, 42, y) + 7.02 * lake(y);
+  if (y < 171 || y > 189) return half;
+  const drive =
+    9 - 5.99 * range(171, 179.32, y) - 0.86 * range(180.65, 187.25, y);
+  return min(half, drive);
+}
 // Both the surface shader and the simulation use these two pressure basins.
 const icePatches = [
   [-1.2, 137, 3.44, 8.75],
@@ -102,6 +111,18 @@ const rail = (u) => [
     0.0068 * (u * u - max(0, -18 - u) ** 2) +
     0.81 * range(9.6, 14, u),
 ];
+// Seconds from first movement, then offsets from the centre of the trail.
+// The stone's second contact is 640 ms after it strikes the pine.
+export const pineCues = [
+  [0.016, "rockslide", -7.72, 69.98, 5.878],
+  [1.08, "branch", -4.15, 70, 1.89],
+  [1.32, "splinter", -4.11, 70, 1.6],
+  [1.72, "rebound", -5.203, 69.14, 1.106],
+  [2.84, "swingPine", -2, 70, 4.81],
+  [3.34, "pineLand", 2.41, 70, 0],
+  [3.83, "powder", 2.65, 70, 0.64],
+];
+
 const railYaw = atan2(0.213, 1);
 function tramPose(t) {
   const dt = max(0, t - 2.12),

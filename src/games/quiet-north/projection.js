@@ -136,8 +136,10 @@ function projection(w, video, films) {
     if (y > 190 && y < 212 && h.kills === 2 && !h.power) return file("power");
     if (y > 190 && y < 212 && h.power && h.kills === 2 && !h.seenIII)
       return "ward";
-    if (y > 191 && y < 212 && h.kills === 3 && !h.departed)
-      return file(h.unlocked ? "depart" : "unlock");
+    if (h.kills === 3 && !h.departed) {
+      if (h.crushed && y > 211 && y < 216) return file("depart");
+      if (!h.unlocked && y > 191 && y < 212) return file("unlock");
+    }
     if (y > 232 && y < 250 && !w.line.answered) return file("phone");
     if (y > 271 && y < 286 && w.line.car < 0) return file("tram");
     if (y > 321 && w.line.hunt && !w.line.swept) return file("runout");

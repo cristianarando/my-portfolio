@@ -1,3 +1,4 @@
+import { sealExit, EXIT_SECONDS } from "./north-exit.js";
 import { act1Cuts } from "./cuts-act1.js";
 import { act2Cuts } from "./cuts-act2.js";
 import { QN } from "./world.js";
@@ -32,7 +33,7 @@ const BorealCut = (() => {
     power: 233,
     ward: 245,
     unlock: 251,
-    depart: 257,
+    depart: 267,
     phone: 287,
     tram: 313,
     runout: 342,
@@ -49,8 +50,8 @@ const BorealCut = (() => {
     salon: 3.6,
     power: 3.6,
     ward: 3.8,
-    unlock: 5.8,
-    depart: 6.2,
+    unlock: EXIT_SECONDS,
+    depart: 4.8,
     phone: 5.6,
     tram: Chase.duration,
     runout: Chase.after,
@@ -67,7 +68,7 @@ const BorealCut = (() => {
     guest: [-0.74, 193.68, 0.308, -0.167],
     power: [-14.529, 204.366, 1.739, -0.32],
     unlock: [-1.26, 209.836, -0.13, -0.329],
-    depart: [-1.2, 210.36, 0, -0.026],
+    depart: [-1.2, 212.39, 0, -0.06],
     phone: [0, 244.89, -1.461, -0.203],
     tram: [0, 286.663, 0.151, 0.266],
     runout: [0, Chase.lip + 0.41, 0, 0.051],
@@ -134,10 +135,7 @@ const BorealCut = (() => {
       w.trace = w.observed = true;
       w.firstPairSeen = false;
     }
-    if (id === "tree") {
-      w.pine = 0.001;
-      w.fx("rockslide", [QN.trail(70) - 8, 70, 6.88]);
-    }
+    if (id === "tree") w.pine = 0.001;
     if (id === "span") {
       Object.assign(w.bridge, {
         broken: true,
@@ -171,12 +169,15 @@ const BorealCut = (() => {
     if (id === "power") w.hand("breaker", 1.49);
     if (id === "unlock") {
       h.raise = 1;
+      h.lowReady = h.kick = h.hit = h.flash = 0;
+      r.empty = !h.mag;
       w.hand("turnKey", 3.49);
     }
     if (id === "depart") {
+      NightShift.disarm(w);
       h.departed = h.unlocked = h.sealed = true;
       h.leaves = h.bolt = h.raise = 0;
-      h.gate = 1;
+      sealExit(h);
       h.printCount = 11;
       h.heelTime = 18;
     }
@@ -248,12 +249,11 @@ const BorealCut = (() => {
       }
     } else if (
       h.kills === 3 &&
-      h.gate >= 0.89 &&
+      h.crushed &&
       !h.departed &&
-      p.y > 209.17 &&
-      p.y < 212 &&
+      p.y > 212.4 &&
+      p.y < 216 &&
       p.y > lastY &&
-      abs(p.x - QN.hallX) < 1.32 &&
       !h.reload
     ) {
       begin(w, "depart");
@@ -433,9 +433,15 @@ const BorealCut = (() => {
     const r = w.reel;
     if (!r) return;
     const { fx, play } = w;
+    let missedGrab = false;
     const witnessed = w.firstPairSeen,
       heard = w.line.heard;
-    w.fx = w.play = () => {};
+    w.fx = () => {};
+    // The gun leaves the hand before the line plays. A skip between those
+    // two beats still needs to explain the loss when control returns.
+    w.play = (id) => {
+      if (id === "disarmed") missedGrab = true;
+    };
     try {
       for (let i = 0; w.reel && i < 1100; i++) {
         const dt = min(1 / 60, r.length - r.t);
@@ -449,6 +455,7 @@ const BorealCut = (() => {
       w.play = play;
     }
     w.clean?.(r.id === "tram" || r.id === "runout");
+    if (missedGrab) w.play("disarmed");
   }
   return { seconds, begin, detect, step, skip };
 })();

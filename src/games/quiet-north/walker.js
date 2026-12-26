@@ -11,6 +11,7 @@ import {
   hallY,
   hallZ,
   trail,
+  trailHalfWidth,
   platform,
   lake,
 } from "./geography.js";
@@ -238,8 +239,7 @@ export function createWalker(deps) {
           if (fits(this.x, py + dy)) this.y += dy;
           else if (py > 18 && (py < 188 || py > 213) && py + dy < SUMMIT) {
             const shift = trail(py + dy) - trail(py);
-            const half =
-              1.17 + 0.81 * range(20, 42, py + dy) + 7.02 * lake(py + dy);
+            const half = trailHalfWidth(py + dy);
             const target =
               trail(py + dy) +
               clamp(

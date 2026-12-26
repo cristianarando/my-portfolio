@@ -303,6 +303,7 @@ const urgent = new Set([
   "secondTry",
   "slip",
   "threeKeys",
+  "disarmed",
   "warning",
 ]);
 w.play = (id, pos) => {
@@ -373,8 +374,10 @@ function combatHud(a, initial) {
     p = w.player,
     x = p.x - QN.hallX,
     y = p.y - 190;
-  const active = !w.reel && y > 0.25 && y < 21.89 && !w.ending && !w.fall;
+  const active =
+    !h.crushed && !w.reel && y > 0.25 && y < 21.89 && !w.ending && !w.fall;
   $("combat").hidden = !active;
+  if (h.disarmed) $("reticle").hidden = $("cartridge").hidden = true;
   if (!active) return initial;
   const way = (dx, dy) => {
     const d = Math.atan2(dx - x, dy - y) - p.yaw;
@@ -389,8 +392,9 @@ function combatHud(a, initial) {
   const gear = $("cartridge"),
     cross = $("reticle"),
     hurt = $("wound");
-  gear.hidden = !h.picked || !!p.loft;
-  cross.hidden = !!p.loft || !h.picked || !!h.reload || h.raise < 0.85;
+  gear.hidden = !h.picked || h.disarmed || !!p.loft;
+  cross.hidden =
+    !!p.loft || h.disarmed || !h.picked || !!h.reload || h.raise < 0.85;
   if (!h.picked) {
     set(
       "instruction",
@@ -474,7 +478,7 @@ function combatHud(a, initial) {
       note = y > 11 ? hint(-7.25, 10.55, id) : hint(-3.628, 6.59, id);
     else if (supply === 2 && y > 17.45) note = hint(15.29, 16.73, id);
     else note = hint(box.x, box.y, id);
-  } else if (h.unlocked && h.gate < 1) note = tr("northDoor");
+  } else if (h.unlocked && !h.crushed && h.gate < 1) note = tr("northDoor");
   else if (
     h.kills === 3 &&
     !a &&

@@ -10,6 +10,7 @@ export function createBodyMaterial(T, U, bones, V, { torso, torch, pistol }) {
     carried: { value: 0 },
     beamStrength: U.light04 || { value: 0 },
     contactPt: { value: V() },
+    northLight: { value: 0 },
     soak: { value: 0 },
     indoors: { value: 1 },
     ember: { value: V() },
@@ -60,6 +61,7 @@ export function createBodyMaterial(T, U, bones, V, { torso, torch, pistol }) {
         varying vec3 N,W,P;
         uniform float panel,opening,indoors,heat,soak,tailor,beamStrength;
         uniform vec3 contactPt;
+        uniform float northLight;
         uniform sampler2D weave04;
         uniform vec3 ember,barrel,along;
         float hash(vec2 p){return fract(52.98*fract(dot(floor(p),vec2(.06711,.005837))));}
@@ -160,6 +162,17 @@ export function createBodyMaterial(T, U, bones, V, { torso, torch, pistol }) {
           col+=cloth*vec3(.01,.012,.017)*smoothstep(.31,.76,wrap)*threadSheen;
           if(W.y>190.&&W.y<212.){
             col*=mix(vec3(.47,.48,.54),vec3(.78,.735,.59),metal);
+            // Cool spill as the portcullis lifts catches the blued slide.
+            col+=northLight*(albedo*vec3(.43,.59,.86)*(.44+wrap)+sky*metal*(.148*fresnel+.218*sheen));
+            // Raking light from the last wall sconce as the slide tumbles.
+            if(W.x< -1.715 && W.y>207. && W.y<209.11){
+              vec3 h=vec3(-4.59,207.6,5.59)-W;
+              vec3 l=normalize(h);
+              float reach=smoothstep(1.715,2.56,-W.x);
+              float reflection=pow(max(0.,dot(n,normalize(l+v))),31.);
+              col+=reach*vec3(1.,.658,.342)*(albedo*(.22+max(.0,dot(n,l)))+
+                metal*(.117*fresnel+.781*reflection))/(.63+.25*dot(h,h));
+            }
             vec3 B=vec3(.623,194.945,4.57)-W;
             float k=1./(1.+8.*dot(B,B));
             vec3 R=normalize(B);

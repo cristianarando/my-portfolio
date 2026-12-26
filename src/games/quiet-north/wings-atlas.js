@@ -200,7 +200,9 @@ export function createWingsAtlas(
       h + 0.032,
       a,
     );
-    sign(id, x + 0.044 * sin(a), y - 0.044 * cos(a), z, w, h, a);
+    // Clear the brass backing even at the reduced depth precision from the lake.
+    const offset = id === 0 ? 0.056 : 0.044;
+    sign(id, x + offset * sin(a), y - offset * cos(a), z, w, h, a);
   }
   function texture() {
     const geo = new T.BufferGeometry();
@@ -227,6 +229,7 @@ export function createWingsAtlas(
        vec3 rgb=texture2D(printPlate,coord).rgb;
        float grime=texture2D(slate,coord*6.).g;
        float amb=.14+.22*clamp(current,0.,1.);
+       if(here.y<189.)amb+=.39;
        vec3 col=pow(rgb,vec3(1.96))*(.77+.37*grime)*(amb+f*5.1)*(1.-.45*move)+vec3(.001,.004,.006);
        col=mix(col,vec3(.013,.025,.054),smoothstep(16.,81.,length(cameraPosition-here))*(.43+fog*.5));
        gl_FragColor=vec4(col,1.);

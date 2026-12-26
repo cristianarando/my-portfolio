@@ -186,32 +186,7 @@ const NorthLibrary = (() => {
       c.fillRect(x, rand() * h, 0.3 + 2.7 * rand(), rand() * 4.2);
     }
   }
-  // The shell is baked as one indexed mesh. Remove only the upper row of old
-  // volumes and their gold bands. Preserve the cabinet and the printer shelf.
-  function install(T, scene, room, U, torchFalloff, copy) {
-    const g = room.geometry,
-      points = g.attributes.position.array,
-      ix = g.index.array;
-    let n = 0;
-    function inBooks(i) {
-      const j = i * 3;
-      return (
-        points[j] > 3.602 &&
-        points[j] < 3.919 &&
-        points[j + 1] > 2.447 &&
-        points[j + 1] < 3.516 &&
-        points[j + 2] > 1.3173 &&
-        points[j + 2] < 1.705
-      );
-    }
-    for (let j = 0; j < ix.length; j += 3) {
-      if (inBooks(ix[j]) && inBooks(ix[j + 1]) && inBooks(ix[j + 2])) continue;
-      ix[n++] = ix[j];
-      ix[n++] = ix[j + 1];
-      ix[n++] = ix[j + 2];
-    }
-    g.index.needsUpdate = true;
-    g.setDrawRange(0, n);
+  function install(T, scene, U, torchFalloff, copy) {
     const atlas = canvas(2048, 2048),
       ctx = atlas.getContext("2d");
     const texture = new T.CanvasTexture(atlas);

@@ -29,6 +29,33 @@ function borealLodge({
   const tin = [0.148, 0.172, 0.151, 2],
     brick = [0.227, 0.134, 0.086, 0],
     tar = [0.023, 0.038, 0.042, 2];
+  // The western addition sits further down the slope. Stepped footings
+  // and the stone cheeks of the drive disappear into the actual snow.
+  box(ash, -9.4, -2.34, -0.53, 7.02, 3.48, 1.69);
+  for (const s of [-1, 1]) {
+    box(ash, s * 9.78, -0.33, -0.61, 16.27, 1.02, 1.57);
+    for (let i = 0; i < 6; i++) {
+      const x = s * (2.87 + i * 0.19);
+      const y = -2.38 - i * 1.48;
+      const z = 0.59 - i * 0.139;
+      box(ash, x, y, z - 0.79, 0.56, 1.6, 1.52, 0.128 * s);
+      box(stone, x, y, z, 0.68, 1.57, 0.16, 0.128 * s);
+      box(snow, x, y, z + 0.106, 0.69, 1.6, 0.106, 0.128 * s);
+    }
+    const x = s * 3.82,
+      y = -9.8;
+    box(stone, x, y, -0.61, 1.03, 1.06, 1.84);
+    box(ash, x, y, 0.31, 1.19, 1.21, 0.21);
+    box(snow, x, y, 0.43, 1.2, 1.22, 0.13);
+    bar(iron, [x, y, 0.41], [x, y, 1.61], 0.118, 0.064, 8);
+    for (const h of [1.51, 2.13]) box(tin, x, y, h, 0.47, 0.47, 0.076);
+    box([1.53, 0.63, 0.156, 4], x, y, 1.82, 0.312, 0.312, 0.57);
+    for (const a of [-0.17, 0.17])
+      for (const b of [-0.17, 0.17])
+        box(iron, x + a, y + b, 1.82, 0.042, 0.042, 0.61);
+    bar(iron, [x, y, 2.15], [x, y, 2.4], 0.374, 0.04, 4);
+    bar(snow, [x, y, 2.21], [x, y, 2.45], 0.339, 0.02, 4);
+  }
   function timber(c, y, x0, z0, x1, z1, h = 0.114, w = 0.084) {
     box(
       c,

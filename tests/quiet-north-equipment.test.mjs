@@ -1,3 +1,4 @@
+import { BorealCut } from "../src/games/quiet-north/cuts.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as T from "three";
@@ -256,6 +257,168 @@ test("Only the flashlight grip is hidden across aspect ratios, actions, reloads 
     assert(
       [...activeJoints()].some((j) => j < flashlight),
       "lost the independent bridge reach",
+    );
+  }
+});
+
+function arriveAtGate() {
+  const w = new QN.World("en");
+  Object.assign(w, {
+    time: 420,
+    intro: 8.6,
+    directed: true,
+    torchOwned: true,
+    light: true,
+  });
+  Object.assign(w.hall, {
+    kills: 3,
+    raise: 1,
+    picked: true,
+    age: 80,
+    started: 311,
+    power: true,
+    sealed: true,
+  });
+  for (const g of w.hall.guards) Object.assign(g, { hp: 0, death: 12 });
+  Object.assign(w.player, { x: QN.hallX, y: 209.34, aim: 0, yaw: 0 });
+  return w;
+}
+
+test("All three keys, the Photographer's return and the fall through the gate share one timeline", () => {
+  for (const hz of [30, 60, 120])
+    for (const reduced of [false, true]) {
+      const w = arriveAtGate(),
+        h = w.hall;
+      w.reduced = reduced;
+      if (reduced) h.mag = 0;
+      const lines = [],
+        heard = [];
+      w.fx = (id, pos) => heard.push([id, w.reel?.t, pos]);
+      w.play = (id) => lines.push(id);
+      assert.equal(sim.action(w), "unlock");
+      assert.ok(sim.ready(w));
+      sim.use(w, "unlock");
+      const r = w.reel;
+      const witnessed = new Set();
+      for (let i = 0; i < hz * 18 && w.reel; i++) {
+        w.step(1 / hz);
+        const t = r.t;
+        if (t > 4.07 && t < 4.21) {
+          assert.ok(h.returning.y + QN.hallY < w.player.y);
+          assert.notEqual(h.returning, h.guards[0]);
+          assert.equal(h.returning.i, 0);
+          witnessed.add("behind");
+        }
+        if (t > 5.5 && t < 6.33) {
+          assert.equal(h.raise, 1);
+          assert.equal(r.theft.empty, reduced);
+          assert.ok(!h.disarmed && h.gate === 1 && r.theft.grip === 1);
+          witnessed.add("grip");
+        }
+        if (t > 6.56 && t < 6.895) {
+          assert.equal(r.theft.open, 1);
+          assert.ok(h.disarmed && h.picked && h.raise === 0);
+          witnessed.add("pull");
+        }
+        if (t > 9.39 && t < 9.88) {
+          assert.ok(w.player.y > 212.4 && Math.cos(w.player.yaw) < -0.95);
+          // A short recoil lifts the fallen camera 7.4 cm off its resting mark.
+          const height = r.view.eye.z - QN.ground(w.player.x, w.player.y);
+          assert.ok(height >= 0.497 && height <= 0.573);
+          if (t > 9.85) assert.ok(height < 0.499);
+          assert.equal(h.gate, 1);
+          assert.ok(!h.crushed);
+          witnessed.add("fall");
+        }
+        if (t > 10.81 && t < 11.03) {
+          assert.ok(h.crushed && h.gate < 0.02);
+          witnessed.add("crush");
+        }
+        if (t >= 10.87) assert.equal(h.gate, 0);
+        if (reduced && t >= 0) assert.equal(r.view.roll, 0);
+      }
+      assert.equal(w.reel, null);
+      assert.equal(witnessed.size, 5);
+      assert.equal(h.gate, 0);
+      assert.ok(
+        h.crushed && !h.departed && w.player.y > 212 && w.player.y < 212.4,
+      );
+      assert.ok(h.guards.every((g) => g.hp === 0 && g.death > 0));
+      assert.equal(h.kills, 3);
+      assert.deepEqual(lines, ["disarmed"]);
+      const order = [
+        "drawAgain",
+        "shutter",
+        "gateStop",
+        "gripSteel",
+        "wrench",
+        "fling",
+        "walnut",
+        "clink",
+        "lensRage",
+        "lensPain",
+        "gateStop",
+        "plateDrop",
+        "lensDeath",
+      ];
+      assert.deepEqual(
+        heard.map((e) => e[0]).filter((id) => order.includes(id)),
+        order,
+      );
+      const table = sim.props.find((o) => o.kind === "console");
+      for (const [name, , [x, y, z]] of heard.filter((e) =>
+        ["walnut", "clink"].includes(e[0]),
+      )) {
+        assert.ok(x - QN.hallX > table.x0 && x - QN.hallX < table.x1, name);
+        assert.ok(y - QN.hallY > table.y0 && y - QN.hallY < table.y1, name);
+        assert.ok(y < 208 && Math.abs(z - QN.hallZ - table.z) < 0.04);
+      }
+      assert.equal(h.mag + h.spare, 0);
+      Object.assign(h, { raise: 1, mag: 1, spare: 3 });
+      assert.equal(sim.shoot(w), false);
+      sim.reload(w);
+      assert.equal(h.reload, 0);
+      assert.equal(sim.ready(w), false);
+      assert.equal(h.shots, 0);
+    }
+});
+
+test("Skipping before or after the throw preserves the closed gate, the corpse and the trail", () => {
+  for (const mark of [
+    -1, 1.2, 5.99, 6.65, 7.4, 7.9, 9.5, 10.5, 11.72, 13.01, 15.1,
+  ]) {
+    const w = arriveAtGate(),
+      lines = [];
+    w.play = (id) => lines.push(id);
+    sim.use(w, "unlock");
+    while (w.reel.t < mark) w.step(1 / 60);
+    BorealCut.skip(w);
+    assert.equal(w.reel, null);
+    const h = w.hall;
+    assert.ok(h.picked && h.disarmed && h.unlocked && h.crushed && !w.gesture);
+    assert.equal(h.gate, 0);
+    assert.equal(h.returning.exitTime, BorealCut.seconds.unlock);
+    assert.deepEqual(lines, ["disarmed"]);
+    assert.equal(sim.crossing(w.player, h, 0, 20.8), false);
+    const back = new Set(["KeyS"]),
+      forward = new Set(["KeyW"]);
+    for (let i = 0; i < 96; i++) w.step(1 / 60, back);
+    assert.equal(w.reel, null);
+    assert.ok(w.player.y >= 211.5 && w.player.y < 212.16);
+    assert.equal(h.raise, 0);
+    assert.notEqual(sim.action(w), "unlock");
+    for (let i = 0; i < 180 && !w.reel; i++) w.step(1 / 60, forward);
+    assert.equal(w.reel?.id, "depart");
+    BorealCut.skip(w);
+    assert.ok(h.disarmed && w.player.y > 215 && !sim.ready(w));
+    assert.ok(h.departed && h.crushed && h.gate === 0);
+    assert.ok(w.marks.some((m) => m.relief && m.y > 213.3));
+    for (let i = 0; i < 120; i++) w.step(1 / 60, forward);
+    assert.equal(w.reel, null);
+    assert.ok(w.player.y > 216.2);
+    assert.deepEqual(
+      lines.filter((l) => l === "disarmed"),
+      ["disarmed"],
     );
   }
 });

@@ -23,8 +23,49 @@ const urls = registerHooks({
   },
 });
 const { Inhabitants } = await import("../src/games/quiet-north/inhabitants.js");
-const { assets } = await import("../src/games/quiet-north/assets.js");
+const { assets, gateSkin } = await import("../src/games/quiet-north/assets.js");
 urls.deregister();
+
+test("The gate hand loads once outside the opening, even when the player leaves during the fetch", () => {
+  assert.ok(!assets.surface.includes(assets.frozenPalm));
+  for (const early of [false, true]) {
+    let loads = 0,
+      uploads = 0,
+      disposals = 0,
+      respond;
+    const texture = new Three.Texture();
+    texture.addEventListener("dispose", () => disposals++);
+    const gate = gateSkin(
+      {
+        load(url, ready) {
+          assert.equal(url, assets.frozenPalm);
+          loads++;
+          respond = () => ready(texture);
+        },
+      },
+      {
+        initTexture(map) {
+          assert.equal(map, texture);
+          uploads++;
+        },
+      },
+    );
+    assert.equal(loads, 0);
+    gate.prepare();
+    gate.prepare();
+    assert.equal(gate.skin.value, null);
+    if (early) gate.dispose();
+    respond();
+    assert.equal(gate.skin.value, early ? null : texture);
+    gate.dispose();
+    gate.prepare();
+    gate.dispose();
+    assert.equal(gate.skin.value, null);
+    assert.equal(loads, 1);
+    assert.equal(uploads, early ? 0 : 1);
+    assert.equal(disposals, 1);
+  }
+});
 const T = {
   ...Three,
   TextureLoader: class {
@@ -438,8 +479,10 @@ test("A hit blooms in skin space and both stain histories stay bounded through a
     assert.equal(h.stains.length, Math.min(h.hits + 1, 12));
     assert(h.stains.at(-1).time > w.time);
     assert(h.stains.at(-1).size > 0.6);
-    assert.equal(events.filter((k) => k === "unravel").length, 1);
-    assert(events.includes(["breach", "bellow", "hinge"][i]));
+    const actor = ["lens", "ivory", "well"][i];
+    for (const phrase of ["Rage", "Death"])
+      assert.equal(events.filter((k) => k === actor + phrase).length, 1);
+    assert(events.includes(actor + "Pain"));
     if (i > 0) assert(h.hits > clip);
     for (let j = 0; j < 54; j++) w.step(1 / 60);
     assert.equal(

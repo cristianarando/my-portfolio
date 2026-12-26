@@ -37,11 +37,52 @@ const rise = 4.254,
   end = 12.395,
   lip = 4.53;
 const elevation = (x) => rise * sat((end - abs(x)) / (end - lip));
+// These are the rendered treads. The walking surface is a ramp and the
+// ground-floor navigation mesh blocks out the entire volume of each flight.
+export const flight = Object.freeze({
+  count: 24,
+  top: lip,
+  foot: 12.39,
+  height: rise,
+  centre: 15.4,
+  width: 2.55,
+});
+const treads = Array.from({ length: flight.count }, (_, i) => {
+  const pitch = (flight.foot - flight.top) / flight.count;
+  return rect(
+    "tread",
+    flight.foot - (i + 0.5) * pitch,
+    flight.centre,
+    pitch,
+    flight.width,
+    (rise * (i + 1)) / flight.count,
+  );
+});
+const landing = rect("landing", 0, flight.centre, lip * 2, flight.width, rise);
+const sideWalls = [-1, 1].map((side) =>
+  rect("wall", 8.403, flight.centre + side * 1.23, 8.074, 0.182, 7.375),
+);
+
+// Raycast the torch in hotel space from the real eye height. Mirror the
+// west wing to share all 24 steps. Never use these boxes for shots or AI.
+export function stairFocus(x, y, z, direction, limit) {
+  const dx = direction.x * (x < 0 ? -1 : 1) || 1e-10;
+  const dy = direction.y || 1e-10,
+    dz = direction.z || 1e-10;
+  const u = abs(x);
+  let distance = min(limit, dz < 0 ? -z / dz : Infinity);
+  const hit = (o) => slab(u, y, z, dx, dy, dz, o);
+  if (u - limit < lip) distance = min(distance, hit(landing));
+  for (const wall of sideWalls) distance = min(distance, hit(wall));
+  for (const tread of treads) distance = min(distance, hit(tread));
+  return distance;
+}
 const entrance = rect("entrance", 0, 0.16, 3.16, 0.21, 4.6);
 const grille = rect("service", 4.014, 6.6, 0.27, 2.62, 3.08);
 function crossing(p, h, x, y) {
   const u = abs(x),
     v = abs(y - 15.4);
+  if (h?.crushed && y < 21.51) return false;
   if (h?.sealed && y < 0.52) return false;
   if (
     h &&
@@ -76,6 +117,8 @@ const doors = [
   [14.12, 16.68],
 ];
 const wing = 17.94;
+// The drapes and timber sills project in front of the outer masonry.
+const windowLine = 17.2;
 for (const s of [-1, 1]) {
   for (const [a, b] of [
     [0, 5.32],
@@ -105,6 +148,7 @@ prop("bench", -3.22, 10.86, 0.72, 2.7, 1.02);
 prop("bench", 3.22, 10.86, 0.72, 2.7, 1.02);
 prop("urn", 2.81, 18.94, 0.92, 0.93, 1.54);
 prop("urn", -2.81, 18.94, 0.92, 0.93, 1.54);
+prop("console", -2.84, 17.51, 1.34, 0.68, 0.86);
 // West wing: supper hall and the recital room.
 prop("buffet", -10.5, 1.09, 5.28, 1.08, 1.18);
 prop("table", -8.66, 4.08, 4.44, 1.93, 0.88);
@@ -138,7 +182,8 @@ const contains = (o, x, y, r) =>
   x > o.x0 - r && x < o.x1 + r && y > o.y0 - r && y < o.y1 + r;
 function open(x, y, r = 0.245, h = null) {
   if (
-    abs(x) > wing - r ||
+    abs(x) > windowLine - r ||
+    (abs(x) > 4.46 && (y < 0.601 + r || y > 21.399 - r)) ||
     (y < 0.12 + r && abs(x) > 1.34 - r) ||
     (y > 20.2 && abs(x) > 1.34 - r && abs(x) < 4.45)
   )

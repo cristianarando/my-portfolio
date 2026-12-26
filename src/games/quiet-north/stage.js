@@ -12,10 +12,12 @@ import { transitHall } from "./hall.js";
 import { Bridge04 } from "./bridge.js";
 import { BorealLine } from "./funicular.js";
 import { Prologue04 } from "./prologue.js";
+import { prepareRoomGeometry } from "./bedroom.js";
+import { wardrobePuma } from "./puma.js";
 import { Immersion04 } from "./immersion.js";
 import { windowReach } from "./reach.js";
 import { NorthPower } from "./power.js";
-import { assets, unpack } from "./assets.js";
+import { assets, gateSkin, unpack } from "./assets.js";
 import { economyScale } from "./projection.js";
 import {
   createSkyMesh,
@@ -171,7 +173,17 @@ async function loadNorth(
     roomLight.needsUpdate = true;
     const tinyLight3D = new THREE.Data3DTexture(new Uint8Array(4), 1, 1, 1);
     tinyLight3D.needsUpdate = true;
-    const [skyMap, slate, powder, bark, massif, fleece, bough] = surface;
+    const [
+      skyMap,
+      slate,
+      powder,
+      bark,
+      massif,
+      fleece,
+      bough,
+      portrait,
+      photograph,
+    ] = surface;
     for (const map of [slate, powder, bark, massif]) {
       map.wrapS = THREE.RepeatWrapping;
       if (map !== massif) map.wrapT = THREE.RepeatWrapping;
@@ -316,14 +328,9 @@ async function loadNorth(
     );
 
     const relief = NorthRelief.create(THREE, scene, U, elevations);
-    let books = NorthLibrary.install(
-      THREE,
-      scene,
-      fixed.room,
-      U,
-      torchFalloff,
-      library,
-    );
+    prepareRoomGeometry(fixed.room.geometry);
+    let puma = wardrobePuma(THREE, fixed.room, U, portrait);
+    let books = NorthLibrary.install(THREE, scene, U, torchFalloff, library);
     const doorPivot = new THREE.Group();
     doorPivot.position.set(0, 4.064, 0);
     scene.add(doorPivot);
@@ -359,7 +366,7 @@ async function loadNorth(
       return { m, g, pos, points, o, previous: -1 };
     });
     // A reflected camera samples the actual shore, sky and mountain field.
-    // Only terrain, trees and the surrounding ranges are on layer 2. The
+    // The lodge facade, trees and surrounding ranges are on layer 2. The
     // projected matrix is retained between refreshes so turning does not smear.
     const iceCamera = new THREE.PerspectiveCamera(65, 1, 0.055, 350);
     iceCamera.layers.set(2);
@@ -553,13 +560,14 @@ async function loadNorth(
       return number;
     }
     const summit04 = Summit04.create(THREE, scene, camera, U);
+    const gateHand = gateSkin(loader, renderer);
     const body = Body04.create(THREE, scene, camera, U, (...args) =>
-      northPalma(...args, hand),
+      northPalma(...args, hand, gateHand.skin),
     );
     const gallery = transitHall(THREE, scene, U, actors);
     const pass04 = Bridge04.create(THREE, scene, U);
     let cableWay = null;
-    const prologue = Prologue04.create(THREE, scene, U);
+    const prologue = Prologue04.create(THREE, scene, U, photograph);
     const water = Immersion04.create(THREE, scene, U);
     let bedroomReleased = false,
       fieldReleased = false,
@@ -572,6 +580,8 @@ async function loadNorth(
       if (bedroomReleased) return;
       bedroomReleased = true;
       prologue.releaseRoom?.();
+      puma.dispose();
+      puma = null;
       if (books) {
         books.dispose?.();
         scene.remove(books);
@@ -641,7 +651,7 @@ async function loadNorth(
         section === lastSection &&
         lastStep === walker.contacts.at(-1) &&
         lastMarks === marks.length &&
-        (!latest || time - latest.born > 0.27)
+        (!latest || latest.relief || time - latest.born > 0.27)
       )
         return;
       lastSection = section;
@@ -823,7 +833,8 @@ async function loadNorth(
       const get = transform(camera, eye, i * 9, j * 9, u);
       renderer.info.reset();
       const crest = world.player.y;
-      if (world.intro >= 8.6) {
+      if (!hotelReleased && crest > 171 && crest < 226) gateHand.prepare();
+      if (world.intro >= 8.6 || viewCut?.eye) {
         if (world.reach && !hands)
           hands = windowReach(
             THREE,
@@ -833,6 +844,7 @@ async function loadNorth(
           );
         const base = world.eye();
         const e = viewCut?.eye || (hands ? hands.eye(world, base) : base);
+        zoom *= e.zoom ?? 1;
         body.approach?.(world, e);
         if (!world.reduced && world.player.runBlend > 0)
           e.pitch +=
@@ -897,7 +909,7 @@ async function loadNorth(
         ),
       );
       const lens =
-        (world.intro >= 8.6
+        (world.intro >= 8.6 || viewCut?.eye
           ? world.player.eye(world.time).lens *
             (world.closeLens || 1) *
             (1 + 0.428 * world.hall.ads)
@@ -1036,6 +1048,7 @@ async function loadNorth(
         glass.visible = interior && U.opening.value > 0.001;
         prologue.glazing?.(glass, world);
         fixed.room.visible = fixed.door.visible = interior;
+        if (interior) puma.update(world);
         for (const rec of morphs) {
           const { m, g, pos, points, o } = rec;
           m.visible = interior;
@@ -1067,7 +1080,12 @@ async function loadNorth(
         body.mesh.visible = false;
       else if (!viewCut?.hide && body.beamDir.lengthSq() > 0.8) {
         const grip = body.mesh.material.uniforms;
-        fx.shaft.value = world.torchOwned && world.light ? 1 : 0;
+        // Indoors there is less suspended snow close to the lens.
+        const indoor =
+          (world.player.y < 5 && world.player.x > 0) ||
+          (world.player.y > 190 && world.player.y < 212);
+        fx.shaft.value =
+          world.torchOwned && world.light ? (indoor ? 0.31 : 1) : 0;
         fx.sourceAxis.value.copy(grip.along.value);
         fx.sourceGlass.value
           .copy(grip.barrel.value)
@@ -1135,11 +1153,13 @@ async function loadNorth(
         }
         if (!crossingReleased && world.player.y > 215) {
           crossingReleased = true;
+          prologue.releaseVisitor();
           pass04.release?.();
           water.dispose();
         }
         if (!hotelReleased && world.player.y > 305) {
           hotelReleased = true;
+          gateHand.dispose();
           gallery.release?.();
         }
         if (!reliefReleased && world.player.y > 355) {
@@ -1216,6 +1236,7 @@ async function loadNorth(
     }
     const dispose = () => {
       window.removeEventListener("resize", resize);
+      gateHand.dispose();
       for (const sync of inflight) gl.deleteSync(sync);
       inflight.length = 0;
       if (!hotelReleased) gallery.dispose();

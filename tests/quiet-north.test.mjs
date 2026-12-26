@@ -7,6 +7,17 @@ import { Bridge04 } from "../src/games/quiet-north/bridge.js";
 import * as logic from "../src/games/quiet-north/plate-logic.js";
 import copy from "../src/games/quiet-north/locales/en.json" with { type: "json" };
 
+test("Room 13 has a clear shot from the doorway corner and solid window sills", () => {
+  assert.ok(sim.open(16.694, 17.771));
+  assert.ok(sim.clear(16.694, 17.771, 14.4, 19.2, 0.02));
+  for (const side of [-1, 1]) {
+    assert.ok(!sim.open(side * 17.39, 19.4));
+    assert.ok(!sim.open(side * 14.33, 21.507));
+    assert.ok(!sim.open(side * 5.61, 0.492));
+    assert.ok(sim.open(side * 14.33, 20.81));
+  }
+});
+
 test("Bridge accepts one of 120 layouts and supports crossing, falling, retry and assistance in both directions", () => {
   const game = Bridge04;
   const permutations = (a) =>
@@ -292,7 +303,7 @@ test("Both floors, three encounters, equipment, cover and exit remain reachable 
         assert.equal(h.raise, 0);
         assert(!w.shoot());
         assert(h.ads < 0.01);
-        assert(events.some(([id, a]) => id === "unfold" && a?.length === 3));
+        assert(events.some(([id, a]) => id === "lensWake" && a?.length === 3));
       }
       {
         const { w, h, at, go, has } = level();
@@ -453,6 +464,7 @@ test("Both floors, three encounters, equipment, cover and exit remain reachable 
         assert(w.shoot());
         assert.equal(h.events.at(-1).kind, "glove");
         assert(!g.attack && g.stagger > 0.9 && has("palmSlide"));
+        assert(has("ivoryPrime") && !has("ivoryStrike"));
       }
       {
         const { w, h, at, go, active, target, has, spoken } = level();

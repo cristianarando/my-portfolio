@@ -1,5 +1,7 @@
+import { gunPath, releaseAt } from "./exit-motion.js";
 import { QN } from "./world.js";
 import { NightShift } from "./hotel.js";
+import { flight, stairFocus } from "./hotel-map.js";
 import { Bridge04 } from "./bridge.js";
 import { buildBodyMesh } from "./body-mesh.js";
 import {
@@ -173,13 +175,21 @@ const Body04 = (() => {
     let delayedPitch = 0,
       delayedYaw = 0,
       nearFocus = 3.16;
-    // Use the ballistic trace for near-field focus, including the moving doors.
+    // The downstairs trace includes moving doors, but treats each flight as
+    // a solid wall. Use actual tread levels from the gallery and its foot.
     function focusRange(eye, d, p, h) {
       if (eye.y > 190.04 && eye.y < 211.1 && h) {
         const localX = eye.x - QN.hallX,
           localY = eye.y - QN.hallY;
-        const z =
-          eye.z - QN.hallZ - (p.loft ? NightShift.elevation(localX) : 0);
+        const z = eye.z - QN.hallZ;
+        if (
+          p.loft ||
+          (abs(localX) >= flight.foot &&
+            abs(localY - flight.centre) < 1.14 &&
+            localX * d.x < 0)
+        ) {
+          return max(0.245, stairFocus(localX, localY, z, d, 3.16));
+        }
         const ray = NightShift.trace(
           localX,
           localY,
@@ -274,10 +284,14 @@ const Body04 = (() => {
       e.z += lean.z;
       return e;
     }
+    const discard = new T.Vector4();
     function update(w) {
       mesh.visible = !!w;
       if (!w) return;
-      const fixed = w.reel?.view?.eye && !w.reel.view.hide ? w.eye() : null;
+      const fixed =
+        w.reel?.view?.eye && !w.reel.view.hide && !w.reel.view.fallen
+          ? w.eye()
+          : null;
       const eye = fixed ? sEye.set(fixed.x, fixed.y, fixed.z) : camera.position,
         p = w.player || {},
         intro = w.intro ?? 9,
@@ -369,6 +383,8 @@ const Body04 = (() => {
       if (action === "knee") hip.z = max(floorZ + 0.355, hip.z);
       else if (!w.swim && !w.fall && !top && !awake && !sit)
         hip.z = max(floorZ + 0.378, hip.z);
+      const fallen = w.reel?.view?.fallen || 0;
+      if (fallen) hip.lerp(local(0, 0.281, floorZ + 0.135 - eye.z), fallen);
       const relax =
         (awake || top || sit || action || w.reach ? 0 : 1) *
         max(0, 1 - walking);
@@ -385,7 +401,8 @@ const Body04 = (() => {
       segment(torso, hip, torsoEnd, 0.668);
       torso.quaternion.multiply(align);
       const reveal = rise(introFrame, 2.95, 3.68);
-      torso.scale.x = torso.scale.y = inBed ? 1 - sit : reveal;
+      torso.scale.x = torso.scale.y =
+        (inBed ? 1 - sit : reveal) * (1 - 0.993 * rise(fallen, 0, 0.554));
       if (reveal < 0.95) torso.scale.setScalar(0.00001);
       const occupied =
         top ||
@@ -395,15 +412,22 @@ const Body04 = (() => {
       const stow = max(w.stowed(), rise(p.y || 0, 401.4, 404.88));
       const torchOut = w.torchOwned && !occupied && stow < 1;
       const station = w.hall,
-        armed = action === "pickup" || (station?.raise || 0) > 0;
+        theft = w.reel?.theft,
+        onConsole = !theft && station?.crushed && p.y < 225,
+        armed =
+          action === "pickup" ||
+          (theft
+            ? theft.t < releaseAt
+            : !station?.disarmed && (station?.raise || 0) > 0);
       const travelling =
         p.y > 14 && !action && !w.swim && !w.fall && !w.reach && !top && !sit;
-      const legsBelowFrame = travelling && pitch > -0.39;
+      const legsBelowFrame = travelling && pitch > -0.39 && fallen < 0.018;
       const loadTime = armed ? station.reload || 0 : 0;
       const regrip = envelope(loadTime, 0.385, 0.542, 1.083, 1.247);
       const carry = torchOut || action === "torch";
       const useLeft = !carry || regrip > 0.001;
       const useRight =
+        !!theft ||
         armed ||
         !carry ||
         (!!action && action !== "torch") ||
@@ -413,15 +437,20 @@ const Body04 = (() => {
       const halfHeight = 1 / camera.projectionMatrix.elements[5];
       visible(
         pistol,
-        armed || (!!station && !station.picked && p.y > 180 && p.y < 215),
+        armed ||
+          onConsole ||
+          (theft && theft.t >= releaseAt) ||
+          (!!station && !station.picked && p.y > 180 && p.y < 215),
       );
       const getGun = action === "pickup" ? rise(t, 0.572, 1.117) : 1;
       const closing =
         action === "pickup"
           ? rise(t, 0.398, 0.577)
-          : armed
-            ? rise(station.raise, 0.01, 0.38)
-            : 0;
+          : theft
+            ? 1 - theft.open
+            : armed
+              ? rise(station.raise, 0.01, 0.38)
+              : 0;
       uniforms.carried.value = +!!torchOut;
       if (station && (!station.picked || action === "pickup")) {
         pistol.position.set(QN.hallX + 1.301, 194.513, QN.hallZ + 1.102);
@@ -433,6 +462,10 @@ const Body04 = (() => {
       visible(bulb, torchOut && w.light);
       beamDir.set(0, 0, 0);
       uniforms.soak.value = w.wet ? 1 : 0;
+      uniforms.northLight.value =
+        min(1, (station?.gate || 0) * 1.82) *
+        (theft ? 0.48 : 1) *
+        envelope(p.y, 206.3, 208.31, 210.41, 211.68);
       if (target && w.light && (action === "brace" || action === "turnKey"))
         uniforms.contactPt.value.copy(target);
       else uniforms.contactPt.value.set(0, 0, -33);
@@ -492,13 +525,49 @@ const Body04 = (() => {
           );
         pistol.position.lerp(handPos, getGun);
         pistol.quaternion.slerp(q, getGun);
+        // Both grips use the moving slide as their reference. As soon as the
+        // player's fingers open, the gun leaves the camera's coordinate space.
+        if (theft) {
+          const { t: age, strain, wrench, away } = theft;
+          const twitch = w.reduced ? 0 : strain * sin(42 * age);
+          const show = rise(age, 4.57, 5.15);
+          pistol.position.lerp(
+            aimed(
+              0.094 + 0.052 * strain + 0.085 * wrench + 0.004 * twitch,
+              0.477 - 0.081 * strain + 0.069 * wrench,
+              -0.139 + 0.056 * strain + 0.023 * wrench + 0.004 * twitch,
+            ),
+            show,
+          );
+          pistol.quaternion.slerp(
+            view
+              .clone()
+              .multiply(
+                rot(
+                  0.061 + 0.132 * strain - 0.179 * wrench,
+                  -0.049 - 0.047 * twitch - 0.302 * strain,
+                  0.158 + 0.622 * strain + 0.384 * wrench,
+                ),
+              ),
+            show,
+          );
+          // Separate the two grips and accelerate through the throwing arc.
+          pistol.position.lerp(
+            V(QN.hallX - 0.714, 208.82, QN.hallZ + 1.54),
+            away,
+          );
+          pistol.position.x += 0.076 * sin(PI * away);
+          pistol.position.y += 0.055 * sin(PI * away);
+          pistol.position.z -= 0.104 * sin(PI * away);
+          pistol.quaternion.slerp(rot(0.194, -0.641, 2.589), away);
+        }
         if (action === "pickup") pistol.position.z += 0.163 * sin(PI * getGun);
         slide.position.y =
           -0.038 *
           max(
             envelope(back, 0, 0.113, 0.18, 0.46),
             lock,
-            station.mag === 0 && !reload ? 0.99 : 0,
+            (theft ? theft.empty : station.mag === 0) && !reload ? 0.99 : 0,
           );
         // Empty magazine clears the well before it falls below the frame.
         // Seat the replacement just below frame on the sound.
@@ -509,6 +578,29 @@ const Body04 = (() => {
           -0.034 * envelope(reload, 0.531, 0.641, 0.658, 0.755);
         magazine.position.y = 0.19 * magazine.position.z;
         muzzle.copy(local(0, 0.163, 0.067, pistol.quaternion, pistol.position));
+        if (theft && w.light) {
+          const bounce = envelope(theft.t, 4.81, 5.223, 6.39, 6.841);
+          uniforms.contactPt.value.copy(
+            local(
+              -0.026,
+              0.064,
+              0.309 - 0.218 * bounce,
+              pistol.quaternion,
+              pistol.position,
+            ),
+          );
+        }
+      }
+      // The grip pivots about the weapon's centre of mass in flight. Land on
+      // the slide, bounce once, then leave it where it came to rest.
+      if (onConsole || (theft && theft.t >= releaseAt)) {
+        const { x, y, z, tilt, bank, spin } = gunPath(theft?.t ?? 8);
+        const pivot = V(0, 0.033, 0.036);
+        pistol.quaternion.copy(rot(tilt, bank, spin));
+        pistol.position.set(x, y, z);
+        const axis = V(0, 1, 0).applyQuaternion(pistol.quaternion).normalize();
+        discard.set(pistol.position.x, pistol.position.y, axis.x, axis.y);
+        pistol.position.sub(pivot.applyQuaternion(pistol.quaternion));
       }
       for (const [k, l] of limbs.entries()) {
         const s = l.side,
@@ -648,11 +740,32 @@ const Body04 = (() => {
         }
         if (action === "swim" || w.swim || action === "grab")
           foot.copy(local(s * 0.14, -0.792, -0.63 + 0.17 * sin(6 * time + s)));
+        if (fallen) {
+          const slide = fallen * (1 - rise(t, 12.39, 13.23));
+          const slip =
+            envelope(t, 9.116, 9.401, 9.623, 10.456) +
+            0.473 * envelope(t, 10.738, 10.922, 11.234, 12.494);
+          const boot = local(
+            s * (0.396 + 0.047 * slip),
+            1.089 + 0.037 * s - (right ? 0.086 : 0.047) * slip,
+            floorZ + 0.103 + (right ? 0.098 : 0.029) * slip - eye.z,
+          );
+          foot.lerp(boot, slide);
+          footQ.slerp(
+            dir(1.113 - 0.292 * slip, (0.149 + 0.26 * slip) * s, -0.31 * s),
+            slide,
+          );
+        }
         l.shoe.position.copy(foot);
         l.shoe.quaternion.copy(footQ);
         const kneePole = V((0.12 + 1.14 * squat) * s, 1, 0).applyQuaternion(
           awake ? rot(0, 0, -PI / 2) : align,
         );
+        if (fallen)
+          kneePole.lerp(
+            V(1.21 * s, 0.23, 0.681).applyQuaternion(align),
+            fallen,
+          );
         const knee = solve(
           hipSocket,
           foot,
@@ -814,7 +927,15 @@ const Body04 = (() => {
             : mix(nearFocus, focus, 1 - Math.exp(-dt * 19));
           const convergence =
             live * (1 - rise(nearFocus, 1.06, 3.15)) * (1 - stow);
-          if (convergence > 0.001 && !action) {
+          if (p.loft && !action && !w.reel) {
+            // Keep the bezel and projected cone coaxial when looking down
+            // a flight. Avoid abrupt wrist turns when brushing a side wall.
+            const aim = aimed(0, max(0.86, nearFocus), 0).sub(tube).normalize();
+            q.premultiply(Q().setFromUnitVectors(beamDir, aim));
+            torch.quaternion.copy(q);
+            beam.copy(local(0, 0.126, 0, q, tube));
+            beamDir.copy(aim);
+          } else if (convergence > 0.001 && !action) {
             const depth = beam.clone().sub(eye).dot(sight);
             const behind = max(0, depth + 0.112 - min(focus, nearFocus));
             if (behind > 0) beam.addScaledVector(sight, -behind);
@@ -846,6 +967,10 @@ const Body04 = (() => {
             );
           }
           if (w.reel?.id === "unlock") {
+            direct(
+              V(QN.hallX - 2.743, 207.57, QN.hallZ + 0.867),
+              envelope(w.reel.t, 6.962, 7.377, 7.966, 8.344),
+            );
             const side = rise(t, 0.899, 1.438) + rise(t, 1.932, 2.459) - 1;
             direct(
               V(-1.2 + 0.224 * side, 210.429, 4.558),
@@ -859,7 +984,7 @@ const Body04 = (() => {
         }
         if (right && armed) {
           const taking = action === "pickup",
-            a = taking ? rise(t, 0.135, 0.52) : closing;
+            a = taking ? rise(t, 0.135, 0.52) : theft ? 1 : closing;
           const draw = local(
             0.022,
             -0.009,
@@ -880,6 +1005,37 @@ const Body04 = (() => {
             0.19 + 0.65 * closing,
             a,
           );
+        }
+        if (right && theft?.open) {
+          const { open, lower, away, lift } = theft;
+          // The elbow follows the pull for a few frames. Flex the empty
+          // fingers once, under the eyes, before lowering the arm.
+          const recoil = envelope(theft.t, 6.39, 6.617, 6.71, 7.18);
+          const check = rise(theft.t, 7.53, 8.52);
+          blend(
+            aimed(
+              0.154 + 0.066 * recoil - 0.08 * lift + 0.094 * lower,
+              0.575 - 0.031 * lift - 0.159 * check - 0.165 * lower,
+              -0.082 -
+                0.036 * recoil +
+                0.011 * check -
+                0.503 * lower -
+                0.25 * envelope(theft.t, 6.82, 7.17, 7.97, 8.52),
+            ),
+            view
+              .clone()
+              .multiply(
+                rot(
+                  0.292 + 0.337 * check - 0.665 * lower,
+                  1.11 + 0.433 * recoil + 1.42 * check,
+                  0.426 + 0.277 * check,
+                ),
+              ),
+            0.061 + 0.169 * check + 0.117 * lower,
+            open,
+          );
+          fingersUp = 0.149 * open * (1 - check);
+          thumb = 0.57 * open * (1 - lower);
         }
         if (!right && regrip > 0.001) {
           const tilt = pistol.quaternion;
@@ -1398,7 +1554,7 @@ const Body04 = (() => {
         uniforms.heat.value = (w.flashes ? 0.011 : 0.086) * station.flash;
       }
       root.updateMatrixWorld(true);
-      print?.(useRight);
+      print?.(useRight, theft, pistol, p.y < 226 ? station?.returning : null);
       nailPosition
         .set(0, 0.018, 0.009)
         .applyMatrix4(limbs[1].thumb[1].matrixWorld);
@@ -1413,6 +1569,10 @@ const Body04 = (() => {
       muzzle,
       nail: nailPosition,
       hands,
+      discard,
+      get discardZ() {
+        return pistol.position.z;
+      },
       get heading() {
         return heading;
       },

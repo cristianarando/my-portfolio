@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { NightShift } from "../src/games/quiet-north/hotel.js";
 import {
+  cancelMove,
   chase,
   counter,
   moves,
@@ -19,6 +20,7 @@ function rehearsal(i, hz = 60, assist = false) {
     player: p,
     hall: h,
     crouch: 0,
+    time: 0,
     assist,
     fx: (name) => sounds.push(name),
   };
@@ -41,6 +43,7 @@ function rehearsal(i, hz = 60, assist = false) {
     const dx = p.x - g.x,
       dy = p.y - g.y;
     const dt = 1 / hz;
+    w.time += dt;
     g.evadeRest = Math.max(0, g.evadeRest - dt);
     g.rest = Math.max(0, g.rest - dt);
     return act(
@@ -135,12 +138,16 @@ test("The shutter, last tap and second knock commit to one line and one hit at m
           reset([2.47, 2.88, 1.69][i]);
           tick();
           until(() => g.attack >= g.lock);
+          const actor = ["lens", "ivory", "well"][i];
+          assert(sounds.includes(actor + "Prime"));
+          assert(!sounds.includes(actor + "Strike"));
           const bearing = g.line,
             locked = g.yaw;
           assert.equal(sounds.at(-1), ["shutter", "keyStop", "knock"][i]);
           assert(g.wind - g.lock >= [0.399, 0.479, 0.599][i]);
           if (dodge) p.x = g.x > 0 ? -1.65 : 1.65;
           until(() => g.attack > g.wind + g.flight);
+          assert.equal(sounds.filter((k) => k === actor + "Strike").length, 1);
           assert.equal(g.yaw, locked);
           assert.equal(g.line, bearing);
           assert.equal(set.hits, dodge ? 0 : 1);
@@ -156,6 +163,26 @@ test("The shutter, last tap and second knock commit to one line and one hit at m
           assert(!openValve(g));
           assert.equal(set.hits, dodge ? 0 : 1);
         }
+});
+
+test("Interrupting a wind-up preserves the next attack cry across a phase change", () => {
+  for (const [i, actor] of ["lens", "ivory", "well"].entries()) {
+    const { g, reset, sounds, until } = rehearsal(i);
+    reset(1.88);
+    until(() => g.attack >= g.wind);
+    assert.ok(sounds.includes(actor + "Strike"));
+    until(() => !g.attack);
+    reset(1.88);
+    until(() => g.attack > 0);
+    cancelMove(g, 0.39);
+    g.enraged = true;
+    assert.ok(!sounds.some((k) => /Strike|Rush/.test(k)));
+    until(() => g.attack >= g.wind);
+    assert.deepEqual(
+      sounds.filter((k) => /Strike|Rush/.test(k)),
+      [actor + "Rush"],
+    );
+  }
 });
 
 test("Two real retreats change the photographer's approach. Sliding across the carpet does not", () => {
@@ -223,6 +250,7 @@ test("The Well always leaves one escape lane. Its late knock shifts the whole at
       assert.equal(sounds.filter((x) => x === "knock").length, 2);
       assert.equal(g.x > 0, free);
       until(() => !g.attack);
+      assert.ok(sounds.includes(n % 2 ? "wellRush" : "wellStrike"));
     }
   }
 });

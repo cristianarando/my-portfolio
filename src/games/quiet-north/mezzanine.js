@@ -1,4 +1,5 @@
 import { NightShift } from "./hotel.js";
+import { flight } from "./hotel-map.js";
 
 // The first-floor crossing spans the double-height nave. A raised landing
 // has its own walk surface. The room below stays fully accessible.
@@ -52,8 +53,8 @@ function borealGallery(ctx, fit) {
     enamelled = [0.251, 0.199, 0.083, 2];
   const inset = [0.075, 0.025, 0.008, 8],
     aged = [0.177, 0.118, 0.065, 8];
-  const H = 4.254,
-    yc = 15.4;
+  const H = flight.height,
+    yc = flight.centre;
   const wingY = [14.12, 16.68];
   const posts = (x, y, z, size) => {
     bar(dark, [x, y, z], [x, y, z + 1.034], size, size * 0.73, 8);
@@ -82,13 +83,13 @@ function borealGallery(ctx, fit) {
   for (const s of [-1, 1]) {
     const prevWing = swap(s < 0 ? westBuf : eastBuf);
     // Return flight. Deep apron, stepped nosing, worn wool and brass rods.
-    for (let i = 0; i < 24; i++) {
-      const pitch = 7.86 / 24,
-        up = H / 24,
-        a = 12.39 - i * pitch,
+    for (let i = 0; i < flight.count; i++) {
+      const pitch = (flight.foot - flight.top) / flight.count,
+        up = H / flight.count,
+        a = flight.foot - i * pitch,
         x = s * (a - pitch / 2),
         z = (i + 1) * up;
-      box(wood, x, yc, z / 2, pitch + 0.001, 2.55, z);
+      box(wood, x, yc, z / 2, pitch + 0.001, flight.width, z);
       box(dark, x + 0.136 * s, yc, z - 0.024, 0.081, 2.52, 0.059);
       box(velour, x, yc, z + 0.003, pitch + 0.009, 1.432, 0.011);
       box(velour, s * (a + 0.005), yc, z - 0.082, 0.012, 1.431, 0.181);
@@ -255,18 +256,16 @@ function borealGallery(ctx, fit) {
       plate(id, x, y - 0.153, 3.064, 1.124, 0.61);
       box(gold, x, y - 0.227, 2.588, 0.384, 0.12, 0.109);
       glow(x, y - 0.252, 2.601, 0xff943a, 1.41, 0.143);
-      // The double leaf is resting against the inner wall, leaving a clear throat.
-      for (const s of [-1, 1])
-        box(
-          dark,
-          x + s * 0.798,
-          y + 0.513,
-          1.217,
-          0.081,
-          0.94,
-          2.433,
-          -s * 0.039,
-        );
+      // Both leaves are folded flat against the inside of the partition.
+      // A leaf standing out into the ward would block the view of the Well
+      // while shots and charges passed through the apparent cover.
+      for (const s of [-1, 1]) {
+        const centre = x + s * 1.344;
+        box(dark, centre, y + 0.166, 1.217, 0.94, 0.081, 2.433);
+        for (const z of [0.414, 1.221, 2.023])
+          box(wood, centre, y + 0.211, z, 0.716, 0.019, 0.63);
+        box(brass, centre + s * 0.324, y + 0.23, 1.081, 0.053, 0.031, 0.183);
+      }
     } else {
       box(dark, x, y, 1.231, 1.626, 0.158, 2.455);
       for (let k = 0; k < 3; k++)

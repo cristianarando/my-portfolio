@@ -1,5 +1,7 @@
 import { QN } from "./world.js";
 import { hingedPine } from "./timber.js";
+import { furnish } from "./bedroom.js";
+import { watcher } from "./double.js";
 import { clamp as flat, lcg32, smooth as ease } from "./math.js";
 import {
   disposeTree,
@@ -8,7 +10,7 @@ import {
 } from "./dispose.js";
 
 const Prologue04 = (() => {
-  function create(T, scene, U) {
+  function create(T, scene, U, photograph) {
     const { sin, cos, PI, min, max } = Math,
       { ground, trail } = QN;
     const V = (...a) => new T.Vector3(...a);
@@ -122,6 +124,19 @@ const Prologue04 = (() => {
         idx.push(n, n + 1, n + 2);
         for (let i = 0; i < 3; i++) paint.push(...tone, 1);
       }
+      // Shared vertices keep fabric folds smooth under a grazing torch.
+      function cloth(width, height, drape, tone) {
+        const start = pos.length / 3;
+        for (let y = 0; y <= height; y++)
+          for (let x = 0; x <= width; x++) {
+            pos.push(...drape(x / width, y / height, y));
+            paint.push(tone[0], tone[1], tone[2], tone[3] || 1);
+            if (!x || !y) continue;
+            const i = start + y * (width + 1) + x,
+              a = i - width - 2;
+            idx.push(a, a + 1, i, i, i - 1, a);
+          }
+      }
       function bake() {
         const g = new T.BufferGeometry();
         g.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
@@ -133,7 +148,7 @@ const Prologue04 = (() => {
         parent.add(mesh);
         return mesh;
       }
-      return { block, ovoid, line, tri, bake };
+      return { block, ovoid, line, tri, cloth, bake };
     }
     const room = node(scene);
     // Marker strokes, authored rather than installed fonts. A little uneven
@@ -252,7 +267,7 @@ const Prologue04 = (() => {
     hardware.block([0.044, 3.94, 1.086], [0.037, 0.076, 0.063], iron);
     hardware.block([0.083, 3.94, 1.071], [0.071, 0.064, 0.014], edge);
     hardware.block([0.115, 3.94, 1.088], [0.01, 0.065, 0.044], iron);
-    hardware.bake();
+    furnish(T, U, hardware, photograph);
     const prop = node(room, 0.09, 3.94, 1.12),
       flash = shapes(prop);
     flash.line([0, 0, -0.107], [0, 0, 0.072], 0.02, 0.02, rubber);
@@ -766,6 +781,7 @@ const Prologue04 = (() => {
       `,
       );
     }
+    let visitor = watcher(T, shapes, scene, U);
     let roomReleased = false,
       timberReleased = false;
     const sharedMat = new Set([mat]);
@@ -781,6 +797,8 @@ const Prologue04 = (() => {
       roomReleased = true;
       releaseCanvases(inscriptionCanvas);
       inscriptionMap?.dispose();
+      photograph.dispose();
+      photograph = null;
       inscriptionMap = null;
       releaseGroup(room);
       releaseGroup(lodge);
@@ -790,8 +808,14 @@ const Prologue04 = (() => {
       timberReleased = true;
       releaseGroup(timber);
     }
+    function releaseVisitor() {
+      if (!visitor) return;
+      releaseGroup(visitor.coat);
+      visitor = null;
+    }
     function update(w) {
       const y = w?.player?.y || 0;
+      visitor?.update(w, ground);
       if (!roomReleased) {
         room.visible = y < 41;
         lodge.visible =
@@ -809,6 +833,7 @@ const Prologue04 = (() => {
     }
     [sphere, lowPoly, box, pipe].forEach((g) => g.dispose());
     function dispose() {
+      releaseVisitor();
       releaseRoom();
       releaseTimber();
       mat.dispose();
@@ -819,6 +844,7 @@ const Prologue04 = (() => {
       releaseCanvas,
       releaseRoom,
       releaseTimber,
+      releaseVisitor,
       dispose,
     };
   }

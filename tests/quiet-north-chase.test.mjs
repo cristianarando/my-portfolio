@@ -104,6 +104,21 @@ test("The optional call is recalled only if its brake was actually heard", () =>
     assert.equal(w.line.hunt.y, Chase.carriage(QN, Chase.duration).y);
   }
 });
+test("An immediate sprint still gets a pursuing cry before the avalanche warning", () => {
+  for (const hz of [30, 60, 120]) {
+    const { w, events } = race(hz);
+    assert(w.line.swept && !w.fall);
+    const warning = events.indexOf("fault");
+    const intake = events.indexOf("airIntake");
+    const cry = events.indexOf("passengerCry");
+    assert(intake >= 0 && intake < cry && cry < warning);
+    assert(events.slice(0, cry).filter((k) => k === "talon").length >= 4);
+    assert.equal(events.includes("passengerLand"), false, "skipped the car");
+    const after = events.slice(events.indexOf("cornice") + 1);
+    for (const key of ["talon", "airIntake", "passengerCry"])
+      assert.equal(after.includes(key), false);
+  }
+});
 test("A sprint under cover clears both waves after a 1.5 second reaction window", () => {
   for (const hz of [30, 60, 120]) {
     const { w, events, roof } = race(hz, { delay: 1.5 });

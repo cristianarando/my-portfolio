@@ -1,3 +1,4 @@
+import { thresholdBlood } from "./threshold-blood.js";
 import { QN } from "./world.js";
 import { Body04 } from "./body.js";
 import { borealLodge } from "./lodge.js";
@@ -47,6 +48,7 @@ function transitHall(T, scene, U, cast) {
     spillCount: { value: 0 },
     spills: { value: Array.from({ length: 12 }, () => new T.Vector4()) },
     otherWalk: { value: new T.Vector2(0, -1) },
+    windowTime: { value: -1 },
     slate: U.slate,
     bark: U.bark,
     t: U.tm,
@@ -55,6 +57,10 @@ function transitHall(T, scene, U, cast) {
     bd: { value: dir },
     blackout: { value: V() },
     breaker: { value: V() },
+    returnLamp: { value: new T.Vector4(0, 0, 0, 0) },
+    lastPlate: { value: 0 },
+    droppedGun: { value: new T.Vector4() },
+    droppedHeight: { value: 0 },
     blockers: { value: [V(), V(), V()] },
     prints: { value: [V(), V(), V(), V()] },
     dread: { value: 0 },
@@ -431,6 +437,15 @@ function transitHall(T, scene, U, cast) {
   }
   const outer = batch("Transit • porticos", clothMat);
   outer.userData.noShadow = true;
+  outer.layers.enable(2);
+  // Once outside, stop submitting the entire lobby through a bounding
+  // sphere that reaches well beyond the walls. Leave the ice reflection
+  // and the camera inside the hotel independent of this visibility test.
+  outer.geometry.computeBoundingBox();
+  const lodgeBounds = outer.geometry.boundingBox
+    .clone()
+    .translate(root.position)
+    .expandByScalar(1.5);
   // A single indexed batch for the ground, threshold, stone dust and carpet.
   box(black, 0, 11, 0.001, 8.25, 22, 0.002);
   for (let j = 0; j < 33; j++)
@@ -574,6 +589,23 @@ function transitHall(T, scene, U, cast) {
     }
   }
   box(ash, 0, 11, 9.16, 8.3, 22, 0.32);
+  // Walnut console below the last sconce. Its top is the landing plane
+  // for the pistol and its footprint is part of the hotel collision map.
+  box(wood, -2.84, 17.51, 0.819, 1.34, 0.68, 0.082);
+  box(brass, -2.84, 17.51, 0.806, 1.344, 0.685, 0.012);
+  box(dark, -2.84, 17.51, 0.697, 1.241, 0.578, 0.171);
+  for (const i of [-1, 1]) {
+    const x = -2.84 + 0.304 * i;
+    box(wood, x, 17.807, 0.697, 0.582, 0.024, 0.129);
+    bar(brass, [x, 17.82, 0.697], [x, 17.873, 0.697], 0.021, 0.029);
+    for (const j of [-1, 1]) {
+      const leg = -2.84 + i * 0.573,
+        y = 17.51 + 0.238 * j;
+      bar(wood, [leg, y, 0.018], [leg, y, 0.66], 0.034, 0.057, 10);
+      for (const z of [0.053, 0.492, 0.582])
+        bar(brass, [leg, y, z], [leg, y, z + 0.026], z < 0.1 ? 0.042 : 0.059);
+    }
+  }
   batch("Transit • lobby and balconies");
   const pendants = [];
   for (let y of [2.2, 6.6, 11, 15.4, 19.8]) {
@@ -751,6 +783,12 @@ function transitHall(T, scene, U, cast) {
   }
   const grille = batch("Transit • portcullis");
   grille.position.y = 20.61;
+  const spray = thresholdBlood(
+    T,
+    root,
+    uniforms.lastPlate,
+    uniforms.returnLamp,
+  );
   const tumblers = Array.from({ length: 3 }, (_, i) => {
     bar(patina, [0, 0, 0], [0, 0.127, 0], 0.008, 0.007, 12);
     for (const y of [0.084, 0.094, 0.129])
@@ -810,6 +848,9 @@ function transitHall(T, scene, U, cast) {
     return g;
   }
   const hint = glow(1.34, 4.52, 1.14, 0xffd296, 0.72, 0.54);
+  for (const side of [-1, 1]) {
+    glow(side * 3.82, -10.04, 1.82, 0xffad55, 3.9, 0.56);
+  }
   const optic = glow(0, 20.22, 4.82, 0xffb25a, 4.77, 0.23);
   const ctx = {
     T,
@@ -1061,9 +1102,16 @@ function transitHall(T, scene, U, cast) {
         y = p.y,
         h = w.hall,
         t = w.time;
-      root.visible = y > 79 && y < 299;
+      root.visible =
+        y > 79 &&
+        y < 299 &&
+        (!h.crushed ||
+          !frustum ||
+          y < 214 ||
+          frustum.intersectsBox(lodgeBounds));
       if (!root.visible) return;
       root.position.z = QN.hallZ;
+      uniforms.windowTime.value = h.windowAt == null ? -1 : w.time - h.windowAt;
       uniforms.mains.value = h.breaker || 0;
       const south =
         h.leaves ??
@@ -1126,7 +1174,14 @@ function transitHall(T, scene, U, cast) {
       for (let i = 0; i < glows.length; i++) {
         const g = glows[i];
         const k = Math.abs(g.position.x) < 4.29 ? 0 : g.position.x < 0 ? 1 : 2;
-        g.visible = k === 0 ? near : k === 1 ? showWest : showEast;
+        g.visible =
+          g.position.y < 0
+            ? y < 191
+            : k === 0
+              ? near
+              : k === 1
+                ? showWest
+                : showEast;
         if (g.visible)
           g.material.opacity =
             g.userData.alpha *
@@ -1180,6 +1235,15 @@ function transitHall(T, scene, U, cast) {
       minute.rotation.y = (-minutes * tau) / 3;
       hour.rotation.y = 0.524 * (1 - minutes / 3);
       grille.position.z = 3.22 * h.gate;
+      uniforms.lastPlate.value = h.returning?.exitTime ?? 0;
+      spray.visible = near && uniforms.lastPlate.value > 10.459 && y < 219;
+      if (h.returning) {
+        uniforms.blockers.value[0].set(h.returning.x, h.returning.y, 1);
+        if (body.discard && h.returning.exitTime > 7.21) {
+          uniforms.droppedGun.value.copy(body.discard);
+          uniforms.droppedHeight.value = body.discardZ;
+        }
+      } else uniforms.returnLamp.value.w = 0;
       for (let i = 0; i < 3; i++) {
         const key = tumblers[i],
           u = h.turnTime - 1.02 * i;
@@ -1212,7 +1276,7 @@ function transitHall(T, scene, U, cast) {
         showEast,
       );
       for (let i = 0; i < 2; i++) {
-        const f = h.guards[i].feet;
+        const f = ((i === 0 && h.returning) || h.guards[i]).feet;
         if (f)
           for (let side = 0; side < 2; side++)
             uniforms.prints.value[2 * i + side].fromArray(f, side * 3);

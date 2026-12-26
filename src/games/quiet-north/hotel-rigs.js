@@ -132,9 +132,117 @@ export function guestRig(T, record) {
       ramp(g.death, 0, landing) - 0.085 * sin(32 * kick) * Math.exp(-13 * kick);
     flinch = g.hit * g.hit * (g.attack >= g.wind ? 0.28 : 1);
     lean = (g.side || 1) * flinch;
-    if (g.i === 0) photographer(g, gap, insert);
+    if (g.exitTime != null) lastPlate(g);
+    else if (g.i === 0) photographer(g, gap, insert);
     else if (g.i === 1) pianist(g, gap, insert);
     else well(g, gap, insert);
+  }
+  // The man from reception still holds the flash pan in his right hand.
+  // During the struggle solve his left sleeve back from the actual slide.
+  function lastPlate(g) {
+    const F = (a, b) => ramp(t, a, b);
+    const strain = F(5.15, 5.42) - F(5.67, 6.11);
+    const wrench = F(6.16, 6.41) - F(6.51, 6.83);
+    const fling = F(6.54, 6.957) - F(7.123, 7.99);
+    const pounce = F(8.341, 10.378) - F(10.51, 10.733);
+    const impact = F(10.433, 10.744);
+    const shudder =
+      (F(10.73, 10.89) - F(10.97, 11.32)) * 0.109 +
+      (F(11.59, 11.9) - F(11.94, 12.51)) * 0.051;
+    const bank =
+      0.135 +
+      0.146 * strain -
+      0.147 * wrench +
+      0.118 * fling +
+      0.279 * pounce +
+      1.385 * impact -
+      shudder;
+    const bend =
+      0.042 * stride * abs(sin(v)) +
+      0.04 +
+      0.043 * strain +
+      0.11 * pounce +
+      0.807 * impact;
+    joint(0, 0, 0, 0.082 * stride * cos(v), 0.027 * sin(v) * stride, 0, -bend);
+    joint(
+      1,
+      bank,
+      0.021 * cos(t * 2.53) + 0.131 * fling - 0.146 * impact,
+      -0.19 * strain + 0.191 * wrench + 0.436 * fling + 0.136 * impact,
+    );
+    joint(
+      2,
+      -0.087 -
+        0.069 * sin(3.69 * t) +
+        0.204 * strain -
+        0.231 * pounce +
+        0.155 * impact,
+      -0.14 - 0.17 * strain - 0.125 * wrench + 0.678 * impact,
+      -0.17 * fling - 0.36 * impact,
+    );
+    joint(
+      3,
+      -0.091 * stride - 0.29 * pounce + 0.211 * impact,
+      0.127 * fling,
+      0,
+    );
+    for (let i = 0; i < 2; i++) {
+      step(g, 0.5 * i, 0.583, 0.64);
+      const side = 2 * i - 1;
+      reach(
+        4 + i * 3,
+        side * (0.174 + 0.102 * pounce + 0.091 * impact),
+        gait.slide - 0.061 * side + 0.056 + 0.85 * impact,
+        0.096 + 0.139 * gait.lift + 0.037 * impact,
+        side * 0.641,
+        -1,
+        -0.5 * impact,
+        gait.roll * 0.68 - 0.945 * impact,
+        0.174 * impact,
+        0.137 * side,
+      );
+    }
+    // Take the weight on the edge of the dish when the arm hits the floor.
+    const spill = F(10.465, 10.85),
+      rattle = F(10.85, 10.933) - F(10.933, 11.064);
+    reach(
+      10,
+      -0.472 - 0.064 * strain - 0.029 * stride * cos(v) - 0.163 * spill,
+      -0.405 - 0.078 * stride * cos(v) + 0.064 * wrench - 0.449 * spill,
+      1.438 +
+        0.039 * cos(t * 3.08) * (1 - spill) -
+        0.189 * strain -
+        0.204 * fling -
+        0.278 * pounce -
+        1.263 * spill +
+        0.055 * rattle,
+      -1,
+      0.29,
+      -1,
+      0.063 - 0.119 * strain + 0.212 * spill,
+      -0.15 - 0.192 * fling - 1.421 * spill + 0.249 * rattle,
+      0.091 + 0.213 * strain + 0.12 * spill,
+    );
+    if (g.grab) {
+      const p = g.grab;
+      reach(13, p.x, p.y, p.z, 0.93, 0.13, -0.84);
+      // The close-up's articulated palm takes the place of the distant one.
+      M[15].makeScale(0, 0, 0).setPosition(foot);
+    } else {
+      reach(
+        13,
+        0.384 + 0.378 * fling - 0.291 * pounce - 0.144 * impact,
+        -0.328 - 0.188 * fling - 0.75 * pounce - 0.863 * impact,
+        1.103 + 0.316 * fling + 0.182 * pounce - 0.994 * impact + shudder,
+        0.95,
+        0.31,
+        -0.731,
+        -0.59 - 0.594 * pounce - 0.919 * impact,
+        0.035 + 0.341 * impact,
+        -0.752 + 0.902 * pounce + 0.68 * impact,
+      );
+    }
+    M[16].makeScale(0, 0, 0).setPosition(0, 0, 0.3);
   }
   function photographer(g, gap, insert) {
     const click = ramp(insert, 1.91, 2.34) * (1 - ramp(insert, 2.366, 2.79));

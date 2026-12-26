@@ -28,6 +28,7 @@ function start(w, q, byShed = false) {
     speed: 0,
     next: 1.04,
     call: 2.35,
+    cried: false,
     stride: 0,
     yaw: byShed ? 0 : -0.19,
   };
@@ -78,16 +79,19 @@ function advance(w, q, dt) {
   r.x += dx;
   const angle = -atan2(p.x - r.x, max(0.6, p.y - r.y));
   r.yaw = mix(r.yaw, angle, 1 - Math.exp(-dt * 5.3));
-  const point = [r.x, r.y, q.ground(r.x, r.y) + 0.43];
+  const floor = q.ground(r.x, r.y);
   if (r.travel >= r.next) {
-    w.fx("talon", point);
+    w.fx("talon", [r.x + (r.stride % 2 ? -0.43 : 0.43), r.y, floor + 0.06]);
     r.next += r.stride++ % 2 ? 0.97 : 1.43;
   }
+  const close = hypot(p.x - r.x, distance);
   if (r.age >= r.call) {
-    w.fx(distance < 5.3 ? "passengerCry" : "airIntake", point);
+    // Even a flawless sprint should hear the first full-throated lunge.
+    const cry = close < 5.3 || (!stationed && !r.cried && r.age > 5);
+    if (cry) r.cried = true;
+    w.fx(cry ? "passengerCry" : "airIntake", [r.x, r.y, floor + 1.31]);
     r.call += stationed ? 5.39 : 3.69 + 0.47 * sin(r.travel);
   }
-  const close = hypot(p.x - r.x, distance);
   if (!assist && p.y < 338 && (close < 2.12 || distance < 0.78)) {
     w.fx("snatch");
     w.caption("caught", 1.22);

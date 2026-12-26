@@ -1,3 +1,4 @@
+import { voice } from "./resident-voice.js";
 import { QN } from "./world.js";
 import { BorealCut } from "./cuts.js";
 import { NorthPower } from "./power.js";
@@ -57,6 +58,10 @@ const NightShift = (() => {
       flight,
       recover,
       round: 0,
+      cries: 0,
+      nextPain: 0,
+      nextPrime: 0,
+      nextBreath: 0,
       injuries: [],
       rupture: 0,
       rear: 0,
@@ -98,6 +103,9 @@ const NightShift = (() => {
       returnDoor: 0,
       curtain: 0,
       picked: false,
+      disarmed: false,
+      returning: null,
+      crushed: false,
       age: 0,
       gate: 0,
       raise: 0,
@@ -204,7 +212,10 @@ const NightShift = (() => {
       }
       h.unlocked = true;
       h.turnTime = 3.2;
-      w.fx("lockSlide", origin(0, 20.41, 1.39));
+      disarm(w);
+      w.fx("wrench");
+      w.say("disarmed");
+      w.fx("bolt2", origin(0, 20.41, 1.39));
       return;
     }
     if (a === "breaker") {
@@ -276,8 +287,17 @@ const NightShift = (() => {
     h.power = true;
     h.breaker = 0.001;
     w.fx("switchgear", origin(lift.x, lift.y, lift.z));
-    w.fx("winch", origin(-12.3, 15.4, 1.48));
+    w.fx("haul", origin(-12.3, 15.4, 1.48));
     h.calm = 0;
+  }
+  // Keep the desk empty. Picking the weapon up and still having it are
+  // separate facts once the Photographer takes it.
+  function disarm(w) {
+    const h = w.hall;
+    if (h.disarmed) return;
+    h.disarmed = true;
+    h.raise = h.ads = h.reload = h.flash = h.kick = h.heat = 0;
+    h.mag = h.spare = 0;
   }
   function ready(w) {
     if (w.reel || w.player.loft) return false;
@@ -285,6 +305,7 @@ const NightShift = (() => {
       y = w.player.y;
     return (
       h.picked &&
+      !h.disarmed &&
       h.raise > 0.81 &&
       y >= 190.32 &&
       y <= 211.74 &&
@@ -313,7 +334,7 @@ const NightShift = (() => {
     g.alert = 0.001;
     const pos = point(g);
     w.fx("strike13", pos);
-    w.fx(["unfold", "organ", "ward"][g.i], pos);
+    voice(w, g, "Wake");
     w.hall.pulse = 1;
   }
   function pool(h, x, y, z, time, size) {
@@ -332,7 +353,7 @@ const NightShift = (() => {
     const delay = [0.705, 0.455, 0.807][g.i];
     g.collapse = g.ambush = 0;
     pool(h, g.x, g.y, 0.012, w.time + delay, [0.72, 0.86, 0.99][g.i]);
-    w.fx("unravel", point(g));
+    voice(w, g, "Death");
     w.after(delay, () => {
       if (w.hall === h)
         w.fx(
@@ -355,7 +376,7 @@ const NightShift = (() => {
       });
     }
     if (h.kills === 3) {
-      w.fx("winch", origin(4.15, 6.6, 1.73));
+      w.fx("haul", origin(4.15, 6.6, 1.73));
       w.after(1.56, () => {
         if (!h.unlocked && !w.reel) w.say("threeKeys");
       });
@@ -607,8 +628,8 @@ const NightShift = (() => {
           g.dodge = 0;
         }
         g.flank *= -1;
-        w.fx(["breach", "bellow", "hinge"][g.i], point(g));
-      }
+        voice(w, g, "Rage");
+      } else if (g.hp > 0 && (!g.attack || interrupt)) voice(w, g, "Pain");
       h.hit = 0.153;
       h.crit = crit;
       w.fx(crit ? "brassHit" : "coat", origin(...pos));
@@ -735,10 +756,12 @@ const NightShift = (() => {
         cancelMove(g, w.assist ? 1.03 : 0.58);
         g.immune = w.assist ? 7.34 : 8.97;
         w.fx("burn", point(g));
+        voice(w, g, "Pain");
       }
     } else g.bleach = max(0, g.bleach - 2 * dt);
     if (g.stagger > 0.001) return;
     if (act(w, g, dt, x, y, d, front, line)) return;
+    if (g.alert > 1.47 && w.time >= g.nextBreath) voice(w, g, "Breath");
     if (abs(x) < 1.5 && (y < 0.9 || y > 20.5)) y = max(0.97, min(20.2, y));
     if (
       g.think <= 0 ||
@@ -855,7 +878,10 @@ const NightShift = (() => {
     if (p.y < 168 || p.y > 229) return;
     if (p.y > 171 && !h.heard) {
       h.heard = true;
-      const ring = origin(0, 0, 7);
+      // The reply comes from the lit west bay. A figure reaches the
+      // curtain on the second knock, even if the player chose the rhythm.
+      const ring = origin(-9.396, -3.91, 6.35);
+      h.windowAt = w.time + (w.knockDelay || 0.82);
       w.fx("tock", ring);
       w.after(w.knockDelay || 0.82, () => w.fx("tock", ring));
       w.after((w.knockDelay || 0.82) + 0.32, () =>
@@ -901,7 +927,11 @@ const NightShift = (() => {
     h.raise = sat(
       h.raise +
         dt *
-          (inside && h.picked && !h.unlocked && w.time - h.started > 0.445
+          (inside &&
+          h.picked &&
+          !h.disarmed &&
+          !h.unlocked &&
+          w.time - h.started > 0.445
             ? 2.83
             : -2.26),
     );
@@ -930,12 +960,11 @@ const NightShift = (() => {
       }
     }
     if (h.cycle) h.cycle += dt;
-    if (h.unlocked) {
+    if (h.unlocked && !h.crushed) {
       const prev = h.clearTime;
       h.clearTime += dt;
       h.gate = smooth((h.clearTime - 1.13) / 3.1);
-      if (prev < 1.13 && h.clearTime >= 1.13)
-        w.fx("winch", origin(0, 20.63, 1));
+      if (prev < 1.13 && h.clearTime >= 1.13) w.fx("haul", origin(0, 20.63, 1));
       // Prints only form once the player has a sightline to the gate.
       if (
         !h.heelStart &&
@@ -1125,8 +1154,11 @@ const NightShift = (() => {
     clear,
     trace,
     create,
+    // This is a performer, outside the combat roster and its key counter.
+    returnGuest: () => ({ ...spawn(0), active: true, alert: 6, yaw: 0 }),
     action,
     use,
+    disarm,
     ready,
     shoot,
     reload,
