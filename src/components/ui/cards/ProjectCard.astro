@@ -8,7 +8,6 @@ import { loadProjectImage } from "../../../utils/project-image";
 
 interface Props {
   project: Project;
-  tabletRow?: boolean;
   loading?: "lazy" | "eager";
   showFeaturedBadge?: boolean;
   class?: string;
@@ -19,7 +18,6 @@ interface Props {
 const {
   headingLevel: Heading = "h3",
   project,
-  tabletRow = false,
   loading = "lazy",
   showFeaturedBadge = false,
   class: className,
@@ -51,9 +49,8 @@ const actions = [
 
 const isExternal = project.image.startsWith("http");
 const fullScreenshot = project.imageFit === "contain";
-const imageSizes = tabletRow
-  ? "(min-width: 1200px) 360px, (min-width: 720px) 29vw, calc(100vw - 32px)"
-  : "(min-width: 1200px) 360px, (min-width: 768px) calc((100vw - 78px) / 2), calc(100vw - 32px)";
+const imageSizes =
+  "(min-width: 75rem) 360px, (min-width: 37.5rem) 29vw, calc(100vw - 32px)";
 ---
 
 <article
@@ -61,7 +58,6 @@ const imageSizes = tabletRow
   data-tilt="true"
   class:list={[
     "project-card card card-compact bg-base-200 border border-base-content/10 overflow-hidden hover:border-base-content/30 hover:shadow-[0_18px_38px_-12px_rgba(0,0,0,0.4)] transition-all duration-300 flex flex-col h-full group/card relative",
-    tabletRow && "project-tablet-row",
     className,
   ]}
   {...rest}
@@ -137,7 +133,7 @@ const imageSizes = tabletRow
   </figure>
   <div class="project-body card-body flex-1 flex flex-col justify-between p-5 transition-all relative z-10">
     <div class="project-summary min-w-0 space-y-3">
-      <div class="flex flex-wrap items-center gap-2">
+      <div class="project-heading flex flex-wrap items-center gap-2">
         <Heading
           class="card-title text-sm md:text-base hover:text-primary transition-colors project-title"
           transition:name={`project-title-${project.id}`}
@@ -226,26 +222,40 @@ const imageSizes = tabletRow
     }
   }
 
-  @media (45rem <= width < 75rem) {
-    .project-tablet-row {
+  @media (37.5rem <= width < 75rem) {
+    .card-compact {
       display: grid;
       grid-template-columns: 31% minmax(0, 1fr);
       gap: 3px;
     }
 
-    .project-tablet-row .project-figure {
+    .card-compact .project-figure {
       height: 100%;
       min-height: 156px;
       aspect-ratio: auto;
     }
 
-    .project-tablet-row .project-figure img {
+    .card-compact .project-figure img {
       position: absolute;
       inset: 0;
     }
 
-    .project-tablet-row .project-body {
+    .card-compact .project-body {
       padding: 14px;
+    }
+
+    .card-compact .project-figure :global(.featured-badge) {
+      display: none;
+    }
+
+    .card-compact .project-heading {
+      flex-wrap: nowrap;
+      align-items: flex-start;
+      justify-content: space-between;
+    }
+
+    .card-compact :global(.body-featured-badge) {
+      display: inline-flex;
     }
   }
 </style>

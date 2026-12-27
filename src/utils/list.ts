@@ -188,14 +188,18 @@ export function paginateItems<T>(
 // Keep server-rendered catalogs and client-side view changes in sync.
 export const catalogPageClass =
   "w-full max-w-6xl mx-auto px-4 md:px-8 pt-4 catalog:pt-12 pb-16 md:pb-24 flex flex-col gap-4.5 catalog:gap-8 min-h-screen";
-export const catalogGridClass =
-  "grid grid-cols-1 md:grid-cols-2 catalog:grid-cols-3 gap-3.5 catalog:gap-6 catalog:min-h-75";
+const catalogGrid =
+  "grid grid-cols-1 catalog:grid-cols-3 gap-3.5 catalog:gap-6 catalog:min-h-75";
+export const catalogGridClass = {
+  blog: `${catalogGrid} md:grid-cols-2`,
+  project: catalogGrid,
+};
 
 /** Shared CSS class sets for BlogManager and ProjectsManager grid/list views. */
 export function getListViewClasses(prefix: "blog" | "project") {
   const isProject = prefix === "project";
   return {
-    gridContainerClass: catalogGridClass,
+    gridContainerClass: catalogGridClass[prefix],
     listContainerClass: "flex flex-col gap-3",
     gridCardClass: isProject
       ? "project-card card card-compact bg-base-200/90 md:bg-base-200/55 md:backdrop-blur-md border border-base-content/10 overflow-hidden hover:border-base-content/30 transition-all duration-300 flex flex-col h-full"

@@ -493,6 +493,9 @@ test("pure list helpers filter, sort, paginate, and flag inverted custom date ra
   assert.ok(blogClasses.gridCardClass.includes("blog-card"));
   const projectClasses = getListViewClasses("project");
   assert.ok(projectClasses.gridCardClass.includes("project-card"));
+  assert.match(blogClasses.gridContainerClass, /\bmd:grid-cols-2\b/);
+  assert.doesNotMatch(projectClasses.gridContainerClass, /\bmd:grid-cols-2\b/);
+  assert.match(projectClasses.gridContainerClass, /\bcatalog:grid-cols-3\b/);
 });
 
 test("InsideLink remains decoupled while SITE.links, footer translations, and project catalog stay aligned", async () => {
