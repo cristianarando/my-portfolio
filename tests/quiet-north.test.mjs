@@ -229,7 +229,7 @@ test("Both floors, three encounters, equipment, cover and exit remain reachable 
       }
       {
         const { w, p, h, go, at, events, spoken } = level(false);
-        Object.assign(h, { power: true, age: 32, heard: true, register: true });
+        Object.assign(h, { power: true, age: 32, heard: true });
         at(7.525, 7.22, -1.79, -0.325);
         go(0.44); // directory conceals the wire
         at(5.157, 6.61, 1.27, 0);
@@ -257,8 +257,9 @@ test("Both floors, three encounters, equipment, cover and exit remain reachable 
         assert(w.hall.phoneNoticed);
       }
       {
-        const { w, p, h, go, at, events, spoken } = level(false);
+        const { h, go, at, events, spoken } = level(false);
         const rings = () => events.filter(([name]) => name === "concierge");
+        h.heard = true; // The player has already passed the window on the shore.
         at(0, 2.8, 0, 0.2);
         go(2.44);
         assert.equal(rings().length, 1);
@@ -272,7 +273,12 @@ test("Both floors, three encounters, equipment, cover and exit remain reachable 
         at(1.883, 3.89, 0.105, -0.68);
         go(2.02);
         assert.equal(rings().length, 2);
-        assert(spoken.includes("ledger"));
+        at(1.883, 3.89, -1.1, 0);
+        go(0.4);
+        at(1.883, 3.89, 0.105, -0.68);
+        go(1.1);
+        // Looking at the signatures twice leaves the entrance line alone.
+        assert.deepEqual(spoken, ["reception"]);
         assert.equal(
           h.guards.some((g) => g.active),
           false,

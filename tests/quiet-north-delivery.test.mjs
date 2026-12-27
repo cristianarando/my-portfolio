@@ -423,7 +423,7 @@ test("The web films match the shot duration, are 1080p at 30 fps and have no aud
   assert.ok(bytes <= 73_977_840, "film exports exceed the web media budget");
 });
 
-test("English copy keeps controls accurate, Arando continuity coherent, and public-domain-inspired excerpts", () => {
+test("English copy keeps controls accurate and includes excerpts inspired by public domain works", () => {
   assert.notEqual(
     english.words.back,
     english.words.exit,
@@ -436,7 +436,6 @@ test("English copy keeps controls accurate, Arando continuity coherent, and publ
   assert.match(english.lines.outOfIce, /get out of there/i);
   assert.match(english.lines.trailEnd, /end of the trail/i);
   assert.ok(english.lines.outsideSeen.trim());
-  assert.match(english.lines.ledger, /C\. Arando/);
 
   const books = JSON.parse(
     readFileSync(new URL("data/books.json", base), "utf8"),

@@ -35,7 +35,6 @@ function lobby(settings = {}) {
     answered: true,
     picked: true,
     sealed: true,
-    register: true,
     fade: 1,
     raise: 1,
     started: 0,

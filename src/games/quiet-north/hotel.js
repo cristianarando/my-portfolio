@@ -1064,19 +1064,6 @@ const NightShift = (() => {
       h.chime = w.time;
       w.fx("concierge", origin(2.792, 4.554, 1.131));
     }
-    if (
-      !h.register &&
-      h.age > 3.45 &&
-      hypot(x - 1.94, y - 4.77) < 1.55 &&
-      p.faces(QN.hallX + 1.94, 194.77, 0.941) &&
-      p.pitch < -0.23
-    ) {
-      h.read = (h.read || 0) + dt;
-      if (h.read > 0.65) {
-        h.register = true;
-        w.say("ledger");
-      }
-    } else h.read = 0;
     if (h.power && x > 4.21 && y < 12.36 && !h.phoneRang) {
       h.phoneRang = true;
       w.fx("lineRings", origin(6.38, 6.95, 1.2));

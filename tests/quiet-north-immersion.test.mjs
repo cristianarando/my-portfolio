@@ -89,7 +89,7 @@ test("All monologues have a timed voice take, the decorations stay silent", () =
     assert.ok(durations.has(key), key);
     assert.ok(timing[key] * 1000 >= durations.get(key)[1], key);
   }
-  for (const key of ["glassEyes", "turned", "lakePhoto", "escape"]) {
+  for (const key of ["glassEyes", "turned", "lakePhoto", "escape", "ledger"]) {
     assert.equal(durations.has(key), false);
     assert.equal(key in copy.lines, false);
   }

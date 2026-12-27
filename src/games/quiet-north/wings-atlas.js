@@ -105,8 +105,9 @@ export function createWingsAtlas(
       for (let i = 0; i < 3; i++) {
         pen.font = "21px Georgia";
         pen.fillText(["I", "II", "III"][i], 74, 116 + i * 43);
+        pen.font = '25px "Segoe Script", "Apple Chancery", Georgia, serif';
+        pen.fillText("Cristian Arando", 220, 116 + i * 43, 213);
         pen.font = "italic 23px Georgia";
-        pen.fillText("C. Arando", 186, 117 + i * 43);
         pen.fillText("00.13", 407, 117 + i * 43);
       }
     } else {
