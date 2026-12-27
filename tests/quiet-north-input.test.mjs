@@ -3,6 +3,7 @@ import { registerHooks } from "node:module";
 import { test } from "node:test";
 import { JSDOM } from "jsdom";
 import { QN } from "../src/games/quiet-north/world.js";
+import { mixDefaults } from "../src/games/quiet-north/mix.js";
 import copy from "../src/games/quiet-north/locales/en.json" with { type: "json" };
 
 test("Data saving disables movies and preserves the saved preset and muted voice", async (t) => {
@@ -16,7 +17,7 @@ test("Data saving disables movies and preserves the saved preset and muted voice
        <input type="checkbox" name="reduced" />
        <input type="checkbox" name="flashes" />
        <input type="checkbox" name="assist" />
-       <input type="range" min="0" max="1" step="0.01" value="0.9" name="voice" /><span></span>
+       <input type="range" min="0" max="1" step="0.01" value="${mixDefaults.voice}" name="voice" /><span></span>
        <div id="live-note"></div><div id="assist-note"></div>
      </div>`,
     { url: "https://example.org/es/quiet-north/" },

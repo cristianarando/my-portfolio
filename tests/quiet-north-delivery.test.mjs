@@ -9,12 +9,25 @@ import {
   projection,
 } from "../src/games/quiet-north/projection.js";
 import { QN } from "../src/games/quiet-north/world.js";
+import { mixDefaults } from "../src/games/quiet-north/mix.js";
 import aftermath from "../src/games/quiet-north/data/aftermath.json" with { type: "json" };
 import timing from "../src/games/quiet-north/data/timing.json" with { type: "json" };
 import english from "../src/games/quiet-north/locales/en.json" with { type: "json" };
 
 const base = new URL("../src/games/quiet-north/", import.meta.url);
 const sortedKeys = (data) => Object.keys(data).sort();
+
+test("A new walk uses the title mix and keeps volume changes local to that walk", () => {
+  const world = new QN.World("en", english);
+  assert.deepEqual(world.volumes, {
+    music: 0.51,
+    ambience: 0.52,
+    fx: 0.68,
+    voice: 0.67,
+  });
+  world.volumes.voice = 0;
+  assert.equal(mixDefaults.voice, 0.67);
+});
 
 test("The game dictionary validates British English copy, dialogue timings, and zero dead keys", () => {
   const localeFiles = readdirSync(new URL("locales/", base)).filter((name) =>
@@ -624,7 +637,7 @@ test("Audio04 handles blocked UI audio, clears the underwater filter on retry an
       line: {},
       hall: { guards: [] },
       bridge: {},
-      volumes: { music: 0.6, fx: 0.68, ambience: 0.52, voice: 0.9 },
+      volumes: { ...mixDefaults },
     };
     audio.update(world);
     const water = filters.find((f) => f.frequency.value === 20000);

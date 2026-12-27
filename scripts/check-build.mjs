@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
 import sharp from "sharp";
 import { SITE } from "../src/config/site.ts";
+import { mixDefaults } from "../src/games/quiet-north/mix.js";
 import { searchEntries as searchProfile } from "../src/utils/search-index.ts";
 import { ui } from "../src/i18n/ui.ts";
 import {
@@ -546,6 +547,14 @@ for (const [route, document] of pages) {
       document.querySelector("#enter")?.textContent.trim(),
       locale.words.enter,
       route,
+    );
+    const sliders = document.querySelectorAll('#settings input[type="range"]');
+    assert.deepEqual(
+      Object.fromEntries(
+        Array.from(sliders, (el) => [el.name, el.valueAsNumber]),
+      ),
+      { sensitivity: 1, ...mixDefaults },
+      `${route}: the menu must start with the game defaults`,
     );
     assert.equal(
       document.querySelectorAll("select, [hreflang], [data-language-switcher]")
