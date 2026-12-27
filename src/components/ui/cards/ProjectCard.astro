@@ -100,7 +100,6 @@ const imageSizes = tabletRow
   </svg>
 
   <figure
-    data-full-screenshot={fullScreenshot || undefined}
     class="project-figure relative h-48 bg-base-300 shrink-0 transition-all overflow-hidden"
     transition:name={`project-image-${project.id}`}
   >
@@ -194,7 +193,9 @@ const imageSizes = tabletRow
 
   @media (width < 75rem) {
     .card-compact .project-figure {
-      height: clamp(104px, 15vw, 142px);
+      width: 100%;
+      height: auto;
+      aspect-ratio: 16 / 9;
     }
 
     .card-compact .project-body {
@@ -225,14 +226,6 @@ const imageSizes = tabletRow
     }
   }
 
-  @media (width < 45rem) {
-    .card-compact .project-figure[data-full-screenshot] {
-      width: 100%;
-      height: auto;
-      aspect-ratio: 16 / 9;
-    }
-  }
-
   @media (45rem <= width < 75rem) {
     .project-tablet-row {
       display: grid;
@@ -243,6 +236,7 @@ const imageSizes = tabletRow
     .project-tablet-row .project-figure {
       height: 100%;
       min-height: 156px;
+      aspect-ratio: auto;
     }
 
     .project-tablet-row .project-figure img {
