@@ -13,8 +13,6 @@ import {
 import { Immersion04 } from "../src/games/quiet-north/immersion.js";
 import { QN } from "../src/games/quiet-north/world.js";
 import { winterPass } from "../src/games/quiet-north/pass.js";
-import { prepareRoomGeometry } from "../src/games/quiet-north/bedroom.js";
-import { wardrobePuma } from "../src/games/quiet-north/puma.js";
 import {
   elevation,
   flight,
@@ -423,15 +421,15 @@ function unpackRoom() {
   return g;
 }
 
-test("The room keeps the cabinet and loses the original baked puma, books and torch", () => {
+test("The packed bedroom keeps the wardrobe clear and omits the interactive book and torch meshes", () => {
   const g = unpackRoom();
   const p = g.attributes.position,
     paint = g.attributes.paint.array;
-  prepareRoomGeometry(g);
-  const indices = g.index.array.subarray(0, g.drawRange.count);
+  const indices = g.index.array;
   assert.equal(indices.length % 3, 0);
-  assert.ok(indices.length < g.index.count);
+  assert.ok(indices.every((i) => i >= 0 && i < p.count));
   const seen = new Set(indices);
+  assert.equal(seen.size, p.count, "unused bedroom vertices");
   let trim = 0;
   for (const i of seen) {
     const x = p.getX(i),
@@ -447,8 +445,10 @@ test("The room keeps the cabinet and loses the original baked puma, books and to
     )
       trim++;
     assert.notEqual(tag, 4, "old torch lens");
-    if (x < 0.74 && y > 3.2 && y < 3.94 && z > 1.24)
-      assert.notEqual(tag, 8, "old tail");
+    if (x > 0.02 && x < 0.8 && y > 2.05 && y < 4.04) {
+      assert.ok(z <= 2.352 || z >= 2.96, "object above the wardrobe");
+      if (z > 1.24) assert.notEqual(tag, 8, "fabric hanging over the doors");
+    }
     assert.ok(
       !(
         x > 3.603 &&
@@ -464,60 +464,7 @@ test("The room keeps the cabinet and loses the original baked puma, books and to
   assert.ok(trim > 0);
 });
 
-test("The decorative puma has a fixed pose with both paws resting on the wardrobe", () => {
-  const holder = new T.Group();
-  const portrait = new T.Texture();
-  let disposed = 0;
-  const puma = wardrobePuma(T, holder, {}, portrait);
-  const [torso, head] = holder.children;
-  for (const part of [torso, head]) {
-    part.geometry.computeBoundingBox();
-    assert.equal(
-      part.geometry.attributes.position.array.every(Number.isFinite),
-      true,
-    );
-    part.geometry.addEventListener("dispose", () => disposed++);
-  }
-  const bounds = new T.Box3().setFromObject(torso);
-  assert.ok(
-    bounds.min.y >= 2.05 &&
-      bounds.max.y <= 4.062 &&
-      bounds.max.y - bounds.min.y > 1.5,
-  );
-  const points = torso.geometry.attributes.position;
-  for (let i = 0; i < points.count; i++) {
-    if (points.getY(i) < 3500) assert.ok(points.getZ(i) >= 2330);
-  }
-  // Each forepaw contacts the lip. Only the tapered tail hangs over it.
-  let near = 0,
-    far = 0,
-    overhang = 0;
-  for (let i = 0; i < points.count; i++) {
-    const x = points.getX(i),
-      y = points.getY(i),
-      z = points.getZ(i);
-    if (z <= 2351 && y < 2_520) {
-      if (x > 550 && y > 2_343) near++;
-      if (x < 540 && y < 2_310) far++;
-    }
-    if (z < 2320) {
-      assert.ok(x > 650 && y > 3500);
-      overhang++;
-    }
-  }
-  assert.ok(near > 10 && far > 10 && overhang > 150);
-  assert.ok(bounds.min.z > 1.72 && bounds.min.z < 1.94);
-  const brow = new T.Box3().setFromObject(head);
-  assert.ok(brow.max.z < 2.96 && brow.min.z > 2.4);
-  assert.equal(puma.update, undefined);
-  assert.ok(Math.abs(head.rotation.z + 0.216) < 1e-6);
-  assert.equal(torso.rotation.z, 0);
-  puma.dispose();
-  assert.equal(holder.children.length, 0);
-  assert.equal(disposed, 2);
-});
-
-test("Looking at the puma and pressing E never triggers a close-up, a sound or a seat", () => {
+test("Looking up at the wardrobe and pressing E never triggers a close-up, a sound or a seat", () => {
   const w = world(),
     sounds = [],
     captions = [],

@@ -587,19 +587,6 @@ export function createWorldMaterial(THREE, U) {
         color+=vec3(1.04,.996,.906)*incidence*response;
       }
 
-      if(tag==2&&p.x<.66&&p.y>2.033&&p.z>1.73&&p.z<2.38){
-        // The paws press on the lip. The tail curves back under itself,
-        // about a hand's width off the front panel.
-        vec2 q=p.yz-vec2(3.605,1.979);
-        float bend=abs(length(q)-.092);
-        float drape=abs(q.x-.092-.226*q.y);
-        float tip=length(q+vec2(.092,0.));
-        float tail=q.y<0.?bend:min(tip,drape);
-        float contact=spot((p.yz-vec2(2.578,2.365))*vec2(2.37,19.))+
-          spot((p.yz-vec2(3.441,2.369))*vec2(3.5,19.));
-        color*=1.-.76*min(1.,contact+.8*exp(-235.*tail*tail));
-      }
-
       // Handle plate and enamel. Work in door space to keep the brushed
       // grain fixed to the leaf while the hinges turn.
       if(abs(objectCoord.x)<.102&&abs(objectCoord.y-4.477)<.427&&objectCoord.z<1.999){

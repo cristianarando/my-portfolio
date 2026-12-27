@@ -1,48 +1,5 @@
 import { torchFalloff } from "./stage-shaders.js";
 
-// The shelf, puma and torch have separate meshes. Remove
-// their baked triangles once instead of discarding pixels in every frame.
-export function prepareRoomGeometry(geometry) {
-  const points = geometry.attributes.position.array;
-  const paint = geometry.attributes.paint.array;
-  const ix = geometry.index.array;
-  function replaced(i) {
-    const x = points[3 * i],
-      y = points[3 * i + 1],
-      z = points[3 * i + 2],
-      tag = paint[4 * i + 3];
-    const book =
-      x > 3.602 &&
-      x < 3.919 &&
-      y > 2.447 &&
-      y < 3.516 &&
-      z > 1.3173 &&
-      z < 1.705;
-    const puma =
-      x <= 0.74 &&
-      y >= 3.2 &&
-      y <= 3.94 &&
-      z >= 1.24 &&
-      (tag === 8 || (z > 2.51 && x > 0.2 && (tag === 0 || tag === 6)));
-    const torch =
-      x > 2.076 &&
-      x < 2.144 &&
-      y > 0.172 &&
-      y < 0.383 &&
-      z > 0.564 &&
-      z < 0.634;
-    return book || puma || torch;
-  }
-  let keep = 0;
-  for (let j = 0; j < ix.length; j += 3) {
-    if (replaced(ix[j]) && replaced(ix[j + 1]) && replaced(ix[j + 2])) continue;
-    ix[keep++] = ix[j];
-    ix[keep++] = ix[j + 1];
-    ix[keep++] = ix[j + 2];
-  }
-  geometry.setDrawRange(0, keep);
-}
-
 // These pieces share the existing room hardware batch. The photograph, glaze
 // and clock get their own surface treatment without adding any draw calls.
 export function furnish(T, U, parts, photograph) {

@@ -12,8 +12,6 @@ import { transitHall } from "./hall.js";
 import { Bridge04 } from "./bridge.js";
 import { BorealLine } from "./funicular.js";
 import { Prologue04 } from "./prologue.js";
-import { prepareRoomGeometry } from "./bedroom.js";
-import { wardrobePuma } from "./puma.js";
 import { Immersion04 } from "./immersion.js";
 import { windowReach } from "./reach.js";
 import { NorthPower } from "./power.js";
@@ -173,17 +171,8 @@ async function loadNorth(
     roomLight.needsUpdate = true;
     const tinyLight3D = new THREE.Data3DTexture(new Uint8Array(4), 1, 1, 1);
     tinyLight3D.needsUpdate = true;
-    const [
-      skyMap,
-      slate,
-      powder,
-      bark,
-      massif,
-      fleece,
-      bough,
-      portrait,
-      photograph,
-    ] = surface;
+    const [skyMap, slate, powder, bark, massif, fleece, bough, photograph] =
+      surface;
     for (const map of [slate, powder, bark, massif]) {
       map.wrapS = THREE.RepeatWrapping;
       if (map !== massif) map.wrapT = THREE.RepeatWrapping;
@@ -322,8 +311,6 @@ async function loadNorth(
     );
 
     const relief = NorthRelief.create(THREE, scene, U, elevations);
-    prepareRoomGeometry(fixed.room.geometry);
-    let puma = wardrobePuma(THREE, fixed.room, U, portrait);
     let books = NorthLibrary.install(THREE, scene, U, torchFalloff, library);
     const doorPivot = new THREE.Group();
     doorPivot.position.set(0, 4.064, 0);
@@ -574,8 +561,6 @@ async function loadNorth(
       if (bedroomReleased) return;
       bedroomReleased = true;
       prologue.releaseRoom?.();
-      puma.dispose();
-      puma = null;
       if (books) {
         books.dispose?.();
         scene.remove(books);

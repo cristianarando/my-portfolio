@@ -10,7 +10,6 @@ import powder from "./assets/powder.webp?url";
 import bark from "./assets/bark.webp?url";
 import massif from "./assets/massif.webp?url";
 import fleece from "./assets/fleece.webp?url";
-import puma from "./assets/puma.webp?url";
 import wetPalm from "./assets/wet-palm.webp?url";
 import frozenPalm from "./assets/frozen-palm.webp?url";
 import photograph from "./assets/print.webp?url";
@@ -24,17 +23,7 @@ export const assets = {
   wetPalm,
   occlusion,
   guests: { mesh, maps: [boreal] },
-  surface: [
-    aurora,
-    slate,
-    powder,
-    bark,
-    massif,
-    fleece,
-    bough,
-    puma,
-    photograph,
-  ],
+  surface: [aurora, slate, powder, bark, massif, fleece, bough, photograph],
 };
 
 // Keep the procedural material if an optional close-up is late or unavailable.

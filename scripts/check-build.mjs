@@ -175,7 +175,6 @@ const assetList = [
   "occlusion.bin",
   "powder.webp",
   "print.webp",
-  "puma.webp",
   "pursuit.m4a",
   "range.bin",
   "room.bin",
