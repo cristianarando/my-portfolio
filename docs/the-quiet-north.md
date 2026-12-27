@@ -63,24 +63,24 @@ For example, `whereTo` starts 10.95 seconds into the ending. The pair `[60463, 2
 
 ## Sound and playback
 
-[Dialogue](../src/games/quiet-north/dialogue.js) streams 66 spoken lines across four banks. The room bank stays available for ten physical reactions and five bedroom effects. A late breath cannot interrupt speech. The [lake cough and kilonova](../src/games/quiet-north/data/aftermath.json) have their own effects bank.
+[Dialogue](../src/games/quiet-north/dialogue.js) streams 65 spoken lines across four banks. The room bank stays available for ten physical reactions and five bedroom effects. A late breath cannot interrupt speech. The [lake cough and kilonova](../src/games/quiet-north/data/aftermath.json) have their own effects bank.
 
 | Bank              | Spoken lines | Loading point                  |
 | ----------------- | -----------: | ------------------------------ |
 | `voice-room.m4a`  |            8 | Start walking                  |
 | `voice-trail.m4a` |           18 | Bedroom exit                   |
-| `voice-hotel.m4a` |           20 | Hotel approach                 |
+| `voice-hotel.m4a` |           19 | Hotel approach                 |
 | `voice-ridge.m4a` |           20 | Third key or mountain approach |
 
-The [default mix](../src/games/quiet-north/mix.js) is 60% music, 52% ambience, 68% effects and 90% voice. The [audio graph](../src/games/quiet-north/audio.js) applies a shared 4/3 gain before compression. Speech briefly lowers the background, with a deeper dip in combat. Adjust individual surfaces and encounters in `mix.js`. Check music, effects, ambience and voice in isolation before listening to the full mix.
+The [default mix](../src/games/quiet-north/mix.js) is 51% music, 52% ambience, 68% effects and 67% voice. Mouse sensitivity starts at 1.00. The menu restores each saved slider independently, including muted channels. The [audio graph](../src/games/quiet-north/audio.js) applies a shared 4/3 gain before compression. Speech briefly lowers the background, with a deeper dip in combat. Adjust individual surfaces and encounters in `mix.js`. Check music, effects, ambience and voice in isolation before listening to the full mix.
 
 [Threat music](../src/games/quiet-north/threat.js) continues from each reveal into live play. [Resident voices](../src/games/quiet-north/resident-voice.js) follow their heads. Impacts stay at the point of contact. The phone foreshadows the brake under the cable car. The Passenger’s pursuit track carries through the handoff until the avalanche.
 
 ## Route and encounter checks
 
-- **Bedroom and bridge.** The life-size black [plush puma](../src/games/quiet-north/puma.js) on the wardrobe and the couple’s photograph are decorative. The seat stays clear. Esc closes a book or the winch without pausing. Check the figure before the winch and during the crossing, continuous snow under the footprints and the hotel foundation from the bridge.
+- **Bedroom and bridge.** The wardrobe top and the seat under the window stay clear. The couple’s photograph is decorative. Esc closes a book or the winch without pausing. Check the figure before the winch and during the crossing, continuous snow under the footprints and the hotel foundation from the bridge.
 - **Lake.** Test the shore route and the [ice rescue](../src/games/quiet-north/ice-rescue.js). The first grip breaks through. The second pulls the walker onto rock. Listen for the cough before his line.
-- **Hôtel Boréal.** Each [resident](../src/games/quiet-north/pursuit.js) commits to a direction before striking. **Assist** gives the player more time and increases damage. It also helps on the bridge, in the lake and during the chase.
+- **Hôtel Boréal.** The guest register shows Cristian Arando in three rows. Looking at the signatures triggers no dialogue or subtitles. Each [resident](../src/games/quiet-north/pursuit.js) commits to a direction before striking. **Assist** gives the player more time and increases damage. It also helps on the bridge, in the lake and during the chase.
 
 | Resident                         | Warning and response                                                                                                                                                                                                                         |
 | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -106,6 +106,6 @@ For a manual pass, start from a non-English homepage. Check the route above with
 
 ## Art, audio and engine notices
 
-The three hotel residents and the Passenger are original designs. The hotel meshes and rigs come from a private Blender project. The Passenger and puma are built in code. Character textures include AI-assisted artwork. The cover, photograph, puma atlas and hand references use OpenAI image generation. Snow, slate and bark maps are procedural. The films are rendered from game scenes.
+The three hotel residents and the Passenger are original designs. The hotel meshes and rigs come from a private Blender project. The Passenger is built in code. Character textures include AI-assisted artwork. The cover, photograph and hand references use OpenAI image generation. Snow, slate and bark maps are procedural. The films are rendered from game scenes.
 
 The game uses AI-assisted book art and effects, original English passages inspired by literary works, and a procedural Web Audio score. OpenAI Sound supplies the protagonist’s voice, effects, ambience, bowed bass and original music. The [Three.js MIT notice](../src/games/quiet-north/data/three-license.txt), [portfolio licence](../LICENSE) and dependency notices apply.
