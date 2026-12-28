@@ -1,19 +1,24 @@
 ---
+interface Props {
+  interactive: boolean;
+}
+
 const { lang } = Astro.locals;
-const home = Astro.url.pathname === `/${lang}/`;
+const { interactive } = Astro.props;
+const Trigger = interactive ? "a" : "span";
+const attributes = interactive
+  ? {
+      href: `/${lang}/quiet-north/`,
+      "data-astro-reload": true,
+      "data-astro-prefetch": "false" as const,
+      "aria-label": "Quasar β · The Quiet North",
+      rel: "nofollow",
+    }
+  : { "aria-hidden": true };
 ---
 
 <!-- Keep the game behind a real same-tab navigation. No game imports or prefetch here. -->
-<a
-  data-quasar-id="beta"
-  data-astro-reload
-  data-astro-prefetch="false"
-  href={home ? `/${lang}/quiet-north/` : undefined}
-  aria-label={home ? "Quasar β · The Quiet North" : undefined}
-  aria-hidden={home ? undefined : "true"}
-  rel={home ? "nofollow" : undefined}
-  class="cosmic-quasar"
->
+<Trigger {...attributes} data-quasar-id="beta" class="cosmic-quasar">
   <!-- Quasar Beta: Distant High-Redshift Micro-Quasar (Lower-right peripheral field, +24deg disk / -66deg jet axis) -->
   <svg
     class="cosmic-quasar-beta"
@@ -247,32 +252,24 @@ const home = Astro.url.pathname === `/${lang}/`;
       </g>
     </g>
   </svg>
-</a>
+</Trigger>
 
 <style>
   /* Deep-Space Active Galactic Nuclei / Quasars */
   .cosmic-quasar {
-    display: none;
     position: fixed;
     top: min(75%, 100% - 10rem);
     right: clamp(0.75rem, 25vw - 17.5rem, 5.5vw);
     width: 3rem;
     height: 3rem;
     border-radius: 50%;
-    pointer-events: none;
     backface-visibility: hidden;
   }
 
-  @media screen and (min-width: 40rem) {
-    .cosmic-quasar:not([href]) {
-      display: block;
-    }
-  }
   @media screen and (min-width: 64rem) and (hover: hover) and (pointer: fine) {
     :global(html[data-quasar-desktop]:not([data-monolith-open="true"]))
       .cosmic-quasar[href] {
       display: block;
-      pointer-events: auto;
       z-index: 29;
       cursor: pointer;
     }

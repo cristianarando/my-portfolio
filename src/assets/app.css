@@ -422,8 +422,16 @@ html.preload {
 
 /* Keep both hidden entrances subtle until the pointer or keyboard reaches them. */
 [data-quasar-id] {
+  display: none;
   --quasar-tint: color-mix(in oklch, var(--color-primary) 35%, #ffffff);
   --quasar-accent: color-mix(in oklch, var(--color-accent) 30%, #ffffff);
+}
+
+@media screen and (min-width: 40rem) {
+  [data-quasar-id][aria-hidden="true"] {
+    display: block;
+    pointer-events: none;
+  }
 }
 
 [data-theme="light"] [data-quasar-id] {

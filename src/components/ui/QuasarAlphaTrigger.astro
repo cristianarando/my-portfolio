@@ -2,16 +2,20 @@
 import { monolithCopy } from "../../i18n/monolith";
 
 interface Props {
-  class?: string;
+  interactive: boolean;
 }
 
-const {
-  class:
-    className = "fixed top-[5.25rem] left-4 lg:left-7 2xl:left-12 w-16 h-16 md:w-24 md:h-24 z-30",
-} = Astro.props;
-
+const { interactive } = Astro.props;
 const { lang } = Astro.locals;
-const m = monolithCopy(lang);
+const Trigger = interactive ? "button" : "span";
+const attributes = interactive
+  ? {
+      type: "button" as const,
+      "data-quasar-trigger": "alpha",
+      "data-sound-custom": true,
+      "aria-label": monolithCopy(lang).enterAria,
+    }
+  : { "aria-hidden": true };
 
 const quasarCompanions = [
   { x: 34, y: 31, r: 0.72 },
@@ -20,13 +24,14 @@ const quasarCompanions = [
 ];
 ---
 
-<button
-  type="button"
-  data-quasar-trigger="alpha"
+<Trigger
+  {...attributes}
   data-quasar-id="alpha"
-  data-sound-custom
-  aria-label={m.enterAria}
-  class={`quasar-alpha-trigger items-center justify-center rounded-full cursor-pointer focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-4 ${className}`}
+  class:list={[
+    "quasar-alpha-trigger fixed top-[5.25rem] left-4 lg:left-7 2xl:left-12 w-16 h-16 md:w-24 md:h-24 items-center justify-center rounded-full",
+    interactive &&
+      "z-30 cursor-pointer focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-4",
+  ]}
 >
   <svg
     class="quasar-alpha-svg w-full h-full overflow-visible"
@@ -274,15 +279,11 @@ const quasarCompanions = [
       </g>
     </g>
   </svg>
-</button>
+</Trigger>
 
 <style>
   :global(html[data-quasar-desktop]) .quasar-alpha-trigger {
     display: flex;
-  }
-
-  .quasar-alpha-trigger {
-    display: none;
   }
 
   :global(html[data-monolith-open="true"]) .quasar-alpha-trigger,

@@ -252,6 +252,39 @@ const isNoindexRoute = (route) =>
   isGameRoute(route) ||
   /^\/[a-z]{2}\/(search|library)\/$/.test(route);
 
+function checkQuasars(route, document) {
+  assert.equal(document.querySelectorAll("[data-quasar-id]").length, 2, route);
+  if (/^\/[a-z]{2}\/$/.test(route)) {
+    assert.ok(document.querySelector("#quasar-desktop-template"), route);
+    assert.ok(
+      document.querySelector(
+        'button[data-quasar-id="alpha"][data-quasar-trigger="alpha"][aria-label]',
+      ),
+      route,
+    );
+    const beta = document.querySelector(
+      'a[data-quasar-id="beta"][data-astro-reload][data-astro-prefetch="false"][rel~="nofollow"]',
+    );
+    assert.equal(beta?.getAttribute("href"), route + "quiet-north/", route);
+    assert.ok(pages.has(route + "quiet-north/"), route);
+    assert.equal(document.querySelectorAll("#world, #reel").length, 0, route);
+  } else {
+    assert.equal(
+      document.querySelector("#quasar-desktop-template, [data-quasar-trigger]"),
+      null,
+      route,
+    );
+    for (const id of ["alpha", "beta"]) {
+      const decoration = document.querySelector(
+        `span[data-quasar-id="${id}"][aria-hidden="true"]`,
+      );
+      assert.ok(decoration?.querySelector("svg"), route);
+      assert.equal(decoration.tabIndex, -1, route);
+      assert.equal(decoration.hasAttribute("href"), false, route);
+    }
+  }
+}
+
 function checkFooter(route, document) {
   const { lang } = document.documentElement;
   const copy = ui[lang];
@@ -604,16 +637,9 @@ for (const [route, document] of pages) {
       0,
       route,
     );
-  } else if (route !== "/404.html") {
-    checkFooter(route, document);
-    if (/^\/[a-z]{2}\/$/.test(route)) {
-      const beta = document.querySelector(
-        'a[data-quasar-id="beta"][data-astro-reload][data-astro-prefetch="false"][rel~="nofollow"]',
-      );
-      assert.equal(beta?.getAttribute("href"), route + "quiet-north/", route);
-      assert.ok(pages.has(route + "quiet-north/"), route);
-      assert.equal(document.querySelectorAll("#world, #reel").length, 0, route);
-    }
+  } else {
+    if (route !== "/404.html") checkFooter(route, document);
+    checkQuasars(route, document);
   }
   const noindex = isNoindexRoute(route);
   assert.equal(document.querySelectorAll("h1").length, 1, `${route}: one h1`);

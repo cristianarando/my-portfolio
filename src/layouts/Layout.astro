@@ -22,7 +22,7 @@ interface Props extends PageMetadata {
 
 const { lang } = Astro.locals;
 const seo = resolveSEOData(Astro.props, Astro.url, lang, Astro.params.slug);
-const { t } = seo;
+const { t, isHome } = seo;
 ---
 
 <!doctype html>
@@ -80,9 +80,9 @@ const { t } = seo;
       <slot />
     </div>
     <CommandPalette />
-    <QuasarAlphaTrigger />
-    <CosmicQuasars />
-    <MonolithPortal />
+    <QuasarAlphaTrigger interactive={isHome} />
+    <CosmicQuasars interactive={isHome} />
+    {isHome && <MonolithPortal />}
     {!Astro.props.hideChat && (
       <PortfolioChat
         lang={lang}

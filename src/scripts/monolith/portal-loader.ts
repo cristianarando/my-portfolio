@@ -1,4 +1,4 @@
-import { onPageLoad } from "../page-lifecycle";
+import { onPageLoad } from "../page-lifecycle.ts";
 
 type DesktopPortalModule = typeof import("./desktop-portal");
 

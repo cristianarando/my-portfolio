@@ -3,6 +3,8 @@ import { access, readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 import { JSDOM } from "jsdom";
+import { withDomGlobals } from "./scroll-dom.mjs";
+import { initMonolithPortal } from "../src/scripts/monolith/portal-loader.ts";
 import { mountMonolith } from "../src/scripts/monolith/mount-monolith.ts";
 import sharp from "sharp";
 import {
@@ -56,6 +58,41 @@ async function collectFiles(dir) {
   );
   return nested.flat();
 }
+
+test("Astro swaps release the Quasar shortcut until the home portal returns", async (t) => {
+  const home = '<template id="quasar-desktop-template"></template>';
+  const dom = new JSDOM(`<body>${home}</body>`, {
+    url: "https://example.test/es/#projects",
+  });
+  const desktop = Object.assign(new dom.window.EventTarget(), {
+    matches: true,
+  });
+  const media = t.mock.fn(() => desktop);
+  await withDomGlobals(dom, media, () => {
+    t.mock.property(globalThis, "AbortController", window.AbortController);
+    t.mock.property(globalThis, "Event", window.Event);
+    const enabled = () =>
+      document.documentElement.hasAttribute("data-quasar-desktop");
+    const navigate = (path, content) => {
+      document.dispatchEvent(new Event("astro:before-swap"));
+      window.history.pushState(null, "", path);
+      document.body.innerHTML = content;
+      document.dispatchEvent(new Event("astro:page-load"));
+    };
+
+    initMonolithPortal();
+    document.dispatchEvent(new Event("astro:page-load"));
+    assert.equal(enabled(), true);
+    navigate("/es/projects/", '<span data-quasar-id="alpha"></span>');
+    desktop.dispatchEvent(new Event("change"));
+    assert.equal(enabled(), false);
+    const queries = media.mock.callCount();
+    window.dispatchEvent(new Event("launch-quasar-monolith"));
+    assert.equal(media.mock.callCount(), queries);
+    navigate("/es/#projects", home);
+    assert.equal(enabled(), true);
+  });
+});
 
 test("closing during shader compilation stops polling before renderer disposal", async () => {
   const controller = new AbortController();
