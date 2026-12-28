@@ -9,8 +9,6 @@ export const home = {
   "accessibility.copyFailed":
     "Не удалось скопировать. Выделите и скопируйте текст вручную.",
   "accessibility.copyLink": "Копировать ссылку на статью",
-  "accessibility.pause": "Приостановить слайд-шоу",
-  "accessibility.play": "Запустить слайд-шоу",
 
   "home.name": "Cristian Arando",
   "home.subtitle": "Инженер-программист и системный инженер",
@@ -26,7 +24,6 @@ export const home = {
   "site.books": "Книги",
 
   "about.title": "Обо мне",
-  "about.subtitle": "// Обо мне",
   "about.p1":
     "Инженер-программист и системный инженер с подготовкой в области разработки ПО, информационной безопасности и прикладного искусственного интеллекта.",
   "about.p2":
@@ -41,7 +38,6 @@ export const home = {
   "about.stratTitle": "Стратегическое мышление",
 
   "education.title": "Образование",
-  "education.subtitle": "// Образование",
   "education.tabAcademic": "Академическое образование",
   "education.tabCerts": "Курсы и сертификаты",
   "education.tabLanguages": "Языки",
@@ -49,16 +45,14 @@ export const home = {
   "education.viewCredential": "Показать сертификат",
   "education.gpa": "Итоговая оценка",
   "experience.title": "Опыт работы",
-  "experience.subtitle": "// Опыт работы",
   "experience.responsibilities": "Ключевые обязанности",
   "experience.technologies": "Технологии",
   "skills.title": "Навыки",
-  "skills.subtitle": "// Навыки",
   "skills.viewGrid": "Категории",
   "skills.viewTopology": "Граф",
   "projects.title": "Проекты",
-  "projects.subtitle": "// Проекты",
   "projects.viewAll": "Посмотреть все проекты",
+  "projects.preview": "Предпросмотр проекта",
   "projects.code": "Исходный код",
   "projects.demo": "Демо-версия",
   "projects.searchPlaceholder": "Поиск проектов...",
@@ -73,16 +67,10 @@ export const home = {
     "Подборка программных систем и инженерных проектов, ориентированных на архитектуру, логику бэкенда и практическое проектирование систем.",
   "projects.viewGrid": "Сетка",
   "projects.viewList": "Список",
-  "projects.sortBy": "Сортировать по",
-  "projects.sortDate": "Дата",
-  "projects.sortName": "Имя",
   "projects.sortDateNewest": "Дата (Сначала новые)",
   "projects.sortDateOldest": "Дата (Сначала старые)",
-  "projects.sortNameAsc": "Имя (А-Я)",
-  "projects.sortNameDesc": "Имя (Я-А)",
   "projects.back": "Назад к проектам",
   "blog.title": "Блог",
-  "blog.subtitle": "// Блог",
   "blog.filterDateRange": "Период",
   "blog.dateAll": "За всё время",
   "blog.dateYesterday": "Вчера",
@@ -116,7 +104,6 @@ export const home = {
 
   "nav.uses": "Инструменты",
   "uses.title": "Инструменты и окружение",
-  "uses.subtitle": "// Оборудование и Софт",
   "uses.subtitlePage":
     "Подробный список оборудования, программного обеспечения и инструментов, которые я использую ежедневно для создания программных систем.",
   "uses.back": "На главную",
@@ -128,8 +115,6 @@ export const home = {
   "lagrange.compactHint":
     "Выбери точку от L1 до L5, чтобы проследить за движением зонда.",
   "lagrange.status": "ОРБИТА: СТАБИЛЬНА",
-  "lagrange.drift": "ВОЗМУЩЕНИЕ: < 0.1%",
-  "lagrange.integrity": "ГРАВИТАЦИОННЫЙ_КОЛОДЕЦ: НОМИНАЛ",
   "lagrange.version": "SYS.REV: 04",
   "lagrange.v1.label": "Точность",
   "lagrange.v2.label": "Адаптивность",

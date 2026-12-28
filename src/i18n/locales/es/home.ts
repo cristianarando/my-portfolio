@@ -9,8 +9,6 @@ export const home = {
   "accessibility.copyFailed":
     "No se pudo copiar. Selecciona y copia el texto manualmente.",
   "accessibility.copyLink": "Copiar enlace del artículo",
-  "accessibility.pause": "Pausar presentación",
-  "accessibility.play": "Reproducir presentación",
 
   "home.name": "Cristian Arando",
   "home.subtitle": "Ingeniero de sistemas y software",
@@ -26,7 +24,6 @@ export const home = {
   "site.books": "Libros",
 
   "about.title": "Sobre mí",
-  "about.subtitle": "// Sobre mí",
   "about.p1":
     "Ingeniero de sistemas y software con formación multidisciplinaria en desarrollo de software, seguridad de la información e inteligencia artificial aplicada.",
   "about.p2":
@@ -41,7 +38,6 @@ export const home = {
   "about.stratTitle": "Pensamiento Estratégico",
 
   "education.title": "Educación",
-  "education.subtitle": "// Educación",
   "education.tabAcademic": "Formación Académica",
   "education.tabCerts": "Cursos y credenciales",
   "education.tabLanguages": "Idiomas",
@@ -49,16 +45,14 @@ export const home = {
   "education.viewCredential": "Ver Credencial",
   "education.gpa": "Calificación",
   "experience.title": "Experiencia",
-  "experience.subtitle": "// Experiencia",
   "experience.responsibilities": "Responsabilidades clave",
   "experience.technologies": "Tecnologías",
   "skills.title": "Habilidades",
-  "skills.subtitle": "// Habilidades",
   "skills.viewGrid": "Categorías",
   "skills.viewTopology": "Grafo",
   "projects.title": "Proyectos",
-  "projects.subtitle": "// Proyectos",
-  "projects.viewAll": "Ver Todos los Proyectos",
+  "projects.viewAll": "Ver todos los proyectos",
+  "projects.preview": "Vista previa",
   "projects.code": "Código Fuente",
   "projects.demo": "Demo en Vivo",
   "projects.searchPlaceholder": "Buscar proyectos...",
@@ -73,16 +67,10 @@ export const home = {
     "Una selección de sistemas de software y proyectos de ingeniería enfocados en arquitectura, lógica de backend y diseño práctico de sistemas.",
   "projects.viewGrid": "Vista Rejilla",
   "projects.viewList": "Vista Lista",
-  "projects.sortBy": "Ordenar por",
-  "projects.sortDate": "Fecha",
-  "projects.sortName": "Nombre",
   "projects.sortDateNewest": "Fecha (Más reciente)",
   "projects.sortDateOldest": "Fecha (Más antiguo)",
-  "projects.sortNameAsc": "Nombre (A-Z)",
-  "projects.sortNameDesc": "Nombre (Z-A)",
   "projects.back": "Volver a Proyectos",
   "blog.title": "Blog",
-  "blog.subtitle": "// Blog",
   "blog.filterDateRange": "Rango de fecha",
   "blog.dateAll": "Cualquier fecha",
   "blog.dateYesterday": "Ayer",
@@ -117,7 +105,6 @@ export const home = {
 
   "nav.uses": "Usos",
   "uses.title": "Usos y Herramientas",
-  "uses.subtitle": "// Herramientas y Workspace",
   "uses.subtitlePage":
     "Una lista detallada del hardware, software y herramientas que utilizo a diario para construir sistemas de software.",
   "uses.back": "Volver al Inicio",
@@ -129,8 +116,6 @@ export const home = {
   "lagrange.compactHint":
     "Elige un punto de L1 a L5 para seguir la órbita simulada.",
   "lagrange.status": "SISTEMA: BALANCEADO",
-  "lagrange.drift": "ENFOQUE: ABSOLUTO",
-  "lagrange.integrity": "COHESIÓN: ÓPTIMA",
   "lagrange.version": "SYS.REV: 04",
   "lagrange.v1.label": "Precisión",
   "lagrange.v2.label": "Adaptabilidad",

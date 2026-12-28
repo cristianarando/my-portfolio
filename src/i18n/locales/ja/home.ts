@@ -9,8 +9,6 @@ export const home = {
   "accessibility.copyFailed":
     "コピーできませんでした。テキストを選択して手動でコピーしてください。",
   "accessibility.copyLink": "記事のリンクをコピー",
-  "accessibility.pause": "スライドショーを一時停止",
-  "accessibility.play": "スライドショーを再生",
 
   "home.name": "Cristian Arando",
   "home.subtitle": "ソフトウェア・システムエンジニア",
@@ -26,7 +24,6 @@ export const home = {
   "site.books": "読書",
 
   "about.title": "自己紹介",
-  "about.subtitle": "// 自己紹介",
   "about.p1":
     "ソフトウェア開発、情報セキュリティ、AIの応用を学んできたソフトウェア・システムエンジニアです。",
   "about.p2":
@@ -41,7 +38,6 @@ export const home = {
   "about.stratTitle": "戦略的思考",
 
   "education.title": "教育",
-  "education.subtitle": "// 教育",
   "education.tabAcademic": "学歴",
   "education.tabCerts": "講座・資格",
   "education.tabLanguages": "言語",
@@ -49,16 +45,14 @@ export const home = {
   "education.viewCredential": "資格を表示",
   "education.gpa": "最終成績",
   "experience.title": "職歴",
-  "experience.subtitle": "// 職歴",
   "experience.responsibilities": "主な職務",
   "experience.technologies": "技術スタック",
   "skills.title": "スキル",
-  "skills.subtitle": "// スキル",
   "skills.viewGrid": "カテゴリ",
   "skills.viewTopology": "グラフ",
   "projects.title": "プロジェクト",
-  "projects.subtitle": "// プロジェクト",
   "projects.viewAll": "すべてのプロジェクトを表示",
+  "projects.preview": "プロジェクトのプレビュー",
   "projects.code": "ソースコード",
   "projects.demo": "ライブデモ",
   "projects.searchPlaceholder": "プロジェクトを検索...",
@@ -73,16 +67,10 @@ export const home = {
     "アーキテクチャ、バックエンドロジック、および実用的なシステム設計に焦点を当てた、ソフトウェアシステムとエンジニアリングプロジェクトのセレクション。",
   "projects.viewGrid": "グリッド表示",
   "projects.viewList": "リスト表示",
-  "projects.sortBy": "並べ替え",
-  "projects.sortDate": "日付",
-  "projects.sortName": "名前",
   "projects.sortDateNewest": "日付 (新しい順)",
   "projects.sortDateOldest": "日付 (古い順)",
-  "projects.sortNameAsc": "名前 (A-Z)",
-  "projects.sortNameDesc": "名前 (Z-A)",
   "projects.back": "プロジェクト一覧に戻る",
   "blog.title": "ブログ",
-  "blog.subtitle": "// ブログ",
   "blog.filterDateRange": "期間",
   "blog.dateAll": "すべての期間",
   "blog.dateYesterday": "昨日",
@@ -116,7 +104,6 @@ export const home = {
 
   "nav.uses": "愛用ツール",
   "uses.title": "愛用ツールと開発環境",
-  "uses.subtitle": "// 愛用ツール＆環境",
   "uses.subtitlePage":
     "ソフトウェアシステムの設計や構築にあたって、私が日々愛用しているハードウェア、ソフトウェア、開発ツールの一覧です。",
   "uses.back": "ホームに戻る",
@@ -128,8 +115,6 @@ export const home = {
   "lagrange.compactHint":
     "L1〜L5を選ぶと、シミュレーションした軌道をたどれます。",
   "lagrange.status": "軌道: 安定",
-  "lagrange.drift": "摂動: < 0.1%",
-  "lagrange.integrity": "重力井戸: 正常",
   "lagrange.version": "SYS.REV: 04",
   "lagrange.v1.label": "精密性",
   "lagrange.v2.label": "適応力",

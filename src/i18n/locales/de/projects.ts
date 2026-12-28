@@ -20,6 +20,8 @@ export const projectCopy = {
       "Ich entwickelte eine Software-as-a-Service-Plattform (SaaS), auf der Kreative ihre Profile, Websites und Beiträge auf einer Seite bündeln und über einen einzigen Link teilen können. Ich integrierte Stripe, damit Nutzer Abos verwalten, Tarife wechseln und Rechnungen als PDF herunterladen können. Ein von mir entwickeltes Dashboard zeigt die meistgeklickten Links und die Herkunftsländer der Besucher.",
   },
   "kerr-spacetime-workstation": {
+    summary:
+      "Erkunde, wie ein rotierendes Schwarzes Loch das Licht um sich herum ablenkt.",
     title: "Kerr Spacetime Workstation - Numerische Relativität & WebGL",
     description:
       "Interaktiver Arbeitsplatz für Allgemeine Relativitätstheorie und Akkretionsscheiben um rotierende Schwarze Löcher mit WebGL 2.0, Three.js und GLSL.",

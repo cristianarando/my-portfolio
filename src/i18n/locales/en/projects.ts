@@ -20,6 +20,7 @@ export const projectCopy = {
       "I built a software-as-a-service (SaaS) platform to share profiles, websites and posts on one page with a single link. Users manage subscriptions, change plans and download PDF invoices through Stripe. The dashboard shows the most clicked links and which countries visitors come from.",
   },
   "kerr-spacetime-workstation": {
+    summary: "Explore how a rotating black hole bends the light around it.",
     title: "Kerr Spacetime Workstation - Numerical Relativity & WebGL",
     description:
       "Interactive General Relativistic Kerr spacetime solver and radiative accretion workstation in WebGL 2.0, Three.js, and custom GLSL shaders.",

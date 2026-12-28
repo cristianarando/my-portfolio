@@ -20,6 +20,8 @@ export const projectCopy = {
       "プロフィールやWebサイト、投稿を1ページにまとめ、1つのリンクで共有できるSaaSを開発しました。Stripeで定期購入の管理、プラン変更、請求書のPDFダウンロードができます。ダッシュボードではクリック数の多いリンクや訪問者の国を確認できます。",
   },
   "kerr-spacetime-workstation": {
+    summary:
+      "回転するブラックホールの周りで光がどのように曲がるかを観察できます。",
     title: "Kerr Spacetime Workstation - 数値相対論＆WebGL",
     description:
       "WebGL 2.0、Three.js、GLSLシェーダーによる回転ブラックホール（カー時空）と降着円盤のリアルタイム数値相対論ワークステーション。",

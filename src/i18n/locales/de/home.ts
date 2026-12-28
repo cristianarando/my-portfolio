@@ -9,8 +9,6 @@ export const home = {
   "accessibility.copyFailed":
     "Kopieren fehlgeschlagen. Bitte den Text manuell kopieren.",
   "accessibility.copyLink": "Artikellink kopieren",
-  "accessibility.pause": "Diashow pausieren",
-  "accessibility.play": "Diashow abspielen",
 
   "home.name": "Cristian Arando",
   "home.subtitle": "Software- und Systemingenieur",
@@ -26,7 +24,6 @@ export const home = {
   "site.books": "Bücher",
 
   "about.title": "Über mich",
-  "about.subtitle": "// Über mich",
   "about.p1":
     "Software- und Systemingenieur mit interdisziplinärem Hintergrund in Softwareentwicklung, Informationssicherheit und angewandter künstlicher Intelligenz.",
   "about.p2":
@@ -41,7 +38,6 @@ export const home = {
   "about.stratTitle": "Strategisches Denken",
 
   "education.title": "Bildung",
-  "education.subtitle": "// Bildung",
   "education.tabAcademic": "Akademischer Werdegang",
   "education.tabCerts": "Kurse und Nachweise",
   "education.tabLanguages": "Sprachen",
@@ -49,16 +45,14 @@ export const home = {
   "education.viewCredential": "Zertifikat anzeigen",
   "education.gpa": "Abschlussnote",
   "experience.title": "Erfahrung",
-  "experience.subtitle": "// Erfahrung",
   "experience.responsibilities": "Hauptaufgaben",
   "experience.technologies": "Technologien",
   "skills.title": "Fähigkeiten",
-  "skills.subtitle": "// Fähigkeiten",
   "skills.viewGrid": "Kategorien",
   "skills.viewTopology": "Graph",
   "projects.title": "Projekte",
-  "projects.subtitle": "// Projekte",
   "projects.viewAll": "Alle Projekte anzeigen",
+  "projects.preview": "Projektvorschau",
   "projects.code": "Quellcode",
   "projects.demo": "Live-Demo",
   "projects.searchPlaceholder": "Projekte suchen...",
@@ -73,16 +67,10 @@ export const home = {
     "Eine Auswahl an Softwaresystemen und Engineering-Projekten mit Fokus auf Architektur, Backend-Logik und praktischem Systemdesign.",
   "projects.viewGrid": "Rasteransicht",
   "projects.viewList": "Listenansicht",
-  "projects.sortBy": "Sortieren nach",
-  "projects.sortDate": "Datum",
-  "projects.sortName": "Name",
   "projects.sortDateNewest": "Datum (Neueste)",
   "projects.sortDateOldest": "Datum (Älteste)",
-  "projects.sortNameAsc": "Name (A-Z)",
-  "projects.sortNameDesc": "Name (Z-A)",
   "projects.back": "Zurück zu Projekten",
   "blog.title": "Blog",
-  "blog.subtitle": "// Blog",
   "blog.filterDateRange": "Zeitraum",
   "blog.dateAll": "Beliebige Zeit",
   "blog.dateYesterday": "Gestern",
@@ -117,7 +105,6 @@ export const home = {
 
   "nav.uses": "Tech-Stack",
   "uses.title": "Setup & Werkzeuge",
-  "uses.subtitle": "// Hardware & Software",
   "uses.subtitlePage":
     "Eine detaillierte Liste der Hardware, Software und Tools, die ich täglich verwende, um Softwaresysteme zu entwickeln.",
   "uses.back": "Zurück zum Start",
@@ -129,8 +116,6 @@ export const home = {
   "lagrange.compactHint":
     "Wähle einen Punkt von L1 bis L5, um die simulierte Bahn zu verfolgen.",
   "lagrange.status": "ORBIT: STABIL",
-  "lagrange.drift": "STÖRUNG: < 0.1%",
-  "lagrange.integrity": "SCHWERKRAFT_TRICHTER: NOMINAL",
   "lagrange.version": "SYS.REV: 04",
   "lagrange.v1.label": "Präzision",
   "lagrange.v2.label": "Anpassungsfähigkeit",

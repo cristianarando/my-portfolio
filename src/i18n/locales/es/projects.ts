@@ -20,6 +20,8 @@ export const projectCopy = {
       "Creé una plataforma de software como servicio (SaaS) para reunir perfiles, sitios web y publicaciones en una página que se comparte con un enlace. Con Stripe se pueden gestionar suscripciones, cambiar de plan y descargar facturas en PDF. El panel muestra los enlaces con más clics y los países de origen de las visitas.",
   },
   "kerr-spacetime-workstation": {
+    summary:
+      "Explora cómo un agujero negro en rotación curva la luz a su alrededor.",
     title: "Kerr Spacetime Workstation - Relatividad Numérica & WebGL",
     description:
       "Estación de trabajo interactiva de relatividad general y transferencia radiativa en agujeros negros en rotación con WebGL 2.0, Three.js y shaders GLSL.",

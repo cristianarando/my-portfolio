@@ -8,8 +8,6 @@ export const home = {
   "accessibility.copyCode": "Copy code",
   "accessibility.copyFailed": "Copy failed. Select and copy the text manually.",
   "accessibility.copyLink": "Copy article link",
-  "accessibility.pause": "Pause slideshow",
-  "accessibility.play": "Play slideshow",
 
   "home.name": "Cristian Arando",
   "home.subtitle": "Software and Systems Engineer",
@@ -27,7 +25,6 @@ export const home = {
   "site.books": "Books",
 
   "about.title": "About Me",
-  "about.subtitle": "// About Me",
   "about.p1":
     "Software and Systems Engineer with a multidisciplinary background in software development, information security, and applied artificial intelligence.",
   "about.p2":
@@ -44,7 +41,6 @@ export const home = {
   "about.stratTitle": "Strategic Thinking",
 
   "education.title": "Education",
-  "education.subtitle": "// Education",
   "education.tabAcademic": "Academic Background",
   "education.tabCerts": "Courses and credentials",
   "education.tabLanguages": "Languages",
@@ -53,18 +49,16 @@ export const home = {
   "education.gpa": "GPA",
 
   "experience.title": "Experience",
-  "experience.subtitle": "// Experience",
   "experience.responsibilities": "Key Responsibilities",
   "experience.technologies": "Technologies",
 
   "skills.title": "Skills",
-  "skills.subtitle": "// Skills",
   "skills.viewGrid": "Categories",
   "skills.viewTopology": "Graph",
 
   "projects.title": "Projects",
-  "projects.subtitle": "// Projects",
   "projects.viewAll": "View All Projects",
+  "projects.preview": "Project preview",
   "projects.code": "Source Code",
   "projects.demo": "Live Demo",
   "projects.searchPlaceholder": "Search projects...",
@@ -79,17 +73,11 @@ export const home = {
     "A selection of software systems and engineering projects focused on architecture, backend logic, and practical system design.",
   "projects.viewGrid": "Grid View",
   "projects.viewList": "List View",
-  "projects.sortBy": "Sort by",
-  "projects.sortDate": "Date",
-  "projects.sortName": "Name",
   "projects.sortDateNewest": "Date (Newest)",
   "projects.sortDateOldest": "Date (Oldest)",
-  "projects.sortNameAsc": "Name (A-Z)",
-  "projects.sortNameDesc": "Name (Z-A)",
   "projects.back": "Back to Projects",
 
   "blog.title": "Blog",
-  "blog.subtitle": "// Blog",
   "blog.viewAll": "Read All Articles",
   "blog.readMore": "Read More",
   "blog.featured": "Featured",
@@ -123,7 +111,6 @@ export const home = {
 
   "nav.uses": "Uses",
   "uses.title": "Uses",
-  "uses.subtitle": "// Uses",
   "uses.subtitlePage":
     "A detailed list of the hardware, software, and tools I use on a daily basis to build software systems.",
   "uses.back": "Back to Home",
@@ -134,8 +121,6 @@ export const home = {
   "lagrange.edge": "At edge",
   "lagrange.compactHint": "Choose L1–L5 to follow a simulated orbit.",
   "lagrange.status": "SYSTEM: BALANCED",
-  "lagrange.drift": "FOCUS: ABSOLUTE",
-  "lagrange.integrity": "COHESION: OPTIMAL",
   "lagrange.version": "SYS.REV: 04",
 
   "lagrange.v1.label": "Precision",
