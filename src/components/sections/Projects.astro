@@ -1,30 +1,13 @@
 ---
-import { getRelativeLocaleUrl } from "astro:i18n";
-import { useTranslations, getProjectsForLang } from "../../i18n/utils";
-import ProjectCard from "../ui/cards/ProjectCard.astro";
-import SectionHeading from "../ui/SectionHeading.astro";
+import { getProjectsForLang } from "../../i18n/utils";
+import { featuredProjects } from "../../data/projects";
+import ProjectGallery from "@components/projects/ProjectGallery.astro";
 
-const { lang } = Astro.locals;
-const t = useTranslations(lang);
-
-const PROJECTS = getProjectsForLang(lang);
-const featuredProjects = PROJECTS.filter((p) => p.featured).slice(0, 3);
+const projects = getProjectsForLang(Astro.locals.lang, featuredProjects);
 ---
 
-<section id="projects" class="home-section relative">
-  <div class="flex flex-wrap items-baseline justify-between gap-3 mb-6">
-    <SectionHeading title={t("projects.title")} centered={false} class="mb-0" />
-    <a
-      href={getRelativeLocaleUrl(lang, "projects")}
-      class="link text-sm underline-offset-4"
-    >
-      {t("projects.viewAll")}
-    </a>
-  </div>
-
-  <div class="grid grid-cols-1 gap-3.5 catalog:grid-cols-3 catalog:gap-6">
-    {featuredProjects.map((project) => (
-      <ProjectCard project={project} />
-    ))}
+<section id="projects" class="bg-base-100 relative overflow-clip">
+  <div class="home-section md:py-16">
+    <ProjectGallery projects={projects} />
   </div>
 </section>

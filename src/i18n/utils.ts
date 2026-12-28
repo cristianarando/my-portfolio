@@ -1,4 +1,8 @@
-import { projectCatalog, type ProjectCopy } from "../data/projects";
+import {
+  projectCatalog,
+  type ProjectCopy,
+  type ProjectEntry,
+} from "../data/projects";
 // ── i18n utility functions ──
 // Provides type-safe translation helpers and localized data accessors.
 
@@ -44,9 +48,12 @@ function getLocaleData<T>(lang: Lang, filename: string, key: string): T {
 
 // ── Public data accessors ──
 
-export const getProjectsForLang = (lang: Lang): Project[] => {
+export const getProjectsForLang = (
+  lang: Lang,
+  entries: readonly ProjectEntry[] = projectCatalog,
+): Project[] => {
   const copy = getLocaleData<ProjectCopy>(lang, "projects", "projectCopy");
-  return projectCatalog.map((project) => ({
+  return entries.map((project) => ({
     ...project,
     tech: [...project.tech],
     ...copy[project.id],

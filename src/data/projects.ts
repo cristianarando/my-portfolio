@@ -41,24 +41,6 @@ export const projectCatalog = [
     date: "2026-10-22",
   },
   {
-    id: "kerr-spacetime-workstation",
-    tech: [
-      "WebGL 2.0",
-      "Three.js",
-      "GLSL",
-      "Numerical Relativity",
-      "JavaScript",
-      "GSAP",
-    ],
-    category: "scientific",
-    github: "https://github.com/cristianarando/kerr-spacetime-workstation",
-    live: "https://cristianarando.github.io/kerr-spacetime-workstation/",
-    image: "/src/assets/images/projects/kerr-spacetime-workstation.webp",
-    imageFit: "contain",
-    featured: false,
-    date: "2026-10-29",
-  },
-  {
     id: "crowdsafe-physics",
     tech: [
       "Python",
@@ -81,6 +63,24 @@ export const projectCatalog = [
     category: "ai",
     github: "https://github.com/cristianarando/fluenttube",
     image: "/src/assets/images/projects/fluenttube-speaking.webp",
+    imageFit: "contain",
+    featured: true,
+    date: "2026-10-29",
+  },
+  {
+    id: "kerr-spacetime-workstation",
+    tech: [
+      "WebGL 2.0",
+      "Three.js",
+      "GLSL",
+      "Numerical Relativity",
+      "JavaScript",
+      "GSAP",
+    ],
+    category: "scientific",
+    github: "https://github.com/cristianarando/kerr-spacetime-workstation",
+    live: "https://cristianarando.github.io/kerr-spacetime-workstation/",
+    image: "/src/assets/images/projects/kerr-spacetime-workstation.webp",
     imageFit: "contain",
     featured: true,
     date: "2026-10-29",
@@ -158,7 +158,12 @@ export const projectCatalog = [
   "title" | "description" | "tech"
 > & { tech: readonly string[] })[];
 
-export type ProjectId = (typeof projectCatalog)[number]["id"];
+// The four positions in the gallery follow catalog order.
+export const featuredProjects = projectCatalog
+  .filter((p) => p.featured)
+  .slice(0, 4);
+export type ProjectEntry = (typeof projectCatalog)[number];
+export type ProjectId = ProjectEntry["id"];
 export type ProjectCopy = Record<
   ProjectId,
   Pick<Project, "title" | "description" | "summary">

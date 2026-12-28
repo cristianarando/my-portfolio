@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
 import sharp from "sharp";
 import { SITE } from "../src/config/site.ts";
+import { featuredProjects } from "../src/data/projects.ts";
 import { mixDefaults } from "../src/games/quiet-north/mix.js";
 import { searchEntries as searchProfile } from "../src/utils/search-index.ts";
 import { ui } from "../src/i18n/ui.ts";
@@ -471,31 +472,86 @@ function checkProfile(route, document) {
       `#featured-slide-0 a[href="${route}blog/strategic-pessimism/"]`,
     ),
   );
-  const projects = [
-    [
-      "onelink-saas",
-      ["TypeScript", "Next.js", "NestJS", "PostgreSQL", "Redis", "Stripe"],
-    ],
-    [
-      "crowdsafe-physics",
-      ["Python", "FastAPI", "WebSockets", "NumPy", "Physics Engine", "Uvicorn"],
-    ],
-    ["fluenttube", ["Python", "FastAPI", "React", "TypeScript", "SQLite"]],
-  ];
-  const cards = all("#projects .project-card");
-  assert.equal(cards.length, 3);
-  projects.forEach(([id, tech], i) => {
-    const url = route + "projects/" + id + "/";
-    assert.equal(cards[i].querySelector("h3 a").getAttribute("href"), url);
-    const summary = cards[i].querySelector(".project-desc").textContent.trim();
-    assert.ok(summary.length > 0 && summary.length <= 120, summary);
-    assert.deepEqual(
-      Array.from(cards[i].querySelectorAll(".project-tech span"), (el) =>
-        el.textContent.trim(),
-      ),
-      tech,
+  checkProjectGallery(route, document);
+}
+
+function checkProjectGallery(route, document) {
+  const { lang } = document.documentElement;
+  const archiveUrl = `${route}projects/`;
+  const archive = pages.get(archiveUrl);
+  assert.equal(archive?.documentElement.lang, lang, archiveUrl);
+  assert.equal(
+    document
+      .querySelector("#projects a[data-project-archive][data-magnetic]")
+      ?.getAttribute("href"),
+    archiveUrl,
+  );
+  const rows = document.querySelectorAll("#projects ol > li");
+  const shots = document.querySelectorAll(
+    "#projects button[type='button'][data-project-shot]",
+  );
+  assert.equal(featuredProjects.length, 4);
+  assert.equal(rows.length, featuredProjects.length, `${route}: gallery rows`);
+  assert.equal(shots.length, rows.length, `${route}: gallery screenshots`);
+  featuredProjects.forEach(({ id, image, tech, github, live }, i) => {
+    const url = `${archiveUrl}${id}/`;
+    const detail = pages.get(url);
+    assert.equal(detail?.documentElement.lang, lang, url);
+    const row = rows[i];
+    const name = row.querySelector("h3 a[data-project-name]");
+    const actions = row.querySelector("[data-project-actions]");
+    assert.ok(
+      actions?.hasAttribute("inert"),
+      `${url}: inactive preview actions`,
     );
-    assert.equal(pages.get(url)?.documentElement.lang, lang);
+    assert.equal(name?.getAttribute("href"), url);
+    assert.ok(name.textContent.trim(), `${url}: gallery name`);
+    assert.equal(shots[i].getAttribute("aria-expanded"), "false");
+    assert.equal(
+      shots[i].getAttribute("aria-controls"),
+      actions.id,
+      `${url}: screenshot controls its own actions`,
+    );
+    const screenshot = shots[i].querySelector("img");
+    assert.equal(
+      screenshot?.alt,
+      detail.querySelector("h1").textContent.trim(),
+      url,
+    );
+    assert.ok(screenshot.srcset.includes(`/${path.parse(image).name}.`), url);
+    const card = archive.querySelector(`.project-card[data-id="${id}"]`);
+    assert.ok(card, `${url}: archive card`);
+    const summary = row.querySelector("p.project-desc")?.textContent.trim();
+    assert.ok(summary, `${url}: gallery summary`);
+    assert.equal(
+      summary,
+      card.querySelector(".project-desc").textContent.trim(),
+      url,
+    );
+    for (const item of [row, card]) {
+      assert.deepEqual(
+        Array.from(item.querySelectorAll(".project-tech span"), (el) =>
+          el.textContent.trim(),
+        ),
+        tech,
+        url,
+      );
+    }
+    for (const links of [actions, card.querySelector(".project-footer")]) {
+      const buttons = Array.from(links.querySelectorAll("a"));
+      assert.deepEqual(
+        buttons.map((link) => link.getAttribute("href")),
+        [url, github, live].filter(Boolean),
+        `${url}: available project actions`,
+      );
+      for (const button of buttons) {
+        assert.equal(
+          button.hasAttribute("data-magnetic"),
+          links === actions,
+          url,
+        );
+      }
+    }
   });
 }
 
