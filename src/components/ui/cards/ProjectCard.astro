@@ -11,26 +11,14 @@ import { loadProjectImage } from "../../../utils/project-image";
 interface Props {
   project: Project;
   loading?: "lazy" | "eager";
-  showFeaturedBadge?: boolean;
-  class?: string;
-  [key: `data-${string}`]: string | undefined;
-  headingLevel?: "h2" | "h3";
 }
 
-const {
-  headingLevel: Heading = "h3",
-  project,
-  loading = "lazy",
-  showFeaturedBadge = false,
-  class: className,
-  ...rest
-} = Astro.props;
+const { project, loading = "lazy" } = Astro.props;
 
 const { lang } = Astro.locals;
 const t = useTranslations(lang);
 const detailUrl = getRelativeLocaleUrl(lang, `projects/${project.id}`);
 
-const isExternal = project.image.startsWith("http");
 const fullScreenshot = project.imageFit === "contain";
 const imageSizes =
   "(min-width: 75rem) 360px, (min-width: 37.5rem) 29vw, calc(100vw - 32px)";
@@ -39,11 +27,14 @@ const imageSizes =
 <article
   data-spotlight="true"
   data-tilt="true"
-  class:list={[
-    "project-card card card-compact bg-base-200 border border-base-content/10 overflow-hidden hover:border-base-content/30 hover:shadow-[0_18px_38px_-12px_rgba(0,0,0,0.4)] transition-all duration-300 flex flex-col h-full group/card relative",
-    className,
-  ]}
-  {...rest}
+  class="project-card card card-compact bg-base-200 border border-base-content/10 overflow-hidden hover:border-base-content/30 hover:shadow-[0_18px_38px_-12px_rgba(0,0,0,0.4)] transition-all duration-300 flex flex-col h-full group/card relative"
+  data-id={project.id}
+  data-featured={String(project.featured)}
+  data-category={project.category}
+  data-date={project.date}
+  data-name={project.title.toLowerCase()}
+  data-tech={project.tech.join(" ").toLowerCase()}
+  data-description={project.description.toLowerCase()}
 >
   <!-- Dynamic cursor spotlight highlight -->
   <div
@@ -82,48 +73,35 @@ const imageSizes =
     class="project-figure relative h-48 bg-base-300 shrink-0 transition-all overflow-hidden"
     transition:name={`project-image-${project.id}`}
   >
-    {isExternal ? (
-      <Image
-        src={project.image}
-        alt={project.title}
-        widths={[400, 800]}
-        sizes={imageSizes}
-        width={400}
-        height={225}
-        loading={loading}
-        class="w-full h-full object-cover group-hover/card:scale-105 transition-transform duration-500"
-      />
-    ) : (
-      <Image
-        src={await loadProjectImage(project.image)}
-        alt={project.title}
-        widths={[400, 800]}
-        sizes={imageSizes}
-        width={400}
-        height={fullScreenshot ? undefined : 225}
-        loading={loading}
-        class:list={[
-          "w-full h-full transition-transform duration-500",
-          fullScreenshot
-            ? "object-contain bg-neutral-950"
-            : "object-cover group-hover/card:scale-105",
-        ]}
-      />
-    )}
-    {showFeaturedBadge && (
+    <Image
+      src={await loadProjectImage(project.image)}
+      alt={project.title}
+      widths={[400, 800]}
+      sizes={imageSizes}
+      width={400}
+      height={fullScreenshot ? undefined : 225}
+      loading={loading}
+      class:list={[
+        "w-full h-full transition-transform duration-500",
+        fullScreenshot
+          ? "object-contain bg-neutral-950"
+          : "object-cover group-hover/card:scale-105",
+      ]}
+    />
+    {project.featured && (
       <FeaturedBadge label={t("blog.featured")} variant="overlay" />
     )}
   </figure>
   <div class="project-body card-body flex-1 flex flex-col justify-between p-5 transition-all relative z-10">
     <div class="project-summary min-w-0 space-y-3">
       <div class="project-heading flex flex-wrap items-center gap-2">
-        <Heading
+        <h2
           class="card-title text-sm md:text-base hover:text-primary transition-colors project-title"
           transition:name={`project-title-${project.id}`}
         >
           <a href={detailUrl}>{project.title}</a>
-        </Heading>
-        {showFeaturedBadge && (
+        </h2>
+        {project.featured && (
           <FeaturedBadge
             label={t("blog.featured")}
             variant="inline"
