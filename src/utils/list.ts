@@ -1,3 +1,8 @@
+/** Compact labels for previews and comparison columns. */
+export function shortProjectTitle(title: string) {
+  return title.split(/ - | · /, 1)[0].trim();
+}
+
 /** Tags are serialized as JSON so labels containing spaces remain intact. */
 export function parseFilterValues(value: string): string[] {
   try {

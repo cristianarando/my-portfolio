@@ -1,5 +1,6 @@
 import type { ComparisonAxes } from "../data/project-telemetry";
 import { playUiTick } from "./ui-effects.ts";
+import { shortProjectTitle } from "../utils/list.ts";
 
 export interface ComparatorProjectEntry {
   id: string;
@@ -73,8 +74,6 @@ export function setupProjectComparator(
     ...root.querySelectorAll<HTMLButtonElement>("[data-compare-preset]"),
   ];
 
-  const shortTitle = (title: string) => title.split(" - ")[0].trim();
-
   const resolveProject = (
     id: string | undefined,
     fallbackIndex: number,
@@ -90,7 +89,7 @@ export function setupProjectComparator(
     linkEl: HTMLAnchorElement | null,
     mobileLabels: HTMLElement[],
   ) => {
-    const short = shortTitle(entry.title);
+    const short = shortProjectTitle(entry.title);
     if (titleEl) titleEl.textContent = short;
     const techEl = root.querySelector<HTMLElement>(
       `[data-compare-tech="${side}"]`,

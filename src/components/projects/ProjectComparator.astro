@@ -1,6 +1,8 @@
 ---
 import { getRelativeLocaleUrl } from "astro:i18n";
-import { useTranslations, getProjectsForLang } from "../../i18n/utils";
+import { useTranslations } from "../../i18n/utils";
+import { shortProjectTitle } from "../../utils/list";
+import type { Project } from "../../types";
 import { featureCopy } from "../../i18n/features";
 import {
   getAllProjectTelemetry,
@@ -9,10 +11,13 @@ import {
 import type { ProjectId } from "../../data/projects";
 import type { ComparatorProjectEntry } from "../../scripts/project-comparator";
 
+interface Props {
+  projects: readonly Project[];
+}
 const { lang } = Astro.locals;
 const t = useTranslations(lang);
 const c = featureCopy(lang);
-const projects = getProjectsForLang(lang);
+const { projects } = Astro.props;
 const telemetryMap = getAllProjectTelemetry(lang);
 
 const comparatorEntries: ComparatorProjectEntry[] = projects.map((project) => ({
@@ -44,8 +49,6 @@ const axisRows: ReadonlyArray<{
   { key: "footprint", label: c.compareAxisFootprint, icon: "box" },
   { key: "coreTradeoff", label: c.compareAxisTradeoff, icon: "scale" },
 ];
-
-const shortTitle = (title: string) => title.split(" - ")[0].trim();
 
 const presets: ReadonlyArray<{ a: ProjectId; b: ProjectId; label: string }> = [
   {
@@ -192,7 +195,7 @@ const presets: ReadonlyArray<{ a: ProjectId; b: ProjectId; label: string }> = [
               class="text-xs font-semibold text-base-content/90 leading-snug"
               data-compare-title="a"
             >
-              {shortTitle(defaultA.title)}
+              {shortProjectTitle(defaultA.title)}
             </p>
             <a
               href={defaultA.href}
@@ -246,7 +249,7 @@ const presets: ReadonlyArray<{ a: ProjectId; b: ProjectId; label: string }> = [
               class="text-xs font-semibold text-base-content/90 leading-snug"
               data-compare-title="b"
             >
-              {shortTitle(defaultB.title)}
+              {shortProjectTitle(defaultB.title)}
             </p>
             <a
               href={defaultB.href}
@@ -338,7 +341,7 @@ const presets: ReadonlyArray<{ a: ProjectId; b: ProjectId; label: string }> = [
                     class="text-base-content/75 font-medium truncate"
                     data-compare-mobile-label="a"
                   >
-                    {shortTitle(defaultA.title)}
+                    {shortProjectTitle(defaultA.title)}
                   </span>
                 </div>
                 <div
@@ -366,7 +369,7 @@ const presets: ReadonlyArray<{ a: ProjectId; b: ProjectId; label: string }> = [
                     class="text-base-content/75 font-medium truncate"
                     data-compare-mobile-label="b"
                   >
-                    {shortTitle(defaultB.title)}
+                    {shortProjectTitle(defaultB.title)}
                   </span>
                 </div>
                 <div
