@@ -1,0 +1,57 @@
+---
+import type { Project } from "../../types";
+import { featureCopy } from "../../i18n/features";
+import { useTranslations } from "../../i18n/utils";
+
+type Props = { project: Project } & (
+  | { variant: "gallery" | "card"; detailUrl: string }
+  | { variant: "detail" | "footer"; detailUrl?: never }
+);
+
+const { project, variant, detailUrl } = Astro.props;
+const { lang } = Astro.locals;
+const t = useTranslations(lang);
+const styles = {
+  gallery:
+    "btn-sm transition-all duration-300 hover:-translate-y-0.5 motion-reduce:hover:translate-y-0",
+  card: "btn-xs",
+  detail: "btn-sm md:btn-md gap-2",
+  footer: "",
+};
+const demo = { href: project.live, label: t("projects.demo"), primary: true };
+const code = {
+  href: project.github,
+  label: t("projects.code"),
+  primary: !detailUrl && !project.live,
+};
+const actions = detailUrl
+  ? [
+      { href: detailUrl, label: featureCopy(lang).caseStudy, primary: true },
+      code,
+      demo,
+    ]
+  : [demo, code];
+---
+
+{actions.map(
+  ({ href, label, primary }) =>
+    href && (
+      <a
+        href={href}
+        target={href !== detailUrl ? "_blank" : undefined}
+        rel={href !== detailUrl ? "noopener noreferrer" : undefined}
+        data-magnetic={variant === "gallery" ? "true" : undefined}
+        class:list={[
+          "btn",
+          styles[variant],
+          primary ? "btn-primary" : "btn-outline",
+          variant === "gallery" &&
+            primary &&
+            "hover:shadow-[0_0_20px_color-mix(in_oklch,var(--color-primary)_30%,transparent)]",
+        ]}
+        aria-label={`${label} — ${project.title}`}
+      >
+        {detailUrl ? label : <span>{label} ↗</span>}
+      </a>
+    ),
+)}

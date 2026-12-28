@@ -1,0 +1,39 @@
+---
+import type { Project } from "../../types";
+
+interface Props {
+  project: Project;
+  inGallery?: boolean;
+}
+
+const { project, inGallery = false } = Astro.props;
+---
+
+<p
+  id={inGallery ? `summary-${project.id}` : undefined}
+  class:list={[
+    "project-desc text-xs leading-relaxed",
+    inGallery
+      ? "hidden md:block mt-1 text-base-content/80 text-pretty"
+      : "opacity-80 line-clamp-3",
+  ]}
+>
+  {project.summary ?? project.description}
+</p>
+<div
+  class:list={[
+    "project-tech flex flex-wrap gap-1",
+    inGallery ? "mt-1.5 md:mt-2" : "mt-2",
+  ]}
+>
+  {project.tech.map((item) => (
+    <span
+      class:list={[
+        "badge badge-xs bg-base-300/50 border border-base-content/10 text-base-content/80 hover:text-primary transition-colors py-2",
+        inGallery ? "px-1 min-[28rem]:px-1.25" : "px-2",
+      ]}
+    >
+      {item}
+    </span>
+  ))}
+</div>

@@ -2,7 +2,9 @@
 import { useTranslations } from "../../../i18n/utils";
 import type { Project } from "../../../types";
 import { Image } from "astro:assets";
-import { featureCopy } from "../../../i18n/features";
+import { getRelativeLocaleUrl } from "astro:i18n";
+import ProjectActions from "../../projects/ProjectActions.astro";
+import ProjectMeta from "../../projects/ProjectMeta.astro";
 import FeaturedBadge from "../FeaturedBadge.astro";
 import { loadProjectImage } from "../../../utils/project-image";
 
@@ -26,26 +28,7 @@ const {
 
 const { lang } = Astro.locals;
 const t = useTranslations(lang);
-const detailUrl = `/${lang}/projects/${project.id}/`;
-const actions = [
-  {
-    href: detailUrl,
-    label: featureCopy(lang).caseStudy,
-    variant: "btn-primary",
-  },
-  {
-    href: project.github,
-    label: t("projects.code"),
-    variant: "btn-outline",
-    target: "_blank",
-  },
-  {
-    href: project.live,
-    label: t("projects.demo"),
-    variant: "btn-primary",
-    target: "_blank",
-  },
-];
+const detailUrl = getRelativeLocaleUrl(lang, `projects/${project.id}`);
 
 const isExternal = project.image.startsWith("http");
 const fullScreenshot = project.imageFit === "contain";
@@ -148,31 +131,10 @@ const imageSizes =
           />
         )}
       </div>
-      <p class="text-xs opacity-80 line-clamp-3 leading-relaxed project-desc">
-        {project.summary ?? project.description}
-      </p>
-      <div class="project-tech flex flex-wrap gap-1 mt-2">
-        {project.tech.map((techItem) => (
-          <span class="badge badge-xs bg-base-300/50 border border-base-content/10 text-base-content/80 hover:text-primary transition-colors py-2 px-2">
-            {techItem}
-          </span>
-        ))}
-      </div>
+      <ProjectMeta project={project} />
     </div>
     <div class="project-footer card-actions justify-start gap-2 pt-4 mt-auto border-t border-base-300 transition-all">
-      {actions.map(
-        ({ href, label, target, variant }) =>
-          href && (
-            <a
-              href={href}
-              target={target}
-              class:list={["btn btn-xs", variant]}
-              aria-label={`${label} — ${project.title}`}
-            >
-              {label}
-            </a>
-          ),
-      )}
+      <ProjectActions project={project} detailUrl={detailUrl} variant="card" />
     </div>
   </div>
 </article>
@@ -199,11 +161,11 @@ const imageSizes =
       gap: 10px;
     }
 
-    .card-compact .project-summary > * {
+    .card-compact .project-summary > :global(*) {
       margin-block: 0 6px;
     }
 
-    .card-compact .project-tech > :nth-child(n + 5) {
+    .card-compact :global(.project-tech > :nth-child(n + 5)) {
       display: none;
     }
 
@@ -217,7 +179,7 @@ const imageSizes =
       gap: 5px;
     }
 
-    .project-footer .btn {
+    .project-footer :global(.btn) {
       padding-inline: 7px;
     }
   }

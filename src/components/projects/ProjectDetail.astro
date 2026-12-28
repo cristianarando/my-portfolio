@@ -16,6 +16,7 @@ import ContentsList from "../blog/ContentsList.astro";
 import ReaderTools from "../blog/ReaderTools.astro";
 import ShareButtons from "../blog/ShareButtons.astro";
 import ArchitectureFlow from "./ArchitectureFlow.astro";
+import ProjectActions from "./ProjectActions.astro";
 import ClockIcon from "../../assets/icons/clock.svg";
 
 interface Props {
@@ -212,28 +213,7 @@ const tocHeadings = [
       </div>
 
       <div class="flex flex-wrap gap-4 py-2 border-b border-base-300">
-        {project.live && (
-          <a
-            class="btn btn-primary btn-sm md:btn-md gap-2"
-            href={project.live}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <span>{t("projects.demo")} ↗</span>
-          </a>
-        )}
-        <a
-          class={
-            project.live
-              ? "btn btn-outline btn-sm md:btn-md gap-2"
-              : "btn btn-primary btn-sm md:btn-md gap-2"
-          }
-          href={project.github}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <span>{t("projects.code")} ↗</span>
-        </a>
+        <ProjectActions project={project} variant="detail" />
       </div>
 
       <article class="reader-article min-w-0 prose max-w-none prose-headings:scroll-mt-24 prose-headings:font-bold prose-a:text-primary prose-a:no-underline hover:prose-a:underline prose-img:rounded-xl">
@@ -290,24 +270,7 @@ const tocHeadings = [
       </article>
 
       <div class="flex flex-wrap gap-4 pt-6 border-t border-base-300">
-        {project.live && (
-          <a
-            class="btn btn-primary"
-            href={project.live}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <span>{t("projects.demo")} ↗</span>
-          </a>
-        )}
-        <a
-          class={project.live ? "btn btn-outline" : "btn btn-primary"}
-          href={project.github}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <span>{t("projects.code")} ↗</span>
-        </a>
+        <ProjectActions project={project} variant="footer" />
       </div>
     </div>
 
