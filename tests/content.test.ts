@@ -22,6 +22,7 @@ import {
   getAlternateUrls,
 } from "../src/utils/seo.ts";
 import { SITE } from "../src/config/site.ts";
+import { ogDesignBySection } from "../src/config/og.ts";
 import { ui, locales } from "../src/i18n/ui.ts";
 
 test("manifest and preview assets match the current homepage cover and profile", async () => {
@@ -218,7 +219,6 @@ test("resolveSEOData deduplicates redundant author suffix and resolves localized
     },
     new URL("https://cristianarando.dev/en/blog/my-final-project/"),
     "en",
-    "my-final-project",
   );
   assert.equal(
     seoArticle.title,
@@ -227,7 +227,7 @@ test("resolveSEOData deduplicates redundant author suffix and resolves localized
   assert.equal(seoArticle.articleSection, "Cybersecurity");
   assert.equal(
     seoArticle.imageUrl,
-    "https://cristianarando.dev/og/en/blog/my-final-project.png",
+    `https://cristianarando.dev/og/en/blog/my-final-project.png?v=2-${ogDesignBySection.article}`,
   );
 
   assert.equal(

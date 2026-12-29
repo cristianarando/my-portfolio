@@ -1,0 +1,50 @@
+---
+import { SITE } from "../config/site";
+
+interface Props {
+  title: string;
+  description: string;
+  url: string;
+  locale: string;
+  image: string;
+  alt: string;
+  type?: "website" | "article";
+  width?: string;
+  height?: string;
+}
+
+const {
+  title,
+  description,
+  url,
+  locale,
+  image,
+  alt,
+  type = "website",
+  width = "1200",
+  height = "630",
+} = Astro.props;
+---
+
+<meta property="og:type" content={type} />
+<meta property="og:url" content={url} />
+<meta property="og:site_name" content={SITE.name} />
+<meta property="og:locale" content={locale} />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+<meta property="og:image" content={image} />
+{new URL(image).pathname.endsWith(".png") && (
+  <meta property="og:image:type" content="image/png" />
+)}
+<meta property="og:image:alt" content={alt} />
+<meta property="og:image:width" content={width} />
+<meta property="og:image:height" content={height} />
+
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:site" content={SITE.social.twitter} />
+<meta name="twitter:creator" content={SITE.social.twitter} />
+<meta name="twitter:url" content={url} />
+<meta name="twitter:title" content={title} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={image} />
+<meta name="twitter:image:alt" content={alt} />

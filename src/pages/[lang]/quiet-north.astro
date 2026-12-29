@@ -1,6 +1,9 @@
 ---
 import NorthMark from "../../games/quiet-north/north.svg";
 import BrandHead from "@components/BrandHead.astro";
+import SocialMeta from "@components/SocialMeta.astro";
+import { SITE } from "../../config/site";
+import { ogUrl } from "../../config/og";
 import { getLocaleStaticPaths } from "../../config/paths";
 import en from "../../games/quiet-north/locales/en.json";
 import { mixDefaults } from "../../games/quiet-north/mix.js";
@@ -11,6 +14,7 @@ export const getStaticPaths = getLocaleStaticPaths;
 const { lang } = Astro.locals;
 // The game runs in British English while preserving the visitor's portfolio return route.
 const copy = en;
+const title = "The Quiet North · Quasar β";
 const label = (id: keyof typeof copy.words) => copy.words[id];
 const controls = copy.words.help.split(" · ").map((row) => row.split(" – "));
 const sliders = [
@@ -47,7 +51,15 @@ const fpsOptions = [
     <meta name="robots" content="noindex, nofollow" />
     <meta name="theme-color" content="#040e14" />
     <meta name="description" content={label("description")} />
-    <title>The Quiet North · Quasar β</title>
+    <title>{title}</title>
+    <SocialMeta
+      url={new URL(Astro.url.pathname, SITE.url).href}
+      locale="en_GB"
+      title={title}
+      description={label("description")}
+      image={ogUrl("quiet-north", "quiet-north")}
+      alt="A figure on a snow-covered suspension bridge under the northern lights."
+    />
     <link
       rel="license"
       type="text/plain"

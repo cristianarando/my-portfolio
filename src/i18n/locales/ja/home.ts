@@ -1,4 +1,14 @@
 export const home = {
+  "og.home": "物理シミュレーション、ソフトウェア開発、エッセイ、読書ノート。",
+  "og.kerrAlt": "白黒の肖像写真の右に、星々に囲まれたブラックホール。",
+  "og.blog": "ソフトウェア、哲学、本についてのエッセイ。",
+  "og.projects": "物理シミュレーションとウェブシステム。",
+  "og.uses": "毎日使う機材とソフトウェア。",
+  "og.bookshelf": "私の考え方に影響を与えた本。",
+  "og.library": "このブラウザに保存した記事。",
+  "og.series": "エッセイを順に読み、一つのテーマを掘り下げる。",
+  "og.search": "記事、プロジェクト、職歴を検索。",
+
   "accessibility.sort": "並び替え",
   "accessibility.pagination": "ページ切り替え",
   "accessibility.previousPage": "前のページ",
@@ -19,9 +29,6 @@ export const home = {
   "site.title": "Cristian Arando | ソフトウェア・システムエンジニア",
   "site.description":
     "ボリビアのソフトウェア・システムエンジニア、Cristian Arandoです。自作のシミュレーションやソフトウェアに関する記事、考え方に影響を与えた本を紹介しています。",
-  "site.software": "ソフトウェア",
-  "site.physics": "物理",
-  "site.books": "読書",
 
   "about.title": "自己紹介",
   "about.p1":

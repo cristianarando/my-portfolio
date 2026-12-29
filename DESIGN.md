@@ -52,7 +52,7 @@ Fontsource supplies all three variable fonts as local WOFF2 files.
 
 - **Containers:** Cards and modular dossiers use `rounded-2xl` (outer containers) or `rounded-xl` (inner telemetry/pill cells) paired with hairline borders (`border border-base-content/10` or `/15`).
 - **Desktop spotlight & tilt (`@media (pointer: fine) and (hover: hover)`):** `[data-spotlight="true"]` illuminates a subtle radial `1px` border highlight (`--color-primary` at 32% mix); `[data-tilt]` and `[data-magnetic]` run exclusively on fine-pointer desktop devices so mobile GPUs are never taxed.
-- **Orbital details** use low-opacity SVGs behind the metric cards. The hero, global sky and social previews share a seeded generator in [starfield.ts](src/utils/starfield.ts). Light mode uses stronger strokes for the small stars.
+- **Orbital details** use low-opacity SVGs behind the metric cards. The hero and global sky share a seeded generator in [starfield.ts](src/utils/starfield.ts). Light mode uses stronger strokes for the small stars.
 - **Mobile layout** uses a shared `.home-section` rule. The three About metrics share one row, with a compact stacked layout for narrow Russian labels. Language cards sit side by side. The three recent articles below the featured carousel show their full titles, dates and reading times. Wider screens also show descriptions and tags.
 - **Workstation Blueprint (`/uses/`):** Ultra-minimalist single Fastfetch telemetry card paired with strictly selected public repository pills — avoid multi-grid hardware/software clutter.
 - **Responsive motion** — The five labeled Lagrange points stay visible at every width. All layouts follow the same [live RK4 trajectory](docs/lagrange-orbits.md). Compact views draw a lighter trail at up to 30 fps. Heavy WebGL scenes require a fine pointer on desktop.
@@ -92,7 +92,20 @@ Edit [favicon.svg](public/favicon.svg) and run `pnpm generate-brand-icons` to re
 
 ---
 
-## 8. Security & Agent Guardrails (Do / Don't)
+## 8. Social images
+
+[SocialMeta.astro](src/components/SocialMeta.astro) supplies Open Graph and X metadata for every HTML page. The [generator](src/pages/og/[...route].png.ts) renders the [selected layouts](src/config/og.ts) at build time as opaque 1200 × 630 PNGs. The card stays the same across browser themes.
+
+- **Home** uses the [Kerr illustration](src/assets/images/og/kerr-sky.webp), the square grayscale portrait and a localized profession. The root fallback and error page use the English card.
+- **Articles, projects, their indexes and Uses** pair a light text column with a diagonal crop of the artwork. Readers see the full screenshot inside the crop on project pages.
+- **Bookshelf, library and series** pair a dark text column with a cover illustration. **Search** uses the magnifying glass on a light grid.
+- **The Quiet North** shares the English game cover across return routes and remains excluded from indexing.
+
+Keep the lower edge clear of link labels. Increment the revision in [ogUrl](src/config/og.ts) when artwork changes under an existing layout ID. Run `pnpm build` and `pnpm check:build` to verify metadata, PNG coverage and link targets. Inspect the results in `dist/client/og/`.
+
+---
+
+## 9. Security & Agent Guardrails (Do / Don't)
 
 ### Do
 

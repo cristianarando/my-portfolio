@@ -7,7 +7,7 @@ import { SITE } from "../src/config/site.ts";
 import { featuredProjects } from "../src/data/projects.ts";
 import { mixDefaults } from "../src/games/quiet-north/mix.js";
 import { searchEntries as searchProfile } from "../src/utils/search-index.ts";
-import { ui } from "../src/i18n/ui.ts";
+import { OG_LOCALES, ui } from "../src/i18n/ui.ts";
 import {
   articlePassages,
   canonicalCorpus,
@@ -577,6 +577,74 @@ function checkLagrange(route, document) {
   }
 }
 
+// Check every exported HTML page, including redirects and noindex routes.
+// Derive the expected path from the HTML file, independently of the generator.
+const linkedCards = new Set();
+function checkSocialMetadata(route, document) {
+  function meta(key) {
+    const attribute = key.startsWith("og:") ? "property" : "name";
+    const tags = document.head.querySelectorAll(`meta[${attribute}="${key}"]`);
+    assert.equal(tags.length, 1, `${route}: one ${key} tag`);
+    const value = tags[0].content.trim();
+    assert.ok(value, `${route}: empty ${key}`);
+    return value;
+  }
+
+  const lang = document.documentElement.lang;
+  const home = route === "/" || /^\/[a-z]{2}\/$/.test(route);
+  const game = isGameRoute(route);
+  const detail = /^\/[a-z]{2}\/(blog|projects)\/[^/]+\/$/.test(route);
+  const target = origin + (route === "/" ? "/en/" : route);
+  const description = home ? ui[lang]["og.home"] : meta("description");
+  const image = meta("og:image");
+  const alt = meta("og:image:alt");
+  let page = route.slice(1, -1);
+  if (route === "/" || route === "/404.html") page = "home";
+  else if (home) page += "/home";
+  else if (game) page = "quiet-north";
+  const url = new URL(image);
+  assert.equal(url.origin, origin, `${route}: absolute social image`);
+  assert.equal(
+    url.pathname,
+    `/og/${page}.png`,
+    `${route}: localized social image`,
+  );
+  assert.ok(url.searchParams.get("v"), `${route}: versioned image`);
+  assert.ok(hasAsset(url.pathname), `${route}: missing ${url.pathname}`);
+  linkedCards.add(path.join(root, url.pathname));
+
+  if (home) {
+    const copy = ui[lang];
+    assert.ok(alt.includes(copy["home.subtitle"]), route);
+    assert.ok(alt.includes(copy["og.kerrAlt"]), route);
+    assert.ok(!alt.includes(copy["about.location"]), route);
+    assert.ok(!alt.includes(copy["home.tagline"]), route);
+  }
+  const expected = {
+    "og:type": detail ? "article" : "website",
+    "og:site_name": SITE.name,
+    "og:locale": game ? "en_GB" : OG_LOCALES[lang],
+    "og:url": target,
+    "og:title": document.title,
+    "og:description": description,
+    "og:image:type": "image/png",
+    "og:image:width": "1200",
+    "og:image:height": "630",
+    "twitter:card": "summary_large_image",
+    "twitter:site": SITE.social.twitter,
+    "twitter:creator": SITE.social.twitter,
+    "twitter:url": target,
+    "twitter:title": document.title,
+    "twitter:description": description,
+    "twitter:image": image,
+    "twitter:image:alt": alt,
+  };
+  for (const [key, value] of Object.entries(expected)) {
+    assert.equal(meta(key), value, `${route}: ${key}`);
+  }
+  return image;
+}
+
 for (const [route, document] of pages) {
   for (const [selector, href] of iconLinks) {
     const links = document.querySelectorAll(selector);
@@ -589,18 +657,7 @@ for (const [route, document] of pages) {
     "/favicon.svg",
     `${route}: SVG favicon must be declared last among rel="icon" links`,
   );
-  const ogImage = document.querySelector('meta[property="og:image"]')?.content;
-  if (ogImage) {
-    assert.equal(
-      document.querySelector('meta[name="twitter:image"]')?.content,
-      ogImage,
-      `${route}: matching Open Graph and X images`,
-    );
-    const url = new URL(ogImage);
-    if (url.pathname.startsWith("/og/")) {
-      assert.ok(hasAsset(url.pathname), `${route}: missing ${url.pathname}`);
-    }
-  }
+  const ogImage = checkSocialMetadata(route, document);
   if (route === "/") continue; // Intentional static-host redirect fallback.
   if (route !== "/404.html" && !isGameRoute(route)) {
     const chat = document.querySelector("[data-portfolio-chat]");
@@ -762,23 +819,6 @@ for (const [route, document] of pages) {
       descriptionContent.length >= 25,
       `${route}: indexable page description must be at least 25 chars (got "${descriptionContent}")`,
     );
-    assert.equal(
-      document.querySelector('meta[property="og:site_name"]')?.content,
-      "Cristian Arando",
-      `${route}: consistent og:site_name`,
-    );
-    assert.ok(ogImage, `${route}: og:image present`);
-    const ogUrl = new URL(ogImage, origin);
-    const ogFilePath = path.join(root, decodeURIComponent(ogUrl.pathname));
-    const ogBuf = await readFile(ogFilePath).catch(() =>
-      assert.fail(`${route}: missing og:image asset ${ogUrl.pathname}`),
-    );
-    if (ogFilePath.endsWith(".png")) {
-      const pngWidth = ogBuf.readUInt32BE(16);
-      const pngHeight = ogBuf.readUInt32BE(20);
-      assert.equal(pngWidth, 1200, `${route}: og:image width must be 1200`);
-      assert.equal(pngHeight, 630, `${route}: og:image height must be 630`);
-    }
     const breadcrumb = jsonLdObjects.find(
       (obj) => obj["@type"] === "BreadcrumbList",
     );
@@ -864,6 +904,13 @@ for (const [route, document] of pages) {
     const blogPosting = jsonLdObjects.find(
       (obj) => obj["@type"] === "BlogPosting",
     );
+    if (/^\/[a-z]{2}\/(blog|projects)\/[^/]+\/$/.test(route)) {
+      assert.equal(
+        blogPosting?.image,
+        ogImage,
+        `${route}: JSON-LD uses the social image`,
+      );
+    }
     if (blogPosting?.author?.["@id"] === `${origin}/#person`) {
       for (const expectedSameAs of [
         "https://github.com/cristianarando",
@@ -907,6 +954,33 @@ for (const [route, document] of pages) {
     }
   }
 }
+// Missing references and stale files both fail, even for a newly added page.
+const generatedCards = allFiles.filter((file) =>
+  file.startsWith(path.join(root, "og") + path.sep),
+);
+assert.deepEqual(
+  new Set(generatedCards),
+  linkedCards,
+  "unreferenced Open Graph files",
+);
+for (const file of linkedCards) {
+  const card = sharp(file);
+  const { format, width, height, hasAlpha } = await card.metadata();
+  assert.deepEqual(
+    [format, width, height, hasAlpha],
+    ["png", 1200, 630, false],
+    `${file}: opaque social image`,
+  );
+  const thumbnail = await card.resize(120, 63).greyscale().raw().toBuffer();
+  assert.ok(
+    Math.max(...thumbnail) - Math.min(...thumbnail) > 30,
+    `${file}: blank social image`,
+  );
+}
+console.log(
+  `Verified ${linkedCards.size} Open Graph images across ${pages.size} HTML pages.`,
+);
+
 let xmlCount = 0;
 for (const file of allFiles.filter((file) => file.endsWith(".xml"))) {
   const xml = await readFile(file, "utf8");
@@ -1133,12 +1207,18 @@ const portraitPixels = await sharp(portraitSource)
   .removeAlpha()
   .raw()
   .toBuffer();
-for (const file of [
-  "og/ru/blog/strategic-pessimism.png",
-  "og/en/projects/kerr-spacetime-workstation.png",
+for (const [file, left] of [
+  ["og/ru/blog/strategic-pessimism.png", 88],
+  ["og/en/projects/kerr-spacetime-workstation.png", 88],
+  ["og/es/library.png", 88],
+  ["og/ja/search.png", 625],
 ]) {
   const cardPixels = await sharp(path.join(root, file))
-    .extract({ ...portraitInner, top: 489 + 16, left: 88 + 16 })
+    .extract({
+      ...portraitInner,
+      top: 422 + portraitInner.top,
+      left: left + portraitInner.left,
+    })
     .removeAlpha()
     .raw()
     .toBuffer();

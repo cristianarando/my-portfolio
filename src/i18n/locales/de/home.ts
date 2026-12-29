@@ -1,4 +1,15 @@
 export const home = {
+  "og.home": "Physiksimulationen, Softwareprojekte, Essays und Lesenotizen.",
+  "og.kerrAlt":
+    "Schwarz-Weiß-Porträt neben einem von Sternen umgebenen schwarzen Loch.",
+  "og.blog": "Essays über Software, Philosophie und Bücher.",
+  "og.projects": "Physiksimulationen und Websysteme.",
+  "og.uses": "Hardware und Software für meinen Alltag.",
+  "og.bookshelf": "Bücher, die mein Denken prägen.",
+  "og.library": "In diesem Browser gespeicherte Artikel.",
+  "og.series": "Ein Thema erkunden, Essay für Essay.",
+  "og.search": "Artikel, Projekte und Berufserfahrung finden.",
+
   "accessibility.sort": "Sortieren",
   "accessibility.pagination": "Seitennavigation",
   "accessibility.previousPage": "Vorherige Seite",
@@ -19,9 +30,6 @@ export const home = {
   "site.title": "Cristian Arando | Software- und Systemingenieur",
   "site.description":
     "Ich bin Cristian Arando, Software- und Systemingenieur in Bolivien. Hier teile ich meine Simulationen, Texte über Software und Bücher, die mein Denken prägen.",
-  "site.software": "Software",
-  "site.physics": "Physik",
-  "site.books": "Bücher",
 
   "about.title": "Über mich",
   "about.p1":

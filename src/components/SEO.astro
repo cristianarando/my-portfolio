@@ -1,4 +1,5 @@
 ---
+import SocialMeta from "./SocialMeta.astro";
 import { isPublished } from "@utils/blog";
 import { SITE } from "../config/site";
 import { getCollection } from "astro:content";
@@ -16,6 +17,7 @@ const { seo, type = "website", publishDate, updatedDate, tags } = Astro.props;
 const slug = Astro.params.slug;
 
 const t = seo.t;
+const socialDescription = seo.isHome ? t("og.home") : seo.description;
 
 // Resolve multilingual alternates (hreflang)
 let activeLocales = [...locales];
@@ -75,22 +77,22 @@ const alternateUrls = Astro.props.noindex
   href={new URL(`/${seo.lang}/rss.xml`, seo.cleanSiteUrl).href}
 />
 
-<!-- Open Graph / Facebook -->
-<meta property="og:type" content={type === "article" ? "article" : "website"} />
-<meta property="og:url" content={seo.canonicalUrl} />
-<meta property="og:title" content={seo.title} />
-<meta property="og:description" content={seo.description} />
-<meta property="og:image" content={seo.imageUrl} />
-<meta property="og:image:alt" content={seo.fullImageAlt} />
-<meta property="og:image:width" content={seo.imageWidth} />
-<meta property="og:image:height" content={seo.imageHeight} />
-<meta property="og:locale" content={seo.ogLocale} />
+<SocialMeta
+  type={type}
+  url={seo.canonicalUrl}
+  locale={seo.ogLocale}
+  title={seo.title}
+  description={socialDescription}
+  image={seo.imageUrl}
+  alt={seo.fullImageAlt}
+  width={seo.imageWidth}
+  height={seo.imageHeight}
+/>
 {activeLocales
   .filter((l) => l !== seo.lang)
   .map((l) => (
     <meta property="og:locale:alternate" content={OG_LOCALES[l] || "en_US"} />
   ))}
-<meta property="og:site_name" content={SITE.name} />
 
 <!-- Article-specific meta tags for blog posts -->
 {type === "article" && (
@@ -113,16 +115,4 @@ const alternateUrls = Astro.props.noindex
       <meta property="article:tag" content={tag} />
     ))}
   </>
-)}
-
-<!-- Twitter / X -->
-<!-- Note: Social card platforms (X, Discord, Slack, etc.) still use standard twitter: tags -->
-<meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:url" content={seo.canonicalUrl} />
-<meta name="twitter:title" content={seo.title} />
-<meta name="twitter:description" content={seo.description} />
-<meta name="twitter:image" content={seo.imageUrl} />
-<meta name="twitter:image:alt" content={seo.fullImageAlt} />
-{SITE.social.twitter && (
-  <meta name="twitter:creator" content={SITE.social.twitter} />
 )}

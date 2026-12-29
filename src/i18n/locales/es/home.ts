@@ -1,4 +1,16 @@
 export const home = {
+  "og.home":
+    "Simulaciones de física, proyectos de software, ensayos y notas de lectura.",
+  "og.kerrAlt":
+    "Retrato en escala de grises junto a un agujero negro rodeado de estrellas.",
+  "og.blog": "Ensayos sobre software, filosofía y libros.",
+  "og.projects": "Simulaciones de física y sistemas web.",
+  "og.uses": "El equipo y el software que uso a diario.",
+  "og.bookshelf": "Libros que influyen en mi forma de pensar.",
+  "og.library": "Artículos guardados en este navegador.",
+  "og.series": "Explora un tema, ensayo a ensayo.",
+  "og.search": "Encuentra artículos, proyectos y experiencia.",
+
   "accessibility.sort": "Ordenar",
   "accessibility.pagination": "Paginación",
   "accessibility.previousPage": "Página anterior",
@@ -19,9 +31,6 @@ export const home = {
   "site.title": "Cristian Arando | Ingeniero de sistemas y software",
   "site.description":
     "Soy Cristian Arando, ingeniero de sistemas y software en Bolivia. Aquí comparto mis simulaciones, lo que escribo sobre software y los libros que influyen en mi forma de pensar.",
-  "site.software": "Software",
-  "site.physics": "Física",
-  "site.books": "Libros",
 
   "about.title": "Sobre mí",
   "about.p1":

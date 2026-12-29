@@ -1,4 +1,5 @@
 import { SITE } from "../config/site.ts";
+import { ogUrl } from "../config/og.ts";
 import { locales, OG_LOCALES, useTranslations, type Lang } from "../i18n/ui.ts";
 export type { Lang } from "../i18n/ui.ts";
 
@@ -117,24 +118,46 @@ export function resolveArticleSection(
   return dict.technology;
 }
 
-export function resolveSEOData(
-  props: SEOProps,
-  url: URL,
-  lang: Lang,
-  slug?: string,
-) {
+export function homeImageAlt(lang: Lang) {
+  const t = useTranslations(lang);
+  return `${SITE.name} — ${t("home.subtitle")} · ${t("og.kerrAlt")}`;
+}
+
+const indexes = [
+  "blog",
+  "projects",
+  "uses",
+  "bookshelf",
+  "library",
+  "series",
+  "search",
+] as const;
+
+function socialSection(pathname: string, lang: Lang) {
+  const path = pathname.replace(/\/$/, "");
+  if (!path || path === `/${lang}`) return "home";
+  if (!path.startsWith(`/${lang}/`)) return;
+  const page = path.slice(lang.length + 2);
+  if (/^blog\/[a-z0-9-]+$/.test(page)) return "article";
+  if (/^projects\/[a-z0-9-]+$/.test(page)) return "project";
+  return indexes.find((section) => section === page);
+}
+
+export function resolveSEOData(props: SEOProps, url: URL, lang: Lang) {
   const t = useTranslations(lang);
   const pathname = url.pathname;
 
-  const siteUrl = SITE.url;
-  const cleanSiteUrl = siteUrl.replace(/\/$/, "");
-  const canonicalUrl = new URL(pathname, cleanSiteUrl).href;
+  const cleanSiteUrl = SITE.url.replace(/\/$/, "");
+  // Astro prerenders /404/ as a file instead of a directory.
+  const canonicalUrl = new URL(
+    pathname === "/404/" ? "/404.html" : pathname,
+    cleanSiteUrl,
+  ).href;
 
-  const isHome =
-    pathname === `/${lang}/` || pathname === `/${lang}` || pathname === "/";
-  const isProjects = pathname.includes("/projects");
-  const isBlogIndex =
-    (pathname.endsWith("/blog") || pathname.endsWith("/blog/")) && !slug;
+  const section = socialSection(pathname, lang);
+  const isHome = section === "home";
+  const isProjects = section === "projects" || section === "project";
+  const isBlogIndex = section === "blog";
 
   // Determine localized title
   const authorName = t("home.name") || SITE.name;
@@ -151,11 +174,7 @@ export function resolveSEOData(
         cleanedTitle.includes(authorName) || cleanedTitle.includes(SITE.name)
           ? `${cleanedTitle} | ${t("blog.title")}`
           : `${cleanedTitle} | ${t("blog.title")} | ${authorName}`;
-    } else if (
-      isProjects &&
-      !pathname.endsWith("/projects") &&
-      !pathname.endsWith("/projects/")
-    ) {
+    } else if (section === "project") {
       title = `${cleanedTitle} | ${t("projects.title")} | ${authorName}`;
     } else {
       title = `${cleanedTitle} | ${authorName}`;
@@ -191,36 +210,22 @@ export function resolveSEOData(
 
   const ogLocale = OG_LOCALES[lang] || "en_US";
 
-  // Resolve dynamic Open Graph Image path matching the current route
-  let dynamicOgPath: string | null = null;
-  const blogPostMatch = pathname.match(
-    /^\/(en|es|de|ja|ru)\/blog\/([a-z0-9-]+)\/?$/,
-  );
-  const projectPostMatch = pathname.match(
-    /^\/(en|es|de|ja|ru)\/projects\/([a-z0-9-]+)\/?$/,
-  );
-  const hubMatch = pathname.match(
-    /^\/(en|es|de|ja|ru)\/(blog|projects|uses|bookshelf|library|series|search)\/?$/,
-  );
-
-  if (isHome) {
-    dynamicOgPath = `/og/${lang || "en"}/home.png`;
-  } else if (blogPostMatch) {
-    dynamicOgPath = `/og/${blogPostMatch[1]}/blog/${blogPostMatch[2]}.png`;
-  } else if (projectPostMatch) {
-    dynamicOgPath = `/og/${projectPostMatch[1]}/projects/${projectPostMatch[2]}.png`;
-  } else if (hubMatch) {
-    dynamicOgPath = `/og/${hubMatch[1]}/${hubMatch[2]}.png`;
-  }
-
   // Resolve OpenGraph & Twitter Image URL and Dimensions
   let imageUrl: string;
   let imageWidth = "1200";
   let imageHeight = "630";
+  let fullImageAlt = title;
 
-  if (dynamicOgPath) {
-    imageUrl = `${cleanSiteUrl}${dynamicOgPath}`;
+  if (section) {
+    const route = isHome ? `${lang}/home` : pathname.replace(/^\/|\/$/g, "");
+    imageUrl = ogUrl(route, section);
+    if (section === "home") {
+      fullImageAlt = homeImageAlt(lang);
+    } else if (section !== "article" && section !== "project") {
+      fullImageAlt = `${title}. ${t(`og.${section}`)}`;
+    }
   } else if (props.image) {
+    fullImageAlt = props.imageAlt || title;
     const imageSource = props.image;
     imageUrl =
       typeof imageSource === "string"
@@ -233,9 +238,9 @@ export function resolveSEOData(
     imageHeight =
       typeof imageSource === "object" ? imageSource.height.toString() : "630";
   } else {
-    imageUrl = `${cleanSiteUrl}/og/home.png`;
+    imageUrl = ogUrl("home", "home");
+    fullImageAlt = homeImageAlt("en");
   }
-  const fullImageAlt = props.imageAlt || title || t("home.name") || SITE.name;
   const articleSection = resolveArticleSection(
     props.category,
     props.tags,

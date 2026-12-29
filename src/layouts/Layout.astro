@@ -21,7 +21,7 @@ interface Props extends PageMetadata {
 }
 
 const { lang } = Astro.locals;
-const seo = resolveSEOData(Astro.props, Astro.url, lang, Astro.params.slug);
+const seo = resolveSEOData(Astro.props, Astro.url, lang);
 const { t, isHome } = seo;
 ---
 
