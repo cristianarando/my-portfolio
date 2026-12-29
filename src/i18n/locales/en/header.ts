@@ -11,6 +11,7 @@ export const header = {
   "nav.title": "Menu",
   "theme.title": "Change Theme",
   "language.title": "Change Language",
+  "theme.system": "System",
   "theme.light": "Light",
   "theme.dark": "Dark",
   "theme.sunset": "Sunset",

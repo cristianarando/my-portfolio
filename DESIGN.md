@@ -17,6 +17,8 @@ This document is the authoritative visual, typographic, and interaction specific
 
 Defined in [app.css](src/assets/app.css) using CSS Color Level 4 `oklch()` values with zero shadow depth (`--depth: 0`) and zero synthetic noise (`--noise: 0`). Flash-free application runs via [theme.js](src/scripts/theme.js).
 
+**System** follows the browser on first visit and when its color scheme changes. The root `data-theme-preference` tracks the menu choice while `data-theme` holds the concrete palette. Only manual choices persist under `localStorage.theme`. Choosing System removes that override. The header and command palette share [the same options](src/config/themes.ts).
+
 | Theme        | Role                  | `--color-base-100`     | `--color-base-content` | `--color-primary`      | `--color-secondary`    | `--color-accent`      |
 | ------------ | --------------------- | ---------------------- | ---------------------- | ---------------------- | ---------------------- | --------------------- |
 | `light`      | `--default` (light)   | `oklch(98% 0 0)`       | `oklch(24.353% 0 0)`   | `oklch(24.353% 0 0)`   | `oklch(47% 0.01 250)`  | `oklch(35% 0.01 250)` |

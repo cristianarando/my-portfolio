@@ -4,6 +4,7 @@ import { useTranslations } from "../../i18n/utils";
 import { featureCopy } from "../../i18n/features";
 import { monolithCopy } from "../../i18n/monolith";
 import { SITE } from "../../config/site";
+import { THEME_OPTIONS } from "../../config/themes";
 import SearchIcon from "../../assets/icons/search.svg";
 
 const { lang } = Astro.locals;
@@ -47,6 +48,11 @@ const cvUrl = SITE.cv[lang];
   data-act-cv={c.viewCv}
   data-act-email={c.copyEmail}
   data-act-theme={c.switchTheme}
+  data-theme-labels={JSON.stringify(
+    Object.fromEntries(
+      THEME_OPTIONS.map(({ key, labelKey }) => [key, t(labelKey)]),
+    ),
+  )}
   data-act-sound={t("theme.uiSound")}
   data-sound-on={t("theme.soundOn")}
   data-sound-off={t("theme.soundOff")}

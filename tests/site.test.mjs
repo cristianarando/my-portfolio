@@ -1,10 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { JSDOM } from "jsdom";
 import { withDomGlobals } from "./scroll-dom.mjs";
 import { setupStatCounters } from "../src/scripts/stat-counters.ts";
 import { setupCodeCopy } from "../src/scripts/code-copy.ts";
 import { cycleTheme, setupPreferences } from "../src/scripts/preferences.ts";
+import { THEMES, THEME_OPTIONS } from "../src/config/themes.ts";
 
 function withPage(html, run) {
   const dom = new JSDOM(html);
@@ -70,18 +72,125 @@ test("page swaps remove injected copy controls before a new setup", () =>
     next.abort();
   }));
 
-test("palette theme cycling keeps the header checkmark and pressed state in sync", () =>
-  withPage(
-    '<button data-set-theme="light"><svg></svg></button><button data-set-theme="business"><svg></svg></button>',
-    (controller) => {
-      document.documentElement.dataset.theme = "light";
-      setupPreferences(controller.signal);
-      assert.equal(cycleTheme(), "business");
-      const [light, dark] = document.querySelectorAll("button");
-      assert.equal(light.getAttribute("aria-pressed"), "false");
-      assert.ok(light.querySelector("svg").classList.contains("invisible"));
-      assert.equal(dark.getAttribute("aria-pressed"), "true");
-      assert.ok(!dark.querySelector("svg").classList.contains("invisible"));
-      controller.abort();
+const themeSource = readFileSync(
+  new URL("../src/scripts/theme.js", import.meta.url),
+  "utf8",
+);
+function withThemes({ dark = false, stored, blocked = false }, run) {
+  const dom = new JSDOM(
+    '<meta name="theme-color" data-scheme="light"><meta name="theme-color" data-scheme="dark">' +
+      THEME_OPTIONS.map(
+        ({ key }) => `<button data-set-theme="${key}"><svg></svg></button>`,
+      ).join(""),
+    {
+      url: blocked ? "about:blank" : "https://example.test/",
+      runScripts: "dangerously",
     },
-  ));
+  );
+  const media = new dom.window.EventTarget();
+  media.matches = dark;
+  return withDomGlobals(
+    dom,
+    () => media,
+    () => {
+      if (stored) window.localStorage.setItem("theme", stored);
+      const script = document.createElement("script");
+      script.dataset.themes = THEMES.map(({ key }) => key).join(" ");
+      script.textContent = themeSource;
+      document.head.append(script);
+      const controller = new window.AbortController();
+      setupPreferences(controller.signal);
+      const button = (key) =>
+        document.querySelector(`[data-set-theme="${key}"]`);
+      const check = (choice, effective) => {
+        assert.equal(document.documentElement.dataset.theme, effective);
+        assert.equal(document.documentElement.dataset.themePreference, choice);
+        for (const tag of document.querySelectorAll(
+          'meta[name="theme-color"]',
+        )) {
+          const scheme = effective === "light" ? "light" : "dark";
+          assert.equal(
+            tag.media,
+            tag.dataset.scheme === scheme ? "all" : "not all",
+          );
+        }
+        for (const { key } of THEME_OPTIONS) {
+          assert.equal(
+            button(key).getAttribute("aria-pressed"),
+            String(key === choice),
+          );
+          assert.equal(
+            button(key).querySelector("svg").classList.contains("invisible"),
+            key !== choice,
+          );
+        }
+      };
+      const change = (matches) => {
+        media.matches = matches;
+        media.dispatchEvent(new window.Event("change"));
+      };
+      try {
+        run({ check, change, button });
+      } finally {
+        controller.abort();
+      }
+    },
+  );
+}
+
+test("first visit follows the browser and a manual override lasts until System is selected", () =>
+  withThemes({ dark: true }, ({ check, change, button }) => {
+    check("system", "business");
+    change(false);
+    check("system", "light");
+    assert.equal(window.localStorage.getItem("theme"), null);
+    button("light").click();
+    change(true);
+    check("light", "light");
+    assert.equal(window.localStorage.getItem("theme"), "light");
+    button("system").click();
+    check("system", "business");
+    assert.equal(window.localStorage.getItem("theme"), null);
+    change(false);
+    check("system", "light");
+  }));
+
+test("palette theme cycling keeps the header checkmark and pressed state in sync", () =>
+  withThemes({ stored: "light", dark: true }, ({ check }) => {
+    check("light", "light");
+    for (const key of [
+      "business",
+      "sunset",
+      "aurora",
+      "cyberslate",
+      "system",
+    ]) {
+      assert.equal(cycleTheme(), key);
+      check(key, key === "system" ? "business" : key);
+    }
+  }));
+
+test("invalid settings fall back to System and changes in other tabs are reflected", () =>
+  withThemes({ stored: "unknown" }, ({ check, change }) => {
+    check("system", "light");
+    window.dispatchEvent(
+      new window.StorageEvent("storage", { key: "theme", newValue: "aurora" }),
+    );
+    change(true);
+    check("aurora", "aurora");
+    window.dispatchEvent(new window.StorageEvent("storage", { key: "theme" }));
+    check("system", "business");
+  }));
+
+test("theme selection survives Astro swaps even with blocked storage", () =>
+  withThemes({ blocked: true, dark: true }, ({ check, change, button }) => {
+    check("system", "business");
+    button("sunset").click();
+    delete document.documentElement.dataset.theme;
+    delete document.documentElement.dataset.themePreference;
+    document.dispatchEvent(new window.Event("astro:after-swap"));
+    change(false);
+    check("sunset", "sunset");
+    button("system").click();
+    check("system", "light");
+  }));

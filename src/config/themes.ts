@@ -5,3 +5,8 @@ export const THEMES = [
   { key: "aurora", labelKey: "theme.aurora" },
   { key: "cyberslate", labelKey: "theme.cyberslate" },
 ] as const;
+
+export const THEME_OPTIONS = [
+  { key: "system", labelKey: "theme.system" },
+  ...THEMES,
+] as const;

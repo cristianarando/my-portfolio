@@ -1,7 +1,6 @@
 import { navigate } from "astro:transitions/client";
 import { onPageLoad } from "./page-lifecycle";
 import { cycleTheme, toggleSound } from "./preferences";
-import { THEMES } from "../config/themes";
 import { playUiTick } from "./ui-effects.ts";
 import { normalizeText } from "../utils/list";
 import {
@@ -32,6 +31,7 @@ export function initCommandPalette(): void {
     if (!modal || !input || !list || !status) return;
 
     const d = modal.dataset;
+    const themes: Record<string, string> = JSON.parse(d.themeLabels || "{}");
     const lang = d.lang || "en";
     let entries: ValidatedSearchEntry[] = [];
     let visibleItems: PaletteItem[] = [];
@@ -52,7 +52,7 @@ export function initCommandPalette(): void {
 
     const switchTheme = () => {
       const next = cycleTheme();
-      status.textContent = `${d.actTheme || "Theme"}: ${next}`;
+      status.textContent = `${d.actTheme || "Theme"} · ${themes[next] || next}`;
     };
 
     const copyEmail = async () => {
@@ -92,9 +92,7 @@ export function initCommandPalette(): void {
         id: "act-theme",
         title: d.actTheme || "Switch theme",
         badge: quickLabel,
-        subtitle: THEMES.map(
-          ({ key }) => key[0].toUpperCase() + key.slice(1),
-        ).join(" · "),
+        subtitle: Object.values(themes).join(" · "),
         run: switchTheme,
       },
       {

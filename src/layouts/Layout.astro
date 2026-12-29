@@ -30,6 +30,7 @@ const { t, isHome } = seo;
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width" />
+    <meta name="color-scheme" content="light dark" />
     <BrandHead />
     <meta name="generator" content={Astro.generator} />
 
@@ -37,11 +38,13 @@ const { t, isHome } = seo;
     <meta
       name="theme-color"
       content="#111319"
+      data-scheme="dark"
       media="(prefers-color-scheme: dark)"
     />
     <meta
       name="theme-color"
       content="#fafafa"
+      data-scheme="light"
       media="(prefers-color-scheme: light)"
     />
     <meta name="mobile-web-app-capable" content="yes" />

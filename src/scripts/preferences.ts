@@ -1,4 +1,4 @@
-import { THEMES } from "../config/themes.ts";
+import { THEME_OPTIONS } from "../config/themes.ts";
 import { isUiSoundEnabled, playUiTick, toggleUiSound } from "./ui-effects.ts";
 
 function syncThemeButtons() {
@@ -6,27 +6,24 @@ function syncThemeButtons() {
     .querySelectorAll<HTMLButtonElement>("[data-set-theme]")
     .forEach((button) => {
       const active =
-        button.dataset.setTheme === document.documentElement.dataset.theme;
+        button.dataset.setTheme ===
+        document.documentElement.dataset.themePreference;
       button.setAttribute("aria-pressed", String(active));
       button.querySelector("svg")?.classList.toggle("invisible", !active);
     });
 }
 
 function applyTheme(theme: string) {
-  document.documentElement.dataset.theme = theme;
-  try {
-    window.localStorage.setItem("theme", theme);
-  } catch {
-    /* Storage is optional. */
-  }
-  syncThemeButtons();
+  document.dispatchEvent(
+    new window.CustomEvent("portfolio:set-theme", { detail: theme }),
+  );
 }
 
 export function cycleTheme() {
-  const current = THEMES.findIndex(
-    ({ key }) => key === document.documentElement.dataset.theme,
+  const current = THEME_OPTIONS.findIndex(
+    ({ key }) => key === document.documentElement.dataset.themePreference,
   );
-  const next = THEMES[(current + 1) % THEMES.length].key;
+  const next = THEME_OPTIONS[(current + 1) % THEME_OPTIONS.length].key;
   applyTheme(next);
   return next;
 }
@@ -40,6 +37,9 @@ export function toggleSound() {
 
 export function setupPreferences(signal: AbortSignal) {
   syncThemeButtons();
+  document.addEventListener("portfolio:theme-applied", syncThemeButtons, {
+    signal,
+  });
   document
     .querySelectorAll<HTMLButtonElement>("[data-set-theme]")
     .forEach((button) => {
