@@ -7,7 +7,7 @@ settings:
 overrides:
   '@tailwindcss/typography>postcss-selector-parser': ^7.1.8
   vite>esbuild: ^0.28.1
-  '@mapbox/node-pre-gyp>tar': 8.1.2
+  '@mapbox/node-pre-gyp>tar': 8.1.5
   css-what@7: 8.1.0
   jsdom>parse5: 8.1.1
   css-select>domutils: 4.1.0
@@ -2252,8 +2252,8 @@ packages:
     resolution: {integrity: sha512-uxc/zpqFg6x7C8vOE7lh6Lbda8eEL9zmVm/PLeTPBRhh1xCgdWaQ+J1CUieGpIfm2HdtsUpRv+HshiasBMcc6A==}
     engines: {node: '>=6'}
 
-  tar@8.1.2:
-    resolution: {integrity: sha512-yzdgDKPqRFlEYBtTJVP91hT2zyTwadRzAALlGccmGhNYucV2iJyShQLTdSAh/YY9efLmjNjkktsvAwhVg6Sifw==}
+  tar@8.1.5:
+    resolution: {integrity: sha512-59kJNNa8gqGzB/R+qFijxZx6HY0ItDoEutkEG9BY00b4vbJ9F3QdP4jLg9LkP6sG0fPSBL9wVSCrEhFRHEbjaA==}
     engines: {node: '>=22'}
 
   three@0.169.0:
@@ -3242,7 +3242,7 @@ snapshots:
       node-fetch: 2.7.0
       nopt: 8.1.0
       semver: 7.8.6
-      tar: 8.1.2
+      tar: 8.1.5
     transitivePeerDependencies:
       - encoding
       - supports-color
@@ -4732,7 +4732,7 @@ snapshots:
 
   tapable@2.3.3: {}
 
-  tar@8.1.2: {}
+  tar@8.1.5: {}
 
   three@0.169.0: {}
 
