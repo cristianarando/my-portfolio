@@ -3,7 +3,6 @@ export const monolith = {
   cmdTitle: "Аномалия 1:4:9 · Квазар Alpha",
   cmdSubtitle: "Релятивистский переход к базальтовой равнине и монолиту",
   warpStatus: "Пересечение аккреционного горизонта",
-  exitPortfolio: "Вернуться к Alpha",
   dialogAria: "Экспедиция Квазар Alpha — Аномалия 1:4:9",
   canvasAria: "3D-симуляция базальтовой равнины и монолита 1:4:9",
   staticAria:

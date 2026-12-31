@@ -3,7 +3,6 @@ export const monolith = {
   cmdTitle: "Anomaly 1:4:9 · Quasar Alpha",
   cmdSubtitle: "Relativistic jump to the basalt plain & monolith",
   warpStatus: "Crossing accretion horizon",
-  exitPortfolio: "Return to Alpha",
   dialogAria: "Quasar Alpha Expedition — Anomaly 1:4:9",
   canvasAria: "3D basalt plain and 1:4:9 monolith simulation",
   staticAria: "Vector projection of the 1:4:9 monolith across a basalt horizon",

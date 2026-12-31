@@ -3,7 +3,6 @@ export const monolith = {
   cmdTitle: "Anomalie 1:4:9 · Quasar Alpha",
   cmdSubtitle: "Relativistischer Sprung zur Basaltebene und dem Monolithen",
   warpStatus: "Durchquerung des Akkretionshorizonts",
-  exitPortfolio: "Zurück zu Alpha",
   dialogAria: "Quasar-Alpha-Expedition — Anomalie 1:4:9",
   canvasAria: "3D-Simulation der Basaltebene und des 1:4:9-Monolithen",
   staticAria: "Vektorprojektion des 1:4:9-Monolithen über dem Basalthorizont",

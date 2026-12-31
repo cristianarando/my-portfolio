@@ -3,7 +3,6 @@ export const monolith = {
   cmdTitle: "Anomalía 1:4:9 · Cuásar Alpha",
   cmdSubtitle: "Salto relativista hacia la llanura de basalto y el monolito",
   warpStatus: "Cruzando el horizonte de acreción",
-  exitPortfolio: "Volver a Alpha",
   dialogAria: "Expedición Cuásar Alpha — Anomalía 1:4:9",
   canvasAria: "Simulación 3D de la llanura basáltica y el monolito 1:4:9",
   staticAria:
@@ -45,5 +44,5 @@ export const monolith = {
     "Más allá del horizonte de sucesos, el tiempo se detiene; solo perdura la curiosidad de quien cruzó el umbral.",
   outroSignature: "SONDA ALPHA-01 // C. ARANDO · 1:4:9",
   reorbitBtn: "Reorbitar el monolito",
-  returnPortfolioBtn: "Regresar al portfolio",
+  returnPortfolioBtn: "Volver al portafolio",
 } as const;

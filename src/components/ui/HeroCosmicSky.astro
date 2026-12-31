@@ -61,8 +61,25 @@ const distantStars = Array.from({ length: 165 }, () => {
     .sky-lantern {
       display: block;
       position: absolute;
-      top: 0;
-      left: 0;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      color: var(--color-primary);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 250ms ease;
+      /* Keep the fade at the hero edges while the glow follows the pointer. */
+      --fade: min(6rem, 20%);
+      mask-image: linear-gradient(
+        transparent,
+        black var(--fade) calc(100% - var(--fade)),
+        transparent
+      );
+    }
+
+    .sky-lantern::before {
+      content: "";
+      display: block;
       width: clamp(24rem, 45vw, 40rem);
       aspect-ratio: 1;
       transform: translate(
@@ -70,10 +87,6 @@ const distantStars = Array.from({ length: 165 }, () => {
         calc(var(--mouse-y) - 50%)
       );
       background: radial-gradient(circle, currentColor, transparent 69%);
-      color: var(--color-primary);
-      pointer-events: none;
-      opacity: 0;
-      transition: opacity 250ms ease;
     }
 
     :global(#home[data-lantern]) .sky-lantern {

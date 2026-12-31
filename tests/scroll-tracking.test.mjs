@@ -4,6 +4,7 @@ import { JSDOM } from "jsdom";
 import { withDomGlobals } from "./scroll-dom.mjs";
 import { trackViewport } from "../src/scripts/scroll-tracking.ts";
 import { fragmentId } from "../src/scripts/page-lifecycle.ts";
+import { initHeroCosmic } from "../src/scripts/hero-cosmic.ts";
 
 test("scroll and resize share one pending frame, including frame zero, and abort cancels the next", () =>
   withDomGlobals(
@@ -29,6 +30,35 @@ test("scroll and resize share one pending frame, including frame zero, and abort
       assert.deepEqual(cancelled, [1]);
       frames[1]();
       assert.equal(count, 1);
+    },
+  ));
+
+test("the hero lantern stays under a stationary pointer until the hero scrolls past it", () =>
+  withDomGlobals(
+    new JSDOM('<section id="home"></section>'),
+    () => ({ matches: true }),
+    () => {
+      const hero = document.getElementById("home");
+      let top = 80;
+      hero.getBoundingClientRect = () => new window.DOMRect(0, top, 1280, 700);
+      const scrollTo = (offset) => {
+        top = 80 - offset;
+        window.dispatchEvent(new window.Event("scroll"));
+      };
+      initHeroCosmic();
+      document.dispatchEvent(new window.Event("astro:page-load"));
+      hero.dispatchEvent(
+        new window.MouseEvent("mousemove", { clientX: 300, clientY: 500 }),
+      );
+      assert.equal(hero.style.getPropertyValue("--mouse-y"), "420px");
+      scrollTo(180);
+      assert.ok(hero.hasAttribute("data-lantern"));
+      assert.equal(hero.style.getPropertyValue("--mouse-y"), "600px");
+      scrollTo(300);
+      assert.ok(!hero.hasAttribute("data-lantern"));
+      scrollTo(0);
+      assert.ok(!hero.hasAttribute("data-lantern"));
+      document.dispatchEvent(new window.Event("astro:before-swap"));
     },
   ));
 

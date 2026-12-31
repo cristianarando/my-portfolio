@@ -3,7 +3,6 @@ export const monolith = {
   cmdTitle: "特異点 1:4:9 · クエーサー Alpha",
   cmdSubtitle: "玄武岩平原とモノリスへの相対論的跳躍",
   warpStatus: "降着円盤の地平線を通過中",
-  exitPortfolio: "Alpha へ戻る",
   dialogAria: "クエーサー Alpha 探査 — 特異点 1:4:9",
   canvasAria: "玄武岩平原と 1:4:9 モノリスの 3D シミュレーション",
   staticAria: "玄武岩の地平線上に投影された 1:4:9 モノリスのベクター観測図",

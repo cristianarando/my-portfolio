@@ -6,6 +6,7 @@ export async function withDomGlobals(dom, matchMedia, fn) {
     document: window.document,
     location: window.location,
     matchMedia,
+    AbortController: window.AbortController,
     MutationObserver: window.MutationObserver,
     requestAnimationFrame: undefined,
     cancelAnimationFrame: undefined,
